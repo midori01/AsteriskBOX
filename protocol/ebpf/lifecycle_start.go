@@ -562,6 +562,9 @@ func (i *Inbound) checkKernelCapabilities() error {
 }
 
 func (i *Inbound) needsLPMPolicy() bool {
+	if i.endpointConnectedBypass.Enabled {
+		return true
+	}
 	if len(i.preMatch.destinations) > 0 || i.dataPlanes.sharedEnabled() && len(i.preMatch.sources) > 0 {
 		return true
 	}
