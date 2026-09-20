@@ -188,6 +188,10 @@ Safety, service-traffic and self-bypass checks still apply. Local and shared
 prefix sets are independent. For example, `100.64.0.0/10` can keep tailnet traffic
 in the routing pipeline instead of bypassing to the operating system.
 
+#### local.bypass_ip_cidr
+
+Destination IP CIDRs that bypass local eBPF interception directly in the kernel data plane.
+
 #### local.bypass_rule_set
 
 Rule sets whose destination IP CIDRs bypass local interception. Non-IP rules
@@ -365,6 +369,10 @@ Bypass private and special-use destinations. Enabled by default.
 #### shared.bypass_exclude
 
 Like `local.bypass_exclude`, for shared traffic. Independent of the local set.
+
+#### shared.bypass_ip_cidr
+
+Destination IP CIDRs that bypass shared eBPF interception directly in the kernel data plane.
 
 #### shared.bypass_rule_set
 

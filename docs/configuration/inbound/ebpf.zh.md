@@ -176,6 +176,10 @@ cgroup 路径跟随 cgroup v2 子树，socket assignment 跟随当前默认网�
 安全、服务流量和自身绕过检查仍然生效。local/shared 前缀集合相互独立。
 例如，`100.64.0.0/10` 可让 tailnet 流量进入路由流程，而非交给操作系统直连。
 
+#### local.bypass_ip_cidr
+
+直接在内核数据面绕过本地 eBPF 拦截的目标 IP CIDR 列表。
+
 #### local.bypass_rule_set
 
 目标 IP CIDR 命中这些规则集时绕过本机接管，非 IP 规则会被忽略。
@@ -343,6 +347,10 @@ PPP 和隧道链路，且需要命名空间权限。local/shared 可以独立选
 #### shared.bypass_exclude
 
 同 `local.bypass_exclude`，但作用于下游流量，与 local 集合独立。
+
+#### shared.bypass_ip_cidr
+
+直接在内核数据面绕过共享 eBPF 拦截的目标 IP CIDR 列表。
 
 #### shared.bypass_rule_set
 
