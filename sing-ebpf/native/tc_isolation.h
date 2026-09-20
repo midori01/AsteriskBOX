@@ -236,7 +236,7 @@ NOINLINE int prepare_isolated(struct __sk_buff *skb, const struct sb_tc_control 
     }
     if (map_update(&tc_assignment, flow, &assignment, BPF_ANY) != 0) {
         if (mirror) {
-            if (previous_mirror && previous) map_update(&tc_udp_lookup, &lookup_key, previous, BPF_ANY);
+            if (previous && !(previous->path & SB_TC_PATH_NO_MIRROR)) map_update(&tc_udp_lookup, &lookup_key, previous, BPF_ANY);
             else map_delete(&tc_udp_lookup, &lookup_key);
         }
         map_delete(&tc_assignment_claim, flow);
