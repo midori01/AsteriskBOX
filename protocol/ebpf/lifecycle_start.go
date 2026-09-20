@@ -562,7 +562,7 @@ func (i *Inbound) checkKernelCapabilities() error {
 }
 
 func (i *Inbound) needsLPMPolicy() bool {
-	if len(i.preMatch.destinations) > 0 || i.dataPlanes.sharedEnabled() && len(i.preMatch.sources) > 0 {
+	if i.endpointConnectedBypass.Enabled || len(i.preMatch.destinations) > 0 || i.dataPlanes.sharedEnabled() && len(i.preMatch.sources) > 0 {
 		return true
 	}
 	if (i.dataPlanes.localEnabled() && (len(i.localBypassExclude) > 0 || i.localPolicy.BypassPrivateAddress)) ||

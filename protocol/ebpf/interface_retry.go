@@ -146,10 +146,23 @@ func (t *tcRealRetryTimer) Expired() <-chan time.Time { return t.timer.C }
 
 var tcRetryTimerFactory = newTCRetryTimer
 
-func (i *Inbound) runTCInterfaceUpdates(ctx context.Context, updates <-chan struct{}) {
-	runTCInterfaceUpdateLoopWithPolicy(ctx, updates, i.policyWake, i.interfaceDriftCheckInterval(), i.tcInterfaceHealthCheck, func(ctx context.Context) tcUpdateOutcome {
+const vpnInterfaceWatchInterval = time.Second
+
+func (i *Inbound) runTCInterfaceUpdates(ctx context.Context, updates <-chan struct{}, done chan<- struct{}) {
+	defer close(done)
+	var vpnTicks <-chan time.Time
+	if i.endpointConnectedBypass.Enabled {
+		i.syncVPNReadiness()
+		ticker := time.NewTicker(vpnInterfaceWatchInterval)
+		defer ticker.Stop()
+		vpnTicks = ticker.C
+	}
+	runTCInterfaceUpdateLoopWithPolicyAndVPN(ctx, updates, i.policyWake, i.interfaceDriftCheckInterval(), i.tcInterfaceHealthCheck, func(ctx context.Context) tcUpdateOutcome {
 		outcome := i.updateTCInterfaces(ctx)
 		i.recordTCUpdateOutcome(outcome)
+		if i.endpointConnectedBypass.Enabled {
+			i.syncVPNReadiness()
+		}
 		return outcome
 	}, func(ctx context.Context) tcSharedRewriteOutcome {
 		policyOutcome := i.reconcilePolicyUpdate(ctx)
@@ -159,7 +172,7 @@ func (i *Inbound) runTCInterfaceUpdates(ctx context.Context, updates <-chan stru
 			bypassRuleSet: policyOutcome,
 		})
 		return policyOutcome
-	}, i.recordNextRetryDeadline)
+	}, i.recordNextRetryDeadline, vpnTicks, i.syncVPNReadiness)
 }
 
 func (i *Inbound) interfaceDriftCheckInterval() time.Duration {
@@ -212,7 +225,7 @@ func runTCInterfaceUpdateLoop(
 	update func(context.Context) tcUpdateOutcome,
 	onScheduleChange func(deadline time.Time),
 ) {
-	runTCInterfaceUpdateLoopWithHealth(ctx, updates, driftCheckInterval, nil, update, onScheduleChange)
+	runTCInterfaceUpdateLoopWithPolicyAndVPN(ctx, updates, nil, driftCheckInterval, nil, update, nil, onScheduleChange, nil, nil)
 }
 
 func runTCInterfaceUpdateLoopWithHealth(
@@ -223,7 +236,7 @@ func runTCInterfaceUpdateLoopWithHealth(
 	update func(context.Context) tcUpdateOutcome,
 	onScheduleChange func(deadline time.Time),
 ) {
-	runTCInterfaceUpdateLoopWithPolicy(ctx, updates, nil, driftCheckInterval, healthCheck, update, nil, onScheduleChange)
+	runTCInterfaceUpdateLoopWithPolicyAndVPN(ctx, updates, nil, driftCheckInterval, healthCheck, update, nil, onScheduleChange, nil, nil)
 }
 
 func runTCInterfaceUpdateLoopWithPolicy(
@@ -235,6 +248,32 @@ func runTCInterfaceUpdateLoopWithPolicy(
 	update func(context.Context) tcUpdateOutcome,
 	policyUpdate func(context.Context) tcSharedRewriteOutcome,
 	onScheduleChange func(deadline time.Time),
+) {
+	runTCInterfaceUpdateLoopWithPolicyAndVPN(ctx, updates, policyUpdates, driftCheckInterval, healthCheck, update, policyUpdate, onScheduleChange, nil, nil)
+}
+
+func runTCInterfaceUpdateLoopWithVPN(
+	ctx context.Context,
+	updates <-chan struct{},
+	update func(context.Context) tcUpdateOutcome,
+	onScheduleChange func(time.Time),
+	vpnTicks <-chan time.Time,
+	syncVPN func(),
+) {
+	runTCInterfaceUpdateLoopWithPolicyAndVPN(ctx, updates, nil, 0, nil, update, nil, onScheduleChange, vpnTicks, syncVPN)
+}
+
+func runTCInterfaceUpdateLoopWithPolicyAndVPN(
+	ctx context.Context,
+	updates <-chan struct{},
+	policyUpdates <-chan struct{},
+	driftCheckInterval time.Duration,
+	healthCheck func(context.Context) bool,
+	update func(context.Context) tcUpdateOutcome,
+	policyUpdate func(context.Context) tcSharedRewriteOutcome,
+	onScheduleChange func(time.Time),
+	vpnTicks <-chan time.Time,
+	syncVPN func(),
 ) {
 	retryTimer := tcRetryTimerFactory()
 	defer retryTimer.Disarm()
@@ -261,6 +300,12 @@ func runTCInterfaceUpdateLoopWithPolicy(
 		select {
 		case <-ctx.Done():
 			return
+		case <-vpnTicks:
+			if ctx.Err() != nil {
+				return
+			}
+			syncVPN()
+			continue
 		case <-updates:
 		case <-policyUpdates:
 			triggeredByPolicy = true

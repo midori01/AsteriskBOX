@@ -172,6 +172,10 @@ type Inbound struct {
 	sharedIPv6                bool
 	sharedBypassPrivate       bool
 	localBypassPort           []portRange
+	endpointConnectedBypass   option.EBPFEndpointConnectedBypassOptions
+	endpointEnableTCP         bool
+	endpointEnableUDP         bool
+	endpointConnectedPorts    []portRange
 	sharedBypassPort          []portRange
 	localBypassExclude        []netip.Prefix
 	sharedBypassExclude       []netip.Prefix
@@ -191,6 +195,9 @@ type Inbound struct {
 	preMatch                  packetPolicy
 	localBypassRules          bypassRuleSetState
 	sharedBypassRules         bypassRuleSetState
+	vpnReady                  atomic.Bool
+	vpnInterfacePackets       map[vpnInterfaceIdentity]vpnInterfaceState
+	vpnReadyUpdateFailing     bool
 	inboundResources
 	inboundWorkers
 	inboundDiagnostics
@@ -266,6 +273,10 @@ func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLo
 	if err != nil {
 		return nil, err
 	}
+	endpointConnectedBypass, endpointConnectedPorts, endpointEnableTCP, endpointEnableUDP, err := normalizeEndpointConnectedBypass(options.Local.EndpointConnectedBypass)
+	if err != nil {
+		return nil, err
+	}
 	sharedBypassPort, err := parsePortRanges("shared.bypass_port", options.Shared.BypassPort, options.Shared.BypassPortRange)
 	if err != nil {
 		return nil, err
@@ -332,23 +343,27 @@ func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLo
 			selfBypass:       selfBypass,
 			processInfoCache: newProcessInfoCache(),
 		},
-		enableTCP:           enableTCP,
-		enableUDP:           enableUDP,
-		localDNSMode:        localDNSMode,
-		sharedDNSMode:       sharedDNSMode,
-		localIPv6:           localEnabled && enabledByDefault(options.Local.IPv6),
-		filterNetns:         filterNetns,
-		bypassMarks:         bypassMarks,
-		sharedOptions:       sharedOptions,
-		sharedIPv6:          sharedEnabled && enabledByDefault(options.Shared.IPv6),
-		sharedBypassPrivate: options.Shared.BypassPrivateAddress == nil || *options.Shared.BypassPrivateAddress,
-		localBypassPort:     localBypassPort,
-		sharedBypassPort:    sharedBypassPort,
-		localBypassExclude:  localBypassExclude,
-		sharedBypassExclude: sharedBypassExclude,
-		tcPriority:          uint16(options.TCPriority),
-		sharedIncludeMAC:    sharedIncludeMAC,
-		sharedExcludeMAC:    sharedExcludeMAC,
+		enableTCP:               enableTCP,
+		enableUDP:               enableUDP,
+		localDNSMode:            localDNSMode,
+		sharedDNSMode:           sharedDNSMode,
+		localIPv6:               localEnabled && enabledByDefault(options.Local.IPv6),
+		filterNetns:             filterNetns,
+		bypassMarks:             bypassMarks,
+		sharedOptions:           sharedOptions,
+		sharedIPv6:              sharedEnabled && enabledByDefault(options.Shared.IPv6),
+		sharedBypassPrivate:     options.Shared.BypassPrivateAddress == nil || *options.Shared.BypassPrivateAddress,
+		localBypassPort:         localBypassPort,
+		sharedBypassPort:        sharedBypassPort,
+		localBypassExclude:      localBypassExclude,
+		sharedBypassExclude:     sharedBypassExclude,
+		tcPriority:              uint16(options.TCPriority),
+		sharedIncludeMAC:        sharedIncludeMAC,
+		sharedExcludeMAC:        sharedExcludeMAC,
+		endpointConnectedBypass: endpointConnectedBypass,
+		endpointEnableTCP:       endpointEnableTCP,
+		endpointEnableUDP:       endpointEnableUDP,
+		endpointConnectedPorts:  endpointConnectedPorts,
 		localPolicy: localUIDPolicy{
 			BypassPrivateAddress: options.Local.BypassPrivateAddress == nil || *options.Local.BypassPrivateAddress,
 			IncludeUIDConfigured: len(options.Local.IncludeUID) > 0 ||
