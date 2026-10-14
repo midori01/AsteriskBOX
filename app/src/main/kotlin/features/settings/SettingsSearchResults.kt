@@ -72,6 +72,7 @@ internal fun settingsTopLevelSearchItems(
     localProxySummary: String,
     tunSummary: String,
     tunBypassRuleSetsSummary: String,
+    ebpfEndpointConnectedBypassSummary: String,
     tunSharedNetworkSummary: String,
 ): List<SettingsSearchItem> {
     fun optionValue(options: List<String>, index: Int): String =
@@ -179,6 +180,15 @@ internal fun settingsTopLevelSearchItems(
             SettingsSectionId.Tproxy,
             stringResource(R.string.settings_root_ebpf_bypass_direct_cidrs),
             tunBypassRuleSetsSummary,
+        ),
+        SettingsSearchItem(
+            SettingsSectionId.Tproxy,
+            stringResource(R.string.settings_ebpf_endpoint_connected_bypass),
+            if (ebpfLocalDataPlane == "cgroup") {
+                stringResource(R.string.settings_ebpf_endpoint_connected_bypass_requires_tc)
+            } else {
+                ebpfEndpointConnectedBypassSummary
+            },
         ),
         SettingsSearchItem(
             SettingsSectionId.Tproxy,

@@ -150,6 +150,11 @@ data class AppState(
     val ebpfLocalDnsMode: String = DefaultEbpfDnsMode,
     val ebpfSharedDnsMode: String = DefaultEbpfDnsMode,
     val tunBypassRuleSetTags: List<String> = emptyList(),
+    val ebpfEndpointConnectedBypassEnabled: Boolean = false,
+    val ebpfEndpointConnectedBypassIpCidr: List<String> = emptyList(),
+    val ebpfEndpointConnectedBypassPort: List<String> = emptyList(),
+    val ebpfLocalBypassIpCidr: List<String> = emptyList(),
+    val ebpfLocalBypassPort: List<String> = emptyList(),
 
     val serviceControl: ServiceControlSettings = ServiceControlSettings(),
 

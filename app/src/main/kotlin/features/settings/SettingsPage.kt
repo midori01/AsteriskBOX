@@ -51,6 +51,7 @@ import data.backup.AppBackupRestorePreview
 import engine.proxy.ProxyServiceResult
 import engine.proxy.withResolvedDynamicLocalProxyPort
 import features.resources.runtime.singBoxRuleSetFiles
+import features.settings.sheets.ebpfEndpointConnectedBypassSummary
 import features.settings.sheets.snifferSettingsSummary
 import features.settings.sheets.tunBypassRuleSetSummary
 import features.settings.sheets.tunSettingsSummary
@@ -272,7 +273,12 @@ private fun SettingsContent(
     val tunBypassRuleSetsSummary = tunBypassRuleSetSummary(
         selectedTags = appState.tunBypassRuleSetTags,
         choices = tunBypassRuleSetChoices,
+        localBypassOptions = appState.runMode == RunModeEbpf,
+        bypassPrivateAddress = appState.enableRootEbpfPrivateAddressBypass,
+        ipCidr = appState.ebpfLocalBypassIpCidr,
+        port = appState.ebpfLocalBypassPort,
     )
+    val ebpfEndpointConnectedBypassSummary = ebpfEndpointConnectedBypassSummary(appState.ebpfEndpointConnectedBypassEnabled)
     val tunSharedNetworkSummary = tunSharedNetworkInterfacesSummary(appState.tunSharedNetworkInterfaces)
     val snifferSummary = snifferSettingsSummary(
         enableSniffer = appState.enableSniffer,
@@ -317,6 +323,7 @@ private fun SettingsContent(
         localProxySummary = localProxySettingsSummary,
         tunSummary = tunSettingsSummary,
         tunBypassRuleSetsSummary = tunBypassRuleSetsSummary,
+        ebpfEndpointConnectedBypassSummary = ebpfEndpointConnectedBypassSummary,
         tunSharedNetworkSummary = tunSharedNetworkSummary,
     )
     val searchMatchCount = if (searchQuery.isBlank()) {
@@ -443,11 +450,21 @@ private fun SettingsContent(
                     tunSettingsSummary = tunSettingsSummary,
                     enableRootBootScript = appState.enableRootBootScript,
                     tunBypassRuleSetsSummary = tunBypassRuleSetsSummary,
+                    ebpfEndpointConnectedBypassSummary = ebpfEndpointConnectedBypassSummary,
                     enableTrafficStatsNotification = appState.enableTrafficStatsNotification,
                     tunSharedNetworkSummary = tunSharedNetworkSummary,
                     onOpenLocalProxySettings = { sheetState.openLocalProxySettings(appState) },
                     onEbpfLocalDataPlaneChange = { value ->
-                        updateAppState { state -> state.copy(ebpfLocalDataPlane = value) }
+                        updateAppState { state ->
+                            if (value == "cgroup") {
+                                state.copy(
+                                    ebpfLocalDataPlane = value,
+                                    ebpfEndpointConnectedBypassEnabled = false,
+                                )
+                            } else {
+                                state.copy(ebpfLocalDataPlane = value)
+                            }
+                        }
                     },
                     onEbpfLocalDnsModeChange = { value ->
                         updateAppState { state -> state.copy(ebpfLocalDnsMode = value) }
@@ -493,6 +510,9 @@ private fun SettingsContent(
                     },
                     onOpenTunBypassRuleSets = {
                         sheetState.openTunBypassRuleSets(appState)
+                    },
+                    onOpenEbpfEndpointConnectedBypass = {
+                        sheetState.openEbpfEndpointConnectedBypass(appState)
                     },
                     onEnableTrafficStatsNotificationChange = { enabled ->
                         updateAppState { state -> state.copy(enableTrafficStatsNotification = enabled) }
