@@ -23,6 +23,11 @@ import features.logs.reportFailure
 import features.settings.servicecontrol.ServiceControlOperationState
 import features.settings.sheets.TunBypassRuleSetBottomSheet
 import features.settings.sheets.TunSharedNetworkBottomSheet
+import features.settings.sheets.EbpfEndpointConnectedBypassBottomSheet
+import features.settings.sheets.sanitizeEbpfEndpointConnectedBypassIpCidr
+import features.settings.sheets.sanitizeEbpfEndpointConnectedBypassPort
+import features.settings.sheets.sanitizeIpCidrList
+import features.settings.sheets.sanitizePortList
 import features.settings.sheets.ConnectionTestSettingsBottomSheet
 import features.settings.sheets.LocalProxySettingsBottomSheet
 import features.settings.sheets.NetworkQualitySettingsSheet
@@ -262,15 +267,27 @@ internal fun SettingsBottomSheetsHost(
         saving = validating,
         choices = tunBypassRuleSetChoices,
         selectedTags = sheetState.tunBypassRuleSetTagsDraft,
+        showLocalBypassOptions = appState.runMode == RunModeEbpf,
+        bypassPrivateAddress = sheetState.ebpfLocalBypassPrivateAddressDraft,
+        ipCidr = sheetState.ebpfLocalBypassIpCidrDraft,
+        port = sheetState.ebpfLocalBypassPortDraft,
         onSelectedTagsChange = { tags ->
             sheetState.tunBypassRuleSetTagsDraft = sanitizeTunBypassRuleSetTags(tags)
         },
+        onBypassPrivateAddressChange = { sheetState.ebpfLocalBypassPrivateAddressDraft = it },
+        onIpCidrChange = { sheetState.ebpfLocalBypassIpCidrDraft = it },
+        onPortChange = { sheetState.ebpfLocalBypassPortDraft = it },
         onDismissRequest = { sheetState.showTunBypassRuleSets = false },
-        onSave = { tags ->
+        onSave = {
             validateAndCommit(
                 operation = "save_root_bypass_rule_sets",
                 transform = { state ->
-                    state.copy(tunBypassRuleSetTags = sanitizeTunBypassRuleSetTags(tags))
+                    state.copy(
+                        tunBypassRuleSetTags = sanitizeTunBypassRuleSetTags(sheetState.tunBypassRuleSetTagsDraft),
+                        enableRootEbpfPrivateAddressBypass = sheetState.ebpfLocalBypassPrivateAddressDraft,
+                        ebpfLocalBypassIpCidr = sanitizeIpCidrList(sheetState.ebpfLocalBypassIpCidrDraft),
+                        ebpfLocalBypassPort = sanitizePortList(sheetState.ebpfLocalBypassPortDraft),
+                    )
                 },
                 close = { sheetState.showTunBypassRuleSets = false },
             )
@@ -301,7 +318,6 @@ internal fun SettingsBottomSheetsHost(
             sheetState.showTunSharedNetwork = false
         },
     )
-
     // Apple networkQuality test — overlays the Settings page rather than
     // pushing a new route. The primary sheet owns outbound selection and the
     // Start/Cancel action; its settings icon opens a second sheet for the
@@ -352,5 +368,28 @@ internal fun SettingsBottomSheetsHost(
             updateAppState { state -> state.copy(autoHideNavigationBar = enabled) }
         },
         onDismissRequest = { sheetState.showPersonalizationSettings = false },
+    )
+
+    EbpfEndpointConnectedBypassBottomSheet(
+        show = sheetState.showEbpfEndpointConnectedBypass,
+        enabled = sheetState.ebpfEndpointConnectedBypassEnabledDraft,
+        ipCidr = sheetState.ebpfEndpointConnectedBypassIpCidrDraft,
+        port = sheetState.ebpfEndpointConnectedBypassPortDraft,
+        onEnabledChange = { sheetState.ebpfEndpointConnectedBypassEnabledDraft = it },
+        onIpCidrChange = { sheetState.ebpfEndpointConnectedBypassIpCidrDraft = it },
+        onPortChange = { sheetState.ebpfEndpointConnectedBypassPortDraft = it },
+        onDismissRequest = { sheetState.showEbpfEndpointConnectedBypass = false },
+        onSave = {
+            updateAppState { state ->
+                state.copy(
+                    ebpfEndpointConnectedBypassEnabled = sheetState.ebpfEndpointConnectedBypassEnabledDraft,
+                    ebpfEndpointConnectedBypassIpCidr =
+                        sanitizeEbpfEndpointConnectedBypassIpCidr(sheetState.ebpfEndpointConnectedBypassIpCidrDraft),
+                    ebpfEndpointConnectedBypassPort =
+                        sanitizeEbpfEndpointConnectedBypassPort(sheetState.ebpfEndpointConnectedBypassPortDraft),
+                )
+            }
+            sheetState.showEbpfEndpointConnectedBypass = false
+        },
     )
 }

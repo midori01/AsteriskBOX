@@ -122,6 +122,11 @@ internal data class AppBackupSettings(
     @SerialName("ebpfBypassRuleSetTags")
     val legacyEbpfBypassRuleSetTags: List<String> = emptyList(),
     val tunBypassRuleSetTags: List<String>? = null,
+    val ebpfEndpointConnectedBypassEnabled: Boolean = BackupDefaults.ebpfEndpointConnectedBypassEnabled,
+    val ebpfEndpointConnectedBypassIpCidr: List<String> = BackupDefaults.ebpfEndpointConnectedBypassIpCidr,
+    val ebpfEndpointConnectedBypassPort: List<String> = BackupDefaults.ebpfEndpointConnectedBypassPort,
+    val ebpfLocalBypassIpCidr: List<String> = BackupDefaults.ebpfLocalBypassIpCidr,
+    val ebpfLocalBypassPort: List<String> = BackupDefaults.ebpfLocalBypassPort,
     val enableRootIpv6Disabler: Boolean = BackupDefaults.enableRootIpv6Disabler,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("ebpfSharedNetworkInterfaces")

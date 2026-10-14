@@ -347,6 +347,7 @@ internal fun SettingsProxyModeSections(
     tunSettingsSummary: String,
     enableRootBootScript: Boolean,
     tunBypassRuleSetsSummary: String,
+    ebpfEndpointConnectedBypassSummary: String,
     enableIpv6: Boolean,
     enableRootIpv6Disabler: Boolean,
     enableTrafficStatsNotification: Boolean,
@@ -357,6 +358,7 @@ internal fun SettingsProxyModeSections(
     onOpenTunSettings: () -> Unit,
     onEnableRootBootScriptChange: (Boolean) -> Unit,
     onOpenTunBypassRuleSets: () -> Unit,
+    onOpenEbpfEndpointConnectedBypass: () -> Unit,
     onEnableRootIpv6DisablerChange: (Boolean) -> Unit,
     onEnableTrafficStatsNotificationChange: (Boolean) -> Unit,
     onOpenTunSharedNetwork: () -> Unit,
@@ -407,6 +409,24 @@ internal fun SettingsProxyModeSections(
                     onClick = onOpenTunBypassRuleSets,
                     accent = IconAccent.MaskGreen,
                 )
+                AnimatedVisibility(
+                    visible = runMode == RunModeEbpf,
+                    enter = AsteriskMotion.contentEnter(),
+                    exit = AsteriskMotion.contentExit(),
+                ) {
+                    ArrowPreference(
+                        title = stringResource(R.string.settings_ebpf_endpoint_connected_bypass),
+                        icon = Icons.Rounded.Hub,
+                        summary = if (ebpfLocalDataPlane == "cgroup") {
+                            stringResource(R.string.settings_ebpf_endpoint_connected_bypass_requires_tc)
+                        } else {
+                            ebpfEndpointConnectedBypassSummary
+                        },
+                        onClick = onOpenEbpfEndpointConnectedBypass,
+                        enabled = ebpfLocalDataPlane != "cgroup",
+                        accent = IconAccent.MaskCyan,
+                    )
+                }
                 AnimatedVisibility(
                     visible = !enableIpv6,
                     enter = AsteriskMotion.contentEnter(),
