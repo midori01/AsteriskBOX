@@ -63,5 +63,6 @@ private fun AppState.toRootStartConfig(
         enableBoot = enableRootBootScript,
         serviceControl = serviceControl,
         notifyReceiver = notifyReceiver,
+        relayInterfaces = tunSharedNetworkInterfaces.takeIf { dynamicVpnTetheringBypass },
     )
 }

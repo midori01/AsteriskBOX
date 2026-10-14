@@ -2,7 +2,7 @@ use crate::{
     Run,
     config::{Config, Rules},
     control::{self, Call, Event, Method, Reply},
-    cycle,
+    cycle::{self, Relay},
     log::Log,
     network::{self, Ipv6},
     notify,
@@ -66,6 +66,9 @@ struct Daemon<'a> {
     finishing_stop: bool,
     cycle_rules: Option<Rules>,
     rules_work: Option<JoinHandle<RuleWarnings>>,
+    relay: Option<Relay>,
+    relay_retry: Option<Instant>,
+    relay_stop: Option<JoinHandle<io::Result<()>>>,
     start_after_stop: bool,
     start_waiters: Vec<Response>,
     stop_waiters: Vec<Response>,
@@ -79,6 +82,7 @@ struct Daemon<'a> {
     ipv6: Ipv6,
     net_deadline: Option<Instant>,
     net_resync: bool,
+    net_changed: bool,
     net_work: Option<JoinHandle<io::Result<NetworkState>>>,
     reload_work: Option<JoinHandle<Result<Prepared, String>>>,
 }
@@ -125,6 +129,9 @@ pub async fn run(run: Run, config: Config, log: &mut Log) -> io::Result<()> {
         finishing_stop: false,
         cycle_rules: None,
         rules_work: None,
+        relay: None,
+        relay_retry: None,
+        relay_stop: None,
         start_after_stop: false,
         start_waiters: Vec::new(),
         stop_waiters: Vec::new(),
@@ -138,6 +145,7 @@ pub async fn run(run: Run, config: Config, log: &mut Log) -> io::Result<()> {
         ipv6: Ipv6::default(),
         net_deadline: None,
         net_resync: false,
+        net_changed: false,
         net_work: None,
         reload_work: None,
     };
@@ -183,9 +191,23 @@ pub async fn run(run: Run, config: Config, log: &mut Log) -> io::Result<()> {
                 }
                 daemon.complete_stop();
             }
+            result = Relay::wait(daemon.relay.as_mut()) => daemon.relay_exited(result),
+            _ = wait_deadline(daemon.relay_retry) => {
+                daemon.relay_retry = None;
+                daemon.start_relay();
+            }
+            result = work(&mut daemon.relay_stop) => {
+                daemon.relay_stop = None;
+                if let Err(error) = result.map_err(io::Error::other).and_then(|result| result) {
+                    daemon.log.write("warn", "relay", "cleanup-failed", &error.to_string());
+                }
+                daemon.complete_stop();
+                daemon.start_relay();
+            }
             change = route.changed(), if !daemon.shutting_down => match change {
                 Ok(lost) => {
                     daemon.net_resync |= lost;
+                    daemon.net_changed = true;
                     daemon.net_deadline = Some(Instant::now() + Duration::from_millis(1500));
                 }
                 Err(error) => {
@@ -432,7 +454,8 @@ impl Daemon<'_> {
         if let Some(rules) = &self.cycle_rules {
             self.queue_rules("apply-failed", rules.apply.clone());
         }
-        self.net_deadline = Some(Instant::now());
+        self.start_relay();
+        self.net_deadline.get_or_insert_with(Instant::now);
         self.resolve_start(None);
     }
 
@@ -455,6 +478,45 @@ impl Daemon<'_> {
             }
             warnings
         }));
+    }
+
+    fn relay_active(&self) -> bool {
+        self.snapshot.phase == Phase::Running
+            || (self.snapshot.phase == Phase::Starting && self.recovering)
+    }
+
+    fn start_relay(&mut self) {
+        if !self.relay_active() || self.relay_stop.is_some() || self.relay_retry.is_some() {
+            return;
+        }
+        if let Some(config) = &self.config.relay {
+            let relay = self.relay.get_or_insert_with(|| {
+                Relay::new(config.clone(), self.config.core.working_directory.clone())
+            });
+            if let Err(error) = relay.start() {
+                self.log
+                    .write("warn", "relay", "spawn-failed", &error.to_string());
+                self.relay_retry = Some(Instant::now() + Duration::from_secs(5));
+            }
+        }
+    }
+
+    fn relay_exited(&mut self, result: io::Result<std::process::ExitStatus>) {
+        if self.relay_active() {
+            let message = match result {
+                Ok(status) => status.to_string(),
+                Err(error) => error.to_string(),
+            };
+            self.log.write("warn", "relay", "exited", &message);
+            self.relay_retry = Some(Instant::now() + Duration::from_secs(5));
+        }
+    }
+
+    fn stop_relay(&mut self) {
+        self.relay_retry = None;
+        if let Some(relay) = self.relay.take() {
+            self.relay_stop = Some(tokio::spawn(relay.stop()));
+        }
     }
 
     fn restart(&mut self, mut failure: Failure) {
@@ -567,18 +629,21 @@ impl Daemon<'_> {
         self.step = None;
         self.running_since = None;
         self.recovering = false;
+        self.stop_relay();
         if let Some(rules) = self.cycle_rules.take() {
             self.queue_rules("revert-failed", rules.revert);
         }
         self.finishing_stop = true;
-        if self.rules_work.is_some() && self.snapshot.phase != Phase::Stopping {
+        if (self.rules_work.is_some() || self.relay_stop.is_some())
+            && self.snapshot.phase != Phase::Stopping
+        {
             self.phase(Phase::Stopping);
         }
         self.complete_stop();
     }
 
     fn complete_stop(&mut self) {
-        if !self.finishing_stop || self.rules_work.is_some() {
+        if !self.finishing_stop || self.rules_work.is_some() || self.relay_stop.is_some() {
             return;
         }
         self.finishing_stop = false;
@@ -731,6 +796,13 @@ impl Daemon<'_> {
     fn reconcile_network(&mut self) {
         self.net_deadline = None;
         self.abort_network();
+        if std::mem::take(&mut self.net_changed)
+            && let Some(relay) = &self.relay
+            && let Err(error) = relay.wake()
+        {
+            self.log
+                .write("warn", "relay", "wake-failed", &error.to_string());
+        }
         let running = self.snapshot.phase == Phase::Running;
         let ipv6 = running && self.config.network.disable_system_ipv6;
         let tun = self
@@ -905,7 +977,12 @@ impl Daemon<'_> {
         self.snapshot.mode = config.mode;
         self.snapshot.automation.schedule = config.automation.schedule.enabled;
         self.snapshot.automation.wifi = config.automation.wifi.enabled;
+        let replace_relay = !restart && config.relay != self.config.relay;
         self.config = config;
+        if replace_relay {
+            self.stop_relay();
+            self.start_relay();
+        }
         Ok(restart)
     }
 }

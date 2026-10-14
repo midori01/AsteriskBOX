@@ -25,6 +25,7 @@ pub struct Config {
     pub automation: Automation,
     pub notify_receiver: Option<String>,
     pub rules: Option<Rules>,
+    pub relay: Option<Relay>,
 }
 
 #[derive(Clone, Deserialize, PartialEq)]
@@ -32,6 +33,13 @@ pub struct Config {
 pub struct Rules {
     pub apply: Vec<String>,
     pub revert: Vec<String>,
+}
+
+#[derive(Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Relay {
+    pub script: PathBuf,
+    pub log: PathBuf,
 }
 
 #[derive(Deserialize)]
@@ -135,6 +143,11 @@ impl Config {
             &self.log_directory,
         ]
         .into_iter()
+        .chain(
+            self.relay
+                .iter()
+                .flat_map(|relay| [&relay.script, &relay.log]),
+        )
         .any(|path| !path.is_absolute() || path.as_os_str().as_encoded_bytes().contains(&0))
         {
             return Err("config paths must be absolute");
@@ -217,13 +230,24 @@ mod tests {
     }
 
     #[test]
-    fn accepts_optional_rules_and_validates_their_schema() {
+    fn accepts_optional_rules_and_relay_and_validates_their_schema() {
         let mut cfg = config();
         cfg["rules"] = Value::Null;
+        cfg["relay"] = Value::Null;
         let parsed = Config::parse(&serde_json::to_vec(&cfg).unwrap()).unwrap();
-        assert!(parsed.rules.is_none());
+        assert!(parsed.rules.is_none() && parsed.relay.is_none());
         cfg["rules"] = json!({"apply":["true"], "revert":["true"]});
+        cfg["relay"] = json!({"script":"/files/relay.sh", "log":"/logs/relay.log"});
         assert!(Config::parse(&serde_json::to_vec(&cfg).unwrap()).is_ok());
+        cfg["relay"]["log"] = json!("relay.log");
+        assert!(Config::parse(&serde_json::to_vec(&cfg).unwrap()).is_err());
+        cfg["relay"]["log"] = json!("/logs/relay.log");
+        cfg["relay"]["script"] = json!("relay.sh");
+        assert!(Config::parse(&serde_json::to_vec(&cfg).unwrap()).is_err());
+        cfg["relay"]["script"] = json!("/files/relay.sh");
+        cfg["relay"]["extra"] = json!(true);
+        assert!(Config::parse(&serde_json::to_vec(&cfg).unwrap()).is_err());
+        cfg["relay"] = Value::Null;
         cfg["rules"]["extra"] = json!(true);
         assert!(Config::parse(&serde_json::to_vec(&cfg).unwrap()).is_err());
     }

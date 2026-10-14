@@ -165,6 +165,7 @@ data class AppState(
     val serviceControl: ServiceControlSettings = ServiceControlSettings(),
 
     val tunSharedNetworkInterfaces: List<String> = emptyList(),
+    val dynamicVpnTetheringBypass: Boolean = true,
 
     // Global connection-test settings used by the delay test.
     val connectionTestUrl: String = DefaultConnectionTestUrl,
@@ -200,6 +201,15 @@ internal fun AppState.outboundConfigChangedFrom(previous: AppState): Boolean {
     }
 }
 
+internal fun AppState.runtimeConfigChangedFrom(previous: AppState): Boolean {
+    if (outboundConfigChangedFrom(previous)) return true
+    if (runMode.isRootRunMode() &&
+        (dynamicVpnTetheringBypass != previous.dynamicVpnTetheringBypass ||
+            (dynamicVpnTetheringBypass && tunSharedNetworkInterfaces != previous.tunSharedNetworkInterfaces))
+    ) return true
+    return false
+}
+
 /** Marks the running core as stale after an outbound-side edit. */
 internal fun AppState.withConfigRestartPendingFrom(previous: AppState): AppState {
     if (pendingConfigRestart || !proxyRunning) return this
@@ -208,17 +218,17 @@ internal fun AppState.withConfigRestartPendingFrom(previous: AppState): AppState
 }
 
 /**
- * Clears the marker once it cannot describe a live core any more: the service is
- * stopped, or it just (re)started — a launch always compiles the current state.
- *
- * Mirrors META, which drops its pending-restart id when the proxy is observed as not
- * running; the extra `proxyRunning` transition covers starts from the tile, the
- * broadcast receiver and the home screen, none of which go through our restart button.
+ * Settles [pendingConfigRestart] across state transitions: clears it when the core stops or
+ * restarts (since a launch always compiles current state), honors an explicit clear, and sets
+ * it whenever a runtime-affecting config field changes while the core stays running.
  */
 internal fun AppState.withSettledConfigRestart(previous: AppState): AppState {
-    if (!pendingConfigRestart) return this
-    if (!proxyRunning || proxyRunning != previous.proxyRunning) return copy(pendingConfigRestart = false)
-    return this
+    if (!proxyRunning || proxyRunning != previous.proxyRunning) {
+        return if (pendingConfigRestart) copy(pendingConfigRestart = false) else this
+    }
+    if (previous.pendingConfigRestart && !pendingConfigRestart) return this
+    if (pendingConfigRestart) return this
+    return if (runtimeConfigChangedFrom(previous)) copy(pendingConfigRestart = true) else this
 }
 
 val AppState.effectiveFakeIpEnabled: Boolean

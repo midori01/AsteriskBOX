@@ -4,6 +4,7 @@
 package engine.root.runtime
 
 import android.content.Context
+import engine.proxy.VpnTetheringRelayManager
 import engine.root.boxd.BoxdClient
 import engine.root.boxd.BoxdConfig
 import engine.root.boxd.BoxdError
@@ -38,6 +39,7 @@ internal class RootSupervisorController(
 ) {
     private val appContext = context.applicationContext
     private val runtimeLayout = appContext.rootRuntimeLayout()
+    private val relayManager = VpnTetheringRelayManager(appContext)
     private val client = BoxdClient { BoxdToken.readOrCreate(appContext) }
 
     suspend fun status(): BoxdSnapshot? = client.status().snapshotOrNull()
@@ -91,7 +93,7 @@ internal class RootSupervisorController(
         appContext.prepareRootPublicationDirectories()
         val current = status()
         if (current != null || !config.automation.enabled) {
-            RootPublicationWriter.writeBoxd(runtimeLayout, config.encode(BoxdToken.readOrCreate(appContext)))
+            RootPublicationWriter.writeBoxd(runtimeLayout, encodeConfig(root, config))
             val reloaded = if (current != null) client.reload().snapshotOrNull() else null
             if (reloaded != null || !config.automation.enabled) return reloaded?.phase == BoxdPhase.Running
         }
@@ -214,8 +216,15 @@ internal class RootSupervisorController(
         RootPublicationWriter.write(
             runtimeLayout,
             root.singBoxConfigBytes,
-            config.encode(BoxdToken.readOrCreate(appContext)),
+            encodeConfig(root, config),
         )
+    }
+
+    private fun encodeConfig(root: RootStartConfig, config: BoxdConfig): ByteArray {
+        val relay = root.relayInterfaces?.let { interfaces ->
+            relayManager.publish(interfaces, config.mode == BoxdMode.Tun, runtimeLayout.logDirectoryPath)
+        }
+        return config.copy(relay = relay).encode(BoxdToken.readOrCreate(appContext))
     }
 
     private suspend fun installBoot() {

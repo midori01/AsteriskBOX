@@ -157,6 +157,7 @@ private fun AppState.toBackupSettings(): AppBackupSettings =
         ebpfLocalBypassPort = ebpfLocalBypassPort,
         enableRootIpv6Disabler = enableRootIpv6Disabler,
         tunSharedNetworkInterfaces = tunSharedNetworkInterfaces,
+        dynamicVpnTetheringBypass = dynamicVpnTetheringBypass,
         serviceControl = serviceControl.toBackup(),
         proxyAppListMode = proxyAppListMode,
         connectionTestUrl = connectionTestUrl,
@@ -397,6 +398,7 @@ private fun AppBackupData.toAppState(): AppState {
         enableRootIpv6Disabler = settings.enableRootIpv6Disabler,
         tunSharedNetworkInterfaces = settings.tunSharedNetworkInterfaces
             ?: settings.legacyEbpfSharedNetworkInterfaces,
+        dynamicVpnTetheringBypass = settings.dynamicVpnTetheringBypass,
         serviceControl = normalizeServiceControlSettings(settings.serviceControl.toState()),
         proxyAppListMode = settings.proxyAppListMode,
         connectionTestUrl = settings.connectionTestUrl,
