@@ -251,6 +251,26 @@ internal class AppSettingsPreferences(
                 },
                 defaults.tunBypassRuleSetTags,
             ),
+            ebpfEndpointConnectedBypassEnabled = preferences.getBoolean(
+                KeyEbpfEndpointConnectedBypassEnabled,
+                defaults.ebpfEndpointConnectedBypassEnabled,
+            ),
+            ebpfEndpointConnectedBypassIpCidr = preferences.getStringList(
+                KeyEbpfEndpointConnectedBypassIpCidr,
+                defaults.ebpfEndpointConnectedBypassIpCidr,
+            ),
+            ebpfEndpointConnectedBypassPort = preferences.getStringList(
+                KeyEbpfEndpointConnectedBypassPort,
+                defaults.ebpfEndpointConnectedBypassPort,
+            ),
+            ebpfLocalBypassIpCidr = preferences.getStringList(
+                KeyEbpfLocalBypassIpCidr,
+                defaults.ebpfLocalBypassIpCidr,
+            ),
+            ebpfLocalBypassPort = preferences.getStringList(
+                KeyEbpfLocalBypassPort,
+                defaults.ebpfLocalBypassPort,
+            ),
             serviceControl = preferences.getServiceControl(defaults.serviceControl),
             tunSharedNetworkInterfaces = preferences.getStringList(
                 if (preferences.contains(KeyTunSharedNetworkInterfaces)) {
@@ -466,6 +486,11 @@ internal const val KeyEbpfLocalDnsMode = "ebpf_local_dns_mode"
 internal const val KeyEbpfSharedDnsMode = "ebpf_shared_dns_mode"
 internal const val KeyTunBypassRuleSetTags = "tun_bypass_rule_set_tags"
 private const val LegacyKeyEbpfBypassRuleSetTags = "ebpf_bypass_rule_set_tags"
+internal const val KeyEbpfEndpointConnectedBypassEnabled = "ebpf_endpoint_connected_bypass_enabled"
+internal const val KeyEbpfEndpointConnectedBypassIpCidr = "ebpf_endpoint_connected_bypass_ip_cidr"
+internal const val KeyEbpfEndpointConnectedBypassPort = "ebpf_endpoint_connected_bypass_port"
+internal const val KeyEbpfLocalBypassIpCidr = "ebpf_local_bypass_ip_cidr"
+internal const val KeyEbpfLocalBypassPort = "ebpf_local_bypass_port"
 internal const val KeyServiceControlEnabled = "service_control_enabled"
 internal const val KeyServiceControlScheduleEnabled = "service_control_schedule_enabled"
 internal const val KeyServiceControlScheduleStartCron = "service_control_schedule_start_cron"

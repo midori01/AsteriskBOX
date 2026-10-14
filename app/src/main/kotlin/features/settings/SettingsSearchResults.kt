@@ -34,12 +34,14 @@ internal fun personalizationSearchTerms(): String = listOf(
 internal fun settingsTopLevelSearchItems(
     showEbpfOptions: Boolean,
     showTunOptions: Boolean,
+    ebpfLocalDataPlane: String,
     enableIpv6: Boolean,
     enableLocalDns: Boolean,
     snifferSummary: String,
     localProxySummary: String,
     tunSummary: String,
     tunBypassRuleSetsSummary: String,
+    ebpfEndpointConnectedBypassSummary: String,
     tunSharedNetworkSummary: String,
 ): List<SettingsSearchItem> {
     return listOfNotNull(
@@ -147,6 +149,15 @@ internal fun settingsTopLevelSearchItems(
             stringResource(R.string.settings_root_ebpf_bypass_direct_cidrs),
             tunBypassRuleSetsSummary,
         ),
+        if (showEbpfOptions) SettingsSearchItem(
+            SettingsSectionId.Tproxy,
+            stringResource(R.string.settings_ebpf_endpoint_connected_bypass),
+            if (ebpfLocalDataPlane == "cgroup") {
+                stringResource(R.string.settings_ebpf_endpoint_connected_bypass_requires_tc)
+            } else {
+                ebpfEndpointConnectedBypassSummary
+            },
+        ) else null,
         SettingsSearchItem(
             SettingsSectionId.Tproxy,
             stringResource(R.string.settings_tun_shared_network),
