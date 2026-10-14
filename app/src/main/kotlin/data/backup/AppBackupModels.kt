@@ -127,6 +127,7 @@ internal data class AppBackupSettings(
     @SerialName("ebpfSharedNetworkInterfaces")
     val legacyEbpfSharedNetworkInterfaces: List<String> = emptyList(),
     val tunSharedNetworkInterfaces: List<String>? = null,
+    val dynamicVpnTetheringBypass: Boolean = BackupDefaults.dynamicVpnTetheringBypass,
     val serviceControl: AppBackupServiceControl = AppBackupServiceControl(),
     val proxyAppListMode: Int = BackupDefaults.proxyAppListMode,
 
