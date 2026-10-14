@@ -212,6 +212,11 @@ pub fn configure_child(
     }
 }
 
+pub fn signal_process(pid: u32, signal: libc::c_int) -> io::Result<()> {
+    // The caller retains the child until it is reaped.
+    check(unsafe { libc::kill(pid as libc::pid_t, signal) })
+}
+
 pub fn ignore_sigpipe() -> io::Result<()> {
     // Ignore SIGPIPE explicitly in the daemon. The core resets it before exec.
     unsafe {

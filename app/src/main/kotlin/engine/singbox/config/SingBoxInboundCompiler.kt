@@ -33,6 +33,10 @@ import kotlinx.serialization.json.putJsonObject
 import utils.toTrimmedNonEmptyDistinctList
 
 internal const val SingBoxTunDevice = "asterisk0"
+
+// Pinned to the Android defaults of newer sing-tun so every core uses the same marks; traffic
+// that must bypass auto_redirect is given the output mark in the raw table.
+internal const val SingBoxTunAutoRedirectInputMark = 0x400000
 internal const val SingBoxTunAutoRedirectOutputMark = 0x200000
 
 internal data class RootInboundUidPolicy(
@@ -98,6 +102,7 @@ private fun compileTunInbound(
         put("tag", APP_TUN_INBOUND)
         put("interface_name", SingBoxTunDevice)
         put("auto_redirect", true)
+        put("auto_redirect_input_mark", SingBoxTunAutoRedirectInputMark)
         put("auto_redirect_output_mark", SingBoxTunAutoRedirectOutputMark)
         val sharedInterfaces = normalizeTunSharedNetworkInterfaces(appState.tunSharedNetworkInterfaces)
             .filterNot { it == "lo" }

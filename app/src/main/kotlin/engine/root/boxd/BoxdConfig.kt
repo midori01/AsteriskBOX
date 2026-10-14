@@ -36,6 +36,7 @@ internal data class BoxdConfig(
     val automation: Automation,
     val notifyReceiver: String,
     val rules: Rules? = null,
+    val relay: Relay? = null,
 ) {
     @Serializable
     data class Control(val port: Int, val token: String)
@@ -53,6 +54,9 @@ internal data class BoxdConfig(
 
     @Serializable
     data class Rules(val apply: List<String>, val revert: List<String>)
+
+    @Serializable
+    data class Relay(val script: String, val log: String)
 
     @Serializable
     data class Network(val disableSystemIpv6: Boolean)

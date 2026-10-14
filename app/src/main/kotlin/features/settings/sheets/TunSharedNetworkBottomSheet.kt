@@ -21,6 +21,7 @@ import engine.singbox.EbpfDnsModes
 import engine.singbox.EbpfSharedDataPlanes
 import features.settings.SettingsDropdownRow
 import features.settings.SettingsSearchProvider
+import features.settings.SettingsSwitchRow
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskSaveButton
 import ui.components.StringListEditor
@@ -37,7 +38,7 @@ internal fun List<String>.sanitizeTunSharedNetworkInterfaces(): List<String> {
 internal fun tunSharedNetworkInterfacesSummary(interfaces: List<String>): String {
     val values = interfaces.sanitizeTunSharedNetworkInterfaces()
     if (values.isEmpty()) {
-        return stringResource(R.string.settings_external_interfaces_none)
+        return stringResource(R.string.settings_tun_shared_network_none)
     }
     return stringResource(R.string.settings_tun_shared_network_selected)
         .formatTemplate("count" to values.size)
@@ -48,6 +49,8 @@ internal fun TunSharedNetworkBottomSheet(
     show: Boolean,
     showEbpfOptions: Boolean,
     enableLocalDns: Boolean,
+    dynamicVpnTetheringBypass: Boolean,
+    onDynamicVpnTetheringBypassChange: (Boolean) -> Unit,
     ebpfSharedDataPlane: String,
     ebpfSharedDnsMode: String,
     onEbpfSharedDataPlaneChange: (String) -> Unit,
@@ -55,7 +58,7 @@ internal fun TunSharedNetworkBottomSheet(
     interfaces: List<String>,
     onInterfacesChange: (List<String>) -> Unit,
     onDismissRequest: () -> Unit,
-    onSave: (List<String>, String, String) -> Unit,
+    onSave: (List<String>, String, String, Boolean) -> Unit,
 ) {
     var editorPending by remember(show) { mutableStateOf(false) }
     val invalidMessage = stringResource(R.string.settings_tun_shared_network_invalid)
@@ -64,7 +67,7 @@ internal fun TunSharedNetworkBottomSheet(
         (!showEbpfOptions || (ebpfSharedDataPlane in EbpfSharedDataPlanes && ebpfSharedDnsMode in EbpfDnsModes))
     SettingsModalBottomSheet(
         show = show,
-        title = stringResource(R.string.settings_external_interfaces),
+        title = stringResource(R.string.settings_tun_shared_network),
         startAction = {
             AsteriskCancelButton(
                 onClick = onDismissRequest,
@@ -72,7 +75,7 @@ internal fun TunSharedNetworkBottomSheet(
         },
         endAction = {
             AsteriskSaveButton(
-                onClick = { onSave(normalizedInterfaces, ebpfSharedDataPlane, ebpfSharedDnsMode) },
+                onClick = { onSave(normalizedInterfaces, ebpfSharedDataPlane, ebpfSharedDnsMode, dynamicVpnTetheringBypass) },
                 enabled = canSave,
             )
         },
@@ -110,6 +113,15 @@ internal fun TunSharedNetworkBottomSheet(
                             },
                         )
                     }
+                }
+                item("dynamic-vpn-tether-bypass") {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_dynamic_vpn_tether_bypass_title),
+                        icon = Icons.AutoMirrored.Rounded.AltRoute,
+                        summary = stringResource(R.string.settings_dynamic_vpn_tether_bypass_summary),
+                        checked = dynamicVpnTetheringBypass,
+                        onCheckedChange = onDynamicVpnTetheringBypassChange,
+                    )
                 }
                 item {
                     StringListEditor(

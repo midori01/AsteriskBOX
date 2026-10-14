@@ -140,6 +140,7 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
         KeyServiceControlWifiDisconnectStopBssids,
     )
     stringList(KeyTunSharedNetworkInterfaces, tunSharedNetworkInterfaces)
+    boolean(KeyDynamicVpnTetheringBypass, dynamicVpnTetheringBypass)
     int(KeyProxyAppListMode, proxyAppListMode)
 
     // Global connection-test settings — keyed for SharedPreferences.

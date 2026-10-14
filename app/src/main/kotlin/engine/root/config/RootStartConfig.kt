@@ -20,6 +20,7 @@ internal data class RootStartConfig(
     val enableBoot: Boolean,
     val serviceControl: ServiceControlSettings,
     val notifyReceiver: String,
+    val relayInterfaces: List<String>?,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -28,7 +29,8 @@ internal data class RootStartConfig(
             runtimePaths == other.runtimePaths &&
             enableBoot == other.enableBoot &&
             serviceControl == other.serviceControl &&
-            notifyReceiver == other.notifyReceiver
+            notifyReceiver == other.notifyReceiver &&
+            relayInterfaces == other.relayInterfaces
     }
 
     override fun hashCode(): Int {
@@ -37,6 +39,7 @@ internal data class RootStartConfig(
         result = 31 * result + enableBoot.hashCode()
         result = 31 * result + serviceControl.hashCode()
         result = 31 * result + notifyReceiver.hashCode()
+        result = 31 * result + relayInterfaces.hashCode()
         return result
     }
 }
