@@ -115,4 +115,7 @@ func TestZeroTCBackendPolicyUpdateReturnsError(t *testing.T) {
 	if _, err := new(CgroupBackend).UpdatePolicy(CompiledPolicy{}); err == nil {
 		t.Fatal("zero cgroup backend UpdatePolicy unexpectedly succeeded")
 	}
+	if err := backend.SetEndpointVPNReady(true); err == nil {
+		t.Fatal("zero TC backend endpoint update unexpectedly succeeded")
+	}
 }
