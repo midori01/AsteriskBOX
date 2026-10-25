@@ -84,7 +84,7 @@ require (
 require github.com/cilium/ebpf v0.22.1-0.20261119135504-862b60f0fc93 // indirect
 
 replace (
-	github.com/CHIZI-0618/sing-ebpf => github.com/reF1nd/sing-ebpf v0.1.0-beta.8.0.20261229005530-c897f17c110c
+	github.com/CHIZI-0618/sing-ebpf => ./sing-ebpf
 	github.com/sagernet/quic-go => github.com/reF1nd/quic-go v0.66.0-sing-box-mod.1.0.20261228161541-4e55da0e7a3b
 	github.com/sagernet/sing => github.com/reF1nd/sing v0.9.7-0.20261229171414-3721b47ea365
 	github.com/sagernet/sing-anytls => github.com/reF1nd/sing-anytls v0.0.0-20261203092544-35fb4d9a68e8
