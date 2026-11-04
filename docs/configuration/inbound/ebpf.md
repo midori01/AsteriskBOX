@@ -193,6 +193,10 @@ in the routing pipeline instead of bypassing to the operating system.
 Rule sets whose destination IP CIDRs bypass local interception. Non-IP rules
 are ignored. Updates apply to the local path independently of shared policy.
 
+#### local.bypass_ip_cidr
+
+Destination IP CIDRs that bypass local eBPF interception directly in the kernel data plane.
+
 #### local.include_uid
 
 UIDs to intercept. Any include UID, range, Android user or package selection
@@ -361,6 +365,10 @@ separately.
 #### shared.bypass_private_address
 
 Bypass private and special-use destinations. Enabled by default.
+
+#### shared.bypass_ip_cidr
+
+Destination IP CIDRs that bypass shared eBPF interception directly in the kernel data plane.
 
 #### shared.bypass_exclude
 

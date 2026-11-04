@@ -181,6 +181,10 @@ cgroup 路径跟随 cgroup v2 子树，socket assignment 跟随当前默认网�
 目标 IP CIDR 命中这些规则集时绕过本机接管，非 IP 规则会被忽略。
 更新仅作用于本机路径，与 shared 策略独立。
 
+#### local.bypass_ip_cidr
+
+直接在内核数据面绕过本地 eBPF 拦截的目标 IP CIDR 列表。
+
 #### local.include_uid
 
 需要接管的 UID。配置任一 include UID、范围、Android 用户或包名筛选后，
@@ -339,6 +343,10 @@ PPP 和隧道链路，且需要命名空间权限。local/shared 可以独立选
 #### shared.bypass_private_address
 
 绕过私有和特殊用途目标地址，默认启用。
+
+#### shared.bypass_ip_cidr
+
+直接在内核数据面绕过共享 eBPF 拦截的目标 IP CIDR 列表。
 
 #### shared.bypass_exclude
 
