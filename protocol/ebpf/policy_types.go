@@ -2,7 +2,11 @@
 
 package ebpf
 
-import "github.com/sagernet/sing/common/ranges"
+import (
+	"net/netip"
+
+	"github.com/sagernet/sing/common/ranges"
+)
 
 // uidRange and portRange are sing-box configuration-side ranges. They are
 // deliberately kept out of sing-ebpf: the library receives only final
@@ -13,6 +17,7 @@ type portRange = ranges.Range[uint16]
 
 type localUIDPolicy struct {
 	BypassPrivateAddress bool
+	BypassIPCIDR         []netip.Prefix
 	IncludeUIDConfigured bool
 	IncludeUID           []uidRange
 	ExcludeUID           []uidRange

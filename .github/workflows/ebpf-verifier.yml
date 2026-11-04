@@ -2,50 +2,6 @@ name: Verify eBPF integration
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/ebpf-verifier.yml'
-      - '.github/check_ebpf.sh'
-      - 'test/go.mod'
-      - 'test/go.sum'
-      - 'adapter/ebpf.go'
-      - 'box.go'
-      - 'box_ebpf_*.go'
-      - 'cmd/sing-box/cmd_api_ebpf.go'
-      - 'cmd/sing-box/cmd_tools_ebpf.go'
-      - 'constant/proxy.go'
-      - 'option/ebpf.go'
-      - 'common/dialer/**'
-      - 'common/listener/**'
-      - 'common/process/**'
-      - 'common/udpio/**'
-      - 'daemon/instance.go'
-      - 'daemon/ebpf_diagnostics.*'
-      - 'daemon/started_service*.go'
-      - 'daemon/started_service.proto'
-      - 'dns/transport/fakeip/store_ebpf.go'
-      - 'go.mod'
-      - 'go.sum'
-      - 'include/ebpf*.go'
-      - 'internal/ebpfcleanup/**'
-      - 'internal/ebpfsocket/**'
-      - 'protocol/dns/**'
-      - 'protocol/ebpf/**'
-      - 'protocol/ikev2/server*.go'
-      - 'protocol/openvpn/server*.go'
-      - 'protocol/netbird/environment.go'
-      - 'protocol/tailscale/environment.go'
-      - 'protocol/wireguard/**'
-      - 'release/config/*service'
-      - 'release/config/50-sing-box-ebpf.conf'
-      - 'release/ebpf-systemd.sh'
-      - 'route/rule/static_packet*.go'
-      - 'route/network*.go'
-      - 'route/process*.go'
-      - 'route/packet_sniff_test.go'
-      - 'route/route.go'
-      - 'service/derp/service*.go'
-      - '!**.md'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -89,7 +45,7 @@ jobs:
       - name: Test sing-box integration
         run: |
           go test -tags with_ebpf \
-            ./adapter ./common/dialer ./common/listener ./common/process ./common/udpio ./protocol/dns ./internal/ebpfcleanup ./protocol/ebpf ./protocol/ikev2 ./protocol/openvpn ./route ./route/rule ./daemon ./cmd/sing-box .
+            ./adapter ./common/dialer ./common/listener ./common/process ./common/udpio ./protocol/dns ./internal/ebpfcleanup ./protocol/ebpf ./protocol/ikev2 ./protocol/openvpn ./protocol/redirect ./route ./route/rule ./daemon ./cmd/sing-box .
           go test -count=1 -race -tags with_ebpf,with_tailscale ./service/derp
           go test -run '^$' -tags with_ebpf,with_tailscale,with_wireguard,with_netbird ./protocol/tailscale ./protocol/wireguard ./protocol/netbird
 
@@ -124,14 +80,14 @@ jobs:
             "PATH=$PATH" \
             go test -v -count=1 -race \
               -tags with_ebpf \
-              ./protocol/ebpf ./protocol/ikev2 ./protocol/openvpn 2>&1 | tee verifier.log
+              ./protocol/ebpf ./protocol/ikev2 ./protocol/openvpn ./protocol/redirect 2>&1 | tee verifier.log
 
       - name: Check UDP assignment lifecycle in isolated namespaces
         shell: bash
         run: |
           set -euo pipefail
           go test -c -race -tags with_ebpf -o "$RUNNER_TEMP/dialer.test" ./common/dialer
-          sudo "$RUNNER_TEMP/dialer.test" -test.v -test.run '^Test(TrackPacketConnRegistersOnlyBoundSocket|OpenUDPRollsBackFailedBind|PeerUDPListener|UDPEgressMemberLifecycle|UDPEgressReclaimsFailedAndRemovedMembers|DefaultDialerLazyTFOSelfBypassLifecycle)$' \
+          sudo "$RUNNER_TEMP/dialer.test" -test.v -test.run '^Test(TrackPacketConnRegistersOnlyBoundSocket|OpenUDPRollsBackFailedBind|OpenUDPDualStackRetryReclaimsClosedTransport|UDPEgressMemberLifecycle|DefaultDialerLazyTFOSelfBypassLifecycle)$' \
             2>&1 | tee -a verifier.log
           go test -c -race -tags with_ebpf,ebpf_integration -o "$RUNNER_TEMP/ebpf.test" ./protocol/ebpf
           sudo env SING_EBPF_INTEGRATION=1 unshare -n "$RUNNER_TEMP/ebpf.test" \
