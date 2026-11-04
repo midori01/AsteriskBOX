@@ -35,6 +35,7 @@ type EBPFLocalOptions struct {
 	BypassMark              badoption.Listable[EBPFMarkMatch]  `json:"bypass_mark,omitempty"`
 	IPv6                    *bool                              `json:"ipv6,omitempty"`
 	BypassPrivateAddress    *bool                              `json:"bypass_private_address,omitempty"`
+	BypassIPCIDR            badoption.Listable[netip.Prefix]   `json:"bypass_ip_cidr,omitempty"`
 	BypassRuleSet           badoption.Listable[string]         `json:"bypass_rule_set,omitempty" reference:"rule_set"`
 	BypassExclude           badoption.Listable[netip.Prefix]   `json:"bypass_exclude,omitempty"`
 	IncludeUID              badoption.Listable[uint32]         `json:"include_uid,omitempty"`
@@ -70,6 +71,7 @@ type EBPFSharedOptions struct {
 	Interface            badoption.Listable[string]       `json:"interface,omitempty"`
 	IPv6                 *bool                            `json:"ipv6,omitempty"`
 	BypassPrivateAddress *bool                            `json:"bypass_private_address,omitempty"`
+	BypassIPCIDR         badoption.Listable[netip.Prefix] `json:"bypass_ip_cidr,omitempty"`
 	BypassRuleSet        badoption.Listable[string]       `json:"bypass_rule_set,omitempty" reference:"rule_set"`
 	BypassExclude        badoption.Listable[netip.Prefix] `json:"bypass_exclude,omitempty"`
 	IncludeSourceCIDR    badoption.Listable[netip.Prefix] `json:"include_source_cidr,omitempty"`
