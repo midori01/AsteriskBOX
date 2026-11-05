@@ -88,6 +88,8 @@ const (
 	tcFlagSharedBypassIPv4 = 1 << 22
 	tcFlagSharedBypassIPv6 = 1 << 23
 	tcFlagPrivateLookup    = 1 << 24
+	tcFlagEndpointEnabled  = 1 << 25
+	tcFlagEndpointReady    = 1 << 26
 )
 
 const (
@@ -137,11 +139,6 @@ type TCConfig struct {
 	// that object, and this backend requires nothing beyond what it already
 	// requires today.
 	ICMPEchoReply bool
-}
-
-type PortRange struct {
-	Start uint16
-	End   uint16
 }
 
 type tcPortKey struct {
@@ -252,7 +249,7 @@ func (b *TCBackend) SetRoutingMark(mark uint32) error {
 }
 
 func tcFlags(config TCConfig, policy CompiledPolicy) uint32 {
-	return policyVector{
+	flags := policyVector{
 		EnableTCP:           config.EnableTCP,
 		EnableUDP:           config.EnableUDP,
 		EnableIPv4:          config.EnableIPv4,
@@ -270,6 +267,42 @@ func tcFlags(config TCConfig, policy CompiledPolicy) uint32 {
 		IncludeSourceMAC:    len(policy.includeSourceMAC) > 0,
 		ExcludeSourceMAC:    len(policy.excludeSourceMAC) > 0,
 	}.tcFlags()
+	if config.EnableLocal && policy.endpointEnabled {
+		flags |= tcFlagEndpointEnabled
+	}
+	return flags
+}
+
+func endpointReadyFlags(flags uint32, ready bool) uint32 {
+	if ready {
+		return flags | tcFlagEndpointReady
+	}
+	return flags &^ tcFlagEndpointReady
+}
+
+// SetEndpointVPNReady changes only the endpoint gate: matching local traffic
+// is forced to interception while false, and natively bypassed while true.
+// FakeIP/DNS precedence and shared policy are unchanged. Failed writes leave
+// the previously committed state intact; disabled endpoint policy is a no-op.
+func (b *TCBackend) SetEndpointVPNReady(ready bool) error {
+	b.access.Lock()
+	defer b.access.Unlock()
+	if err := b.requireUsableLocked(); err != nil {
+		return err
+	}
+	if b.control.Flags&tcFlagEndpointEnabled == 0 {
+		return nil
+	}
+	previous := b.control.Flags
+	b.control.Flags = endpointReadyFlags(previous, ready)
+	if b.control.Flags == previous {
+		return nil
+	}
+	if err := b.updateControlLocked(); err != nil {
+		b.control.Flags = previous
+		return err
+	}
+	return nil
 }
 
 func (b *TCBackend) requireUsableLocked() error {

@@ -57,9 +57,10 @@ func prepareTC(config TCConfig, forceLegacyTCP bool) (*TCBackend, error) {
 	uidEntries := policy.uidEntries
 	includeIPv4, includeIPv6 := policy.includeSource.ipv4, policy.includeSource.ipv6
 	excludeIPv4, excludeIPv6 := policy.excludeSource.ipv4, policy.excludeSource.ipv6
+	endpointIPv4, endpointIPv6 := policy.endpoint.ipv4, policy.endpoint.ipv6
 	if err = checkLPMTriePolicyCompatibility(
-		"TC eBPF UID and source CIDR",
-		len(uidEntries)+len(includeIPv4)+len(includeIPv6)+len(excludeIPv4)+len(excludeIPv6),
+		"TC eBPF UID, source CIDR, and endpoint CIDR",
+		tcLPMPolicyEntryCount(policy),
 	); err != nil {
 		return nil, err
 	}
@@ -93,6 +94,9 @@ func prepareTC(config TCConfig, forceLegacyTCP bool) (*TCBackend, error) {
 		"tc_host_ipv6":           {name: "sb_tc_host6", mapType: CiliumEBPF.Hash, maxEntries: maxHostAddressPolicyEntries, flags: bpfFlagNoPrealloc},
 		"tc_local_bypass_port":   {name: "sb_tc_lport", mapType: CiliumEBPF.Hash, maxEntries: max(uint32(len(policy.localBypassPortEntries)), 1), flags: bpfFlagNoPrealloc},
 		"tc_shared_bypass_port":  {name: "sb_tc_sport", mapType: CiliumEBPF.Hash, maxEntries: max(uint32(len(policy.sharedBypassPortEntries)), 1), flags: bpfFlagNoPrealloc},
+		"tc_endpoint_ipv4":       {name: "sb_tc_endpoint4", mapType: CiliumEBPF.LPMTrie, maxEntries: max(uint32(len(endpointIPv4)), 1), flags: bpfFlagNoPrealloc},
+		"tc_endpoint_ipv6":       {name: "sb_tc_endpoint6", mapType: CiliumEBPF.LPMTrie, maxEntries: max(uint32(len(endpointIPv6)), 1), flags: bpfFlagNoPrealloc},
+		"tc_endpoint_port":       {name: "sb_tc_endpointp", mapType: CiliumEBPF.Hash, maxEntries: max(uint32(len(policy.endpointPortEntries)), 1), flags: bpfFlagNoPrealloc},
 	}
 	addForceMapOverrides(mapOverrides, "tc_local", "sb_tc_lforce", policy.localForce)
 	addForceMapOverrides(mapOverrides, "tc_shared", "sb_tc_sforce", policy.sharedForce)
@@ -101,7 +105,8 @@ func prepareTC(config TCConfig, forceLegacyTCP bool) (*TCBackend, error) {
 		"tc_shared_bypass_ipv4", "tc_shared_bypass_ipv6", "tc_include_source_ipv4",
 		"tc_include_source_ipv6", "tc_exclude_source_ipv4", "tc_exclude_source_ipv6",
 		"tc_include_source_mac", "tc_exclude_source_mac", "tc_host_ipv4", "tc_host_ipv6",
-		"tc_local_bypass_port", "tc_shared_bypass_port")
+		"tc_local_bypass_port", "tc_shared_bypass_port",
+		"tc_endpoint_ipv4", "tc_endpoint_ipv6", "tc_endpoint_port")
 	setMapMetadata(mapOverrides, mapMetadata{category: MapCategoryRuntime, admissionCritical: true},
 		"tc_assignment", "tc_assignment_claim", "tc_udp_lookup")
 	if config.EnableLocal {
@@ -245,6 +250,9 @@ func prepareTC(config TCConfig, forceLegacyTCP bool) (*TCBackend, error) {
 		UID:               maps["tc_uid_policy"],
 		LocalPort:         maps["tc_local_bypass_port"],
 		SharedPort:        maps["tc_shared_bypass_port"],
+		EndpointPort:      maps["tc_endpoint_port"],
+		EndpointIPv4:      maps["tc_endpoint_ipv4"],
+		EndpointIPv6:      maps["tc_endpoint_ipv6"],
 		LocalBypassIPv4:   maps["tc_local_bypass_ipv4"],
 		LocalBypassIPv6:   maps["tc_local_bypass_ipv6"],
 		SharedBypassIPv4:  maps["tc_shared_bypass_ipv4"],
@@ -267,6 +275,13 @@ func prepareTC(config TCConfig, forceLegacyTCP bool) (*TCBackend, error) {
 		}
 	}
 	return backend, nil
+}
+
+func tcLPMPolicyEntryCount(policy CompiledPolicy) int {
+	return len(policy.uidEntries) +
+		len(policy.includeSource.ipv4) + len(policy.includeSource.ipv6) +
+		len(policy.excludeSource.ipv4) + len(policy.excludeSource.ipv6) +
+		len(policy.endpoint.ipv4) + len(policy.endpoint.ipv6)
 }
 
 func loadTCResources(config TCConfig, baseOverrides map[string]mapSpecOverride, selected tcLoadCandidate, states BackendSelections) (map[string]*CiliumEBPF.Map, []*CiliumEBPF.Program, error) {

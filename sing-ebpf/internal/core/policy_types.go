@@ -16,6 +16,7 @@ type (
 	MACDecision  = policyModel.MACDecision
 	ActionScope  = policyModel.ActionScope
 	ActionPolicy = policyModel.ActionPolicy
+	PortRange    = policyModel.PortRange
 )
 
 const (

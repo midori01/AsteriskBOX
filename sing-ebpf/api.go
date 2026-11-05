@@ -20,6 +20,7 @@ type (
 	MACDecision                    = core.MACDecision
 	MACAddress                     = core.MACAddress
 	MarkMatch                      = core.MarkMatch
+	PortRange                      = core.PortRange
 	CompiledPolicy                 = core.CompiledPolicy
 	CgroupMapCapacity              = core.CgroupMapCapacity
 	MapUsage                       = core.MapUsage
