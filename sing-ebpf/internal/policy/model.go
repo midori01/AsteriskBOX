@@ -78,9 +78,22 @@ type ActionScope struct {
 	DestinationPort []PortDecision
 }
 
+// PortRange is an inclusive transport port interval.
+type PortRange struct {
+	Start uint16
+	End   uint16
+}
+
 // ActionPolicy is the policy input for the action-only API. The caller owns
 // configuration semantics and supplies the final action for every rule.
 type ActionPolicy struct {
-	Local  ActionScope
-	Shared ActionScope
+	EnableTCP         bool
+	EnableUDP         bool
+	Local             ActionScope
+	Shared            ActionScope
+	EndpointEnabled   bool
+	EndpointEnableTCP bool
+	EndpointEnableUDP bool
+	EndpointCIDR      []netip.Prefix
+	EndpointPort      []PortRange
 }
