@@ -181,3 +181,5 @@ require (
 )
 
 tool github.com/sagernet/sing-ffi/cmd/sing-ffi
+
+replace github.com/CHIZI-0618/sing-ebpf => ./sing-ebpf
