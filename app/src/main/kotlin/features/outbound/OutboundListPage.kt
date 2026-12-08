@@ -125,6 +125,7 @@ import ui.isInDarkTheme
 import ui.components.AsteriskExpressiveCard
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskInfoChip
+import ui.components.AsteriskPinnedConfigApplyLayout
 import ui.components.WarningConfirmDialog
 import ui.components.rememberReorderPreview
 import ui.components.longPressReorderDragHandle
@@ -758,110 +759,117 @@ internal fun OutboundListPage(
             }
             return@AsteriskScaffold
         }
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.pageReadableWidth().fillMaxSize(),
-            verticalAlignment = Alignment.Top,
-        ) { page ->
-            val group = groups.getOrNull(page)
-            val groupOutbounds = outboundIndex.visible(
-                groupId = group?.id ?: Int.MIN_VALUE,
-                query = query,
-                sort = appState.outboundListSort,
-                pingState = pingState,
-            )
-            val reorderEnabled =
-                appState.outboundListSort == OutboundListSortDefault && query.isBlank()
-            val preview = rememberReorderPreview(
-                items = groupOutbounds,
-                key = OutboundListItem::id,
-                enabled = reorderEnabled,
-                listKey = group?.id,
-                commitScope = scope,
-            ) { ids ->
-                val groupId = group?.id
-                if (groupId == null) {
-                    false
-                } else {
-                    activeOperations += 1
-                    interactionCallback(true)
-                    try {
-                        reorderMutex.withLock {
-                            val result = services.outboundRepository.reorder(groupId, ids)
-                            handleOutboundCommandResult(
-                                result = result,
-                                expectedSuccess = OutboundCommandResult.Reordered,
-                                operation = "outbound_reorder",
-                                onSuccess = {},
-                            )
-                            result is OutboundCommandResult.Reordered
+        AsteriskPinnedConfigApplyLayout(
+            visible = appState.pendingConfigRestart,
+            contentPadding = contentPadding,
+            summary = stringResource(R.string.outbound_group_config_apply_summary),
+            modifier = Modifier.pageReadableWidth(),
+        ) { adjustedContentPadding ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                val group = groups.getOrNull(page)
+                val groupOutbounds = outboundIndex.visible(
+                    groupId = group?.id ?: Int.MIN_VALUE,
+                    query = query,
+                    sort = appState.outboundListSort,
+                    pingState = pingState,
+                )
+                val reorderEnabled =
+                    appState.outboundListSort == OutboundListSortDefault && query.isBlank()
+                val preview = rememberReorderPreview(
+                    items = groupOutbounds,
+                    key = OutboundListItem::id,
+                    enabled = reorderEnabled,
+                    listKey = group?.id,
+                    commitScope = scope,
+                ) { ids ->
+                    val groupId = group?.id
+                    if (groupId == null) {
+                        false
+                    } else {
+                        activeOperations += 1
+                        interactionCallback(true)
+                        try {
+                            reorderMutex.withLock {
+                                val result = services.outboundRepository.reorder(groupId, ids)
+                                handleOutboundCommandResult(
+                                    result = result,
+                                    expectedSuccess = OutboundCommandResult.Reordered,
+                                    operation = "outbound_reorder",
+                                    onSuccess = {},
+                                )
+                                result is OutboundCommandResult.Reordered
+                            }
+                        } finally {
+                            activeOperations -= 1
                         }
-                    } finally {
-                        activeOperations -= 1
                     }
                 }
-            }
-            val dragScrollThresholdBottomPadding =
-                pageListPadding(contentPadding).calculateBottomPadding()
-            OutboundPage(
-                onInteractionCountChange = onChildInteractionChange,
-                outbounds = preview.items,
-                contentPadding = pageListPadding(
-                    contentPadding = contentPadding,
-                    bottomExtra = outboundListBottomExtraDp().dp,
-                ),
-                dragScrollThresholdBottomPadding = dragScrollThresholdBottomPadding,
-                hasQuery = query.isNotBlank(),
-                columns = columns,
-                reorderEnabled = reorderEnabled,
-                pingState = pingState,
-                onMove = preview.onMove,
-                onDragStarted = preview.onDragStarted,
-                onDragStopped = preview.onDragStopped,
-                onEdit = { outbound ->
-                    navigator.push(
-                        Route.OutboundEdit(
-                            outboundId = outbound.id,
-                            groupId = outbound.groupId,
-                            type = outbound.type,
-                        ),
-                    )
-                },
-                onShare = { outbound, action, shareUrlResult ->
-                    when (action) {
-                        OutboundShareAction.QR_CODE -> {
-                            outboundShareUrlPayload(action, shareUrlResult)?.let { url ->
-                                qrCodeDialogState = OutboundQrDialogState(
-                                    title = outbound.remarks.ifBlank { outbound.type },
-                                    url = url,
-                                )
+                val dragScrollThresholdBottomPadding =
+                    pageListPadding(adjustedContentPadding).calculateBottomPadding()
+                OutboundPage(
+                    onInteractionCountChange = onChildInteractionChange,
+                    outbounds = preview.items,
+                    contentPadding = pageListPadding(
+                        contentPadding = adjustedContentPadding,
+                        bottomExtra = outboundListBottomExtraDp().dp,
+                    ),
+                    dragScrollThresholdBottomPadding = dragScrollThresholdBottomPadding,
+                    hasQuery = query.isNotBlank(),
+                    columns = columns,
+                    reorderEnabled = reorderEnabled,
+                    pingState = pingState,
+                    onMove = preview.onMove,
+                    onDragStarted = preview.onDragStarted,
+                    onDragStopped = preview.onDragStopped,
+                    onEdit = { outbound ->
+                        navigator.push(
+                            Route.OutboundEdit(
+                                outboundId = outbound.id,
+                                groupId = outbound.groupId,
+                                type = outbound.type,
+                            ),
+                        )
+                    },
+                    onShare = { outbound, action, shareUrlResult ->
+                        when (action) {
+                            OutboundShareAction.QR_CODE -> {
+                                outboundShareUrlPayload(action, shareUrlResult)?.let { url ->
+                                    qrCodeDialogState = OutboundQrDialogState(
+                                        title = outbound.remarks.ifBlank { outbound.type },
+                                        url = url,
+                                    )
+                                }
                             }
-                        }
 
-                        OutboundShareAction.URL -> {
-                            outboundShareUrlPayload(action, shareUrlResult)?.let { url ->
+                            OutboundShareAction.URL -> {
+                                outboundShareUrlPayload(action, shareUrlResult)?.let { url ->
+                                    launchOperation {
+                                        clipboard.setPlainText(url)
+                                        services.tipNotifier.show(copiedMessage)
+                                    }
+                                }
+                            }
+
+                            OutboundShareAction.JSON -> {
                                 launchOperation {
-                                    clipboard.setPlainText(url)
+                                    clipboard.setPlainText(
+                                        outboundJsonWithoutManagedIdentity(outbound.json),
+                                    )
                                     services.tipNotifier.show(copiedMessage)
                                 }
                             }
                         }
-
-                        OutboundShareAction.JSON -> {
-                            launchOperation {
-                                clipboard.setPlainText(
-                                    outboundJsonWithoutManagedIdentity(outbound.json),
-                                )
-                                services.tipNotifier.show(copiedMessage)
-                            }
-                        }
-                    }
-                },
-                onPing = { outbound ->
-                    pingOutbounds(targets = listOf(outbound))
-                },
-                onDelete = { pendingDelete = it },
-            )
+                    },
+                    onPing = { outbound ->
+                        pingOutbounds(targets = listOf(outbound))
+                    },
+                    onDelete = { pendingDelete = it },
+                )
+            }
         }
     }
 

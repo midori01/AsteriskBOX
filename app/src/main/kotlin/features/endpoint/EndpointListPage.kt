@@ -31,6 +31,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import ui.components.AsteriskPinnedConfigApplyLayout
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskScaffold
 import androidx.compose.runtime.Composable
@@ -366,33 +367,38 @@ internal fun EndpointListPage(padding: PaddingValues) {
             outerPadding = padding,
             isWideScreen = isWideScreen,
         )
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(300.dp),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = pageListPadding(contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (visibleEndpoints.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    EndpointEmptyState(hasQuery = query.isNotBlank())
-                }
-            } else {
-                items(visibleEndpoints, key = SingBoxEndpointState::id) { endpoint ->
-                    EndpointCard(
-                        endpoint = endpoint,
-                        onEdit = {
-                            navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
-                        },
-                        onCopy = {
-                            scope.launch {
-                                clipboard.setPlainText(endpointJsonForEditing(endpoint.json))
-                                services.tipNotifier.show(copiedMessage)
-                            }
-                        },
-                        onDelete = { pendingDelete = endpoint },
-                        modifier = Modifier.animateItem(),
-                    )
+        AsteriskPinnedConfigApplyLayout(
+            visible = appState.pendingConfigRestart,
+            contentPadding = contentPadding,
+        ) { adjustedContentPadding ->
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(300.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = pageListPadding(adjustedContentPadding),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (visibleEndpoints.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        EndpointEmptyState(hasQuery = query.isNotBlank())
+                    }
+                } else {
+                    items(visibleEndpoints, key = SingBoxEndpointState::id) { endpoint ->
+                        EndpointCard(
+                            endpoint = endpoint,
+                            onEdit = {
+                                navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
+                            },
+                            onCopy = {
+                                scope.launch {
+                                    clipboard.setPlainText(endpointJsonForEditing(endpoint.json))
+                                    services.tipNotifier.show(copiedMessage)
+                                }
+                            },
+                            onDelete = { pendingDelete = endpoint },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
                 }
             }
         }

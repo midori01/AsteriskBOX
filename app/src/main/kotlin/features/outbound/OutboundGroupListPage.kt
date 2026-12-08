@@ -137,7 +137,6 @@ import features.importing.readImportUtf8WithinLimit
 import features.importing.sanitizeImportMessage
 import features.importing.toImportResultPresentation
 import features.logs.FailureLogContext
-import engine.proxy.ProxyServiceResult
 import features.settings.SettingsDropdownRow
 import features.settings.SettingsSwitchRow
 import features.subscription.SubscriptionSchedule
@@ -163,6 +162,7 @@ import sh.calvin.reorderable.ReorderableItem
 import ui.components.AsteriskActionButton
 import ui.components.AsteriskConfigApplyBanner
 import ui.components.AsteriskModalBottomSheet
+import ui.components.rememberAsteriskConfigApplyController
 import ui.components.AsteriskNoWrapTextField
 import ui.components.WarningConfirmDialog
 import ui.components.animateDraggedCardLift
@@ -182,7 +182,6 @@ import utils.toReadableDateOrDash
 import utils.toReadableDateTimeOrDash
 import java.net.URI
 import java.util.concurrent.atomic.AtomicBoolean
-import features.home.HomeServiceOperation
 import utils.disambiguateName
 import android.content.Context
 import android.net.Uri
@@ -230,10 +229,7 @@ internal fun OutboundGroupListPage(
     var retrySyncGroupId by remember { mutableStateOf<Int?>(null) }
     // The apply shares the home screen's service operation state, so the power button and this
     // banner exclude each other and the spinner survives leaving and reopening the page.
-    val serviceOperationState = services.homeServiceOperationState
-    val applyingConfig = serviceOperationState.operation == HomeServiceOperation.Applying
-    val serviceBusy = serviceOperationState.operation != HomeServiceOperation.Idle ||
-        serviceOperationState.modeOperationInProgress
+    val configApplyController = rememberAsteriskConfigApplyController()
     // Work that must outlive this page (a sync started right before navigator.pop(), an
     // install the user walked away from) runs on the app scope. Its results reach this page's
     // dialogs only while the page is still composed, and fall back to a tip otherwise.
@@ -242,8 +238,6 @@ internal fun OutboundGroupListPage(
     var showAddMethodSheet by remember { mutableStateOf(false) }
     var addingFromQrCode by remember { mutableStateOf(false) }
     var addingFromFile by remember { mutableStateOf(false) }
-    val applyFailedMessage = stringResource(R.string.outbound_group_config_apply_failed)
-    val appliedMessage = stringResource(R.string.outbound_group_config_applied)
     val qrInvalidMessage = stringResource(R.string.outbound_group_add_qr_invalid)
     val addInstalledMessage = stringResource(R.string.outbound_group_add_installed)
     val addExistingMessage = stringResource(R.string.outbound_group_add_existing)
@@ -514,52 +508,6 @@ internal fun OutboundGroupListPage(
                 services.tipNotifier.showError(error, addFileFailedMessage)
             } finally {
                 addingFromFile = false
-            }
-        }
-    }
-
-    /**
-     * Applies the pending outbound changes to the running core: an in-place reload in VPN
-     * mode, a supervised restart in ROOT modes. Runs on the app scope like the home power
-     * button, so leaving the page cannot cancel it halfway through a restart.
-     */
-    fun applyPendingConfig() {
-        if (serviceBusy) return
-        val snapshot = stateStore.state.value
-        serviceOperationState.operation = HomeServiceOperation.Applying
-        services.appScope.launch(Dispatchers.Main.immediate) {
-            try {
-                val result = services.proxyServiceUseCase.applyConfiguration(
-                    snapshot,
-                    services.singBoxRuntime::reloadVpnConfiguration,
-                )
-                when (result) {
-                    is ProxyServiceResult.Success -> {
-                        updateAppState { state ->
-                            state.copy(
-                                proxyRunning = result.proxyRunning,
-                                localProxyPort = result.appState?.localProxyPort
-                                    ?: state.localProxyPort,
-                                singBoxControlPort = result.appState?.singBoxControlPort
-                                    ?: state.singBoxControlPort,
-                                pendingConfigRestart = false,
-                            )
-                        }
-                        if (result.proxyRunning) services.tipNotifier.show(appliedMessage)
-                    }
-
-                    is ProxyServiceResult.Failed -> {
-                        // A failed restart may already have stopped the core, so read back
-                        // what is really running instead of assuming either way.
-                        val running = services.proxyServiceUseCase.isRunning(snapshot)
-                        if (running != null) {
-                            updateAppState { state -> state.copy(proxyRunning = running) }
-                        }
-                        services.tipNotifier.showError(result.error, applyFailedMessage)
-                    }
-                }
-            } finally {
-                serviceOperationState.operation = HomeServiceOperation.Idle
             }
         }
     }
@@ -969,9 +917,9 @@ internal fun OutboundGroupListPage(
                     title = stringResource(R.string.outbound_group_config_apply_title),
                     summary = stringResource(R.string.outbound_group_config_apply_summary),
                     actionLabel = stringResource(R.string.outbound_group_config_apply_action),
-                    applying = applyingConfig,
-                    enabled = !serviceBusy,
-                    onApply = { applyPendingConfig() },
+                    applying = configApplyController.applying,
+                    enabled = !configApplyController.busy,
+                    onApply = configApplyController::apply,
                     modifier = Modifier.padding(
                         start = listContentPadding.calculateStartPadding(layoutDirection),
                         end = listContentPadding.calculateEndPadding(layoutDirection),

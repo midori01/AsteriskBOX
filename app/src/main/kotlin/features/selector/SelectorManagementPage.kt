@@ -58,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ui.components.AsteriskPinnedConfigApplyLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -301,108 +302,113 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
             outerPadding = padding,
             isWideScreen = isWideScreen,
         )
-        val listContentPadding = pageListPadding(
-            contentPadding,
-            bottomExtra = 24.dp,
-            // Non-empty lists start with a section title that supplies its own spacing.
-            topExtra = if (managedGroups.isNotEmpty() || customSelectors.isNotEmpty()) 0.dp else 8.dp,
-        )
-        val gridState = rememberLazyGridState()
-        val reorderEnabled = isSelectorReorderEnabled(query, appState.selectors.size)
-        val preview = rememberReorderPreview(customSelectors, SingBoxSelectorState::id, enabled = reorderEnabled) { ids ->
-            updateAppState { state ->
-                state.copy(selectors = state.selectors.reorderByIds(ids, SingBoxSelectorState::id))
-            }
-            true
-        }
-        val reorderableState = rememberAsteriskReorderableLazyGridState(
-            lazyGridState = gridState,
-            itemCount = customSelectors.size,
-            indexOffset = selectorCustomSectionIndexOffset(managedGroups.size),
-            scrollThresholdPadding = verticalReorderScrollThresholdPadding(listContentPadding),
-            onMove = preview.onMove,
-        )
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(300.dp),
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = listContentPadding,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (managedGroups.isNotEmpty()) {
-                item(
-                    key = "managed-title",
-                    span = { GridItemSpan(maxLineSpan) },
-                ) {
-                    SelectorSectionTitle(stringResource(R.string.selector_managed_section))
+        AsteriskPinnedConfigApplyLayout(
+            visible = appState.pendingConfigRestart,
+            contentPadding = contentPadding,
+        ) { adjustedContentPadding ->
+            val listContentPadding = pageListPadding(
+                adjustedContentPadding,
+                bottomExtra = 24.dp,
+                // Non-empty lists start with a section title that supplies its own spacing.
+                topExtra = if (managedGroups.isNotEmpty() || customSelectors.isNotEmpty()) 0.dp else 8.dp,
+            )
+            val gridState = rememberLazyGridState()
+            val reorderEnabled = isSelectorReorderEnabled(query, appState.selectors.size)
+            val preview = rememberReorderPreview(customSelectors, SingBoxSelectorState::id, enabled = reorderEnabled) { ids ->
+                updateAppState { state ->
+                    state.copy(selectors = state.selectors.reorderByIds(ids, SingBoxSelectorState::id))
                 }
-                managedGroups.forEach { group ->
-                    item(key = "managed:${group.id}") {
-                        ManagedSelectorCard(
-                            group = group,
-                            memberCount = selectorCardMemberCount(
-                                appState.outbounds
-                                    .filter { outbound -> outbound.groupId == group.id }
-                                    .map { outbound -> outbound.tag },
-                            ),
-                            modifier = Modifier.animateItem(),
-                        )
+                true
+            }
+            val reorderableState = rememberAsteriskReorderableLazyGridState(
+                lazyGridState = gridState,
+                itemCount = customSelectors.size,
+                indexOffset = selectorCustomSectionIndexOffset(managedGroups.size),
+                scrollThresholdPadding = verticalReorderScrollThresholdPadding(listContentPadding),
+                onMove = preview.onMove,
+            )
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(300.dp),
+                state = gridState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = listContentPadding,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (managedGroups.isNotEmpty()) {
+                    item(
+                        key = "managed-title",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        SelectorSectionTitle(stringResource(R.string.selector_managed_section))
                     }
-                }
-            }
-            if (customSelectors.isNotEmpty()) {
-                item(
-                    key = "custom-title",
-                    span = { GridItemSpan(maxLineSpan) },
-                ) {
-                    SelectorSectionTitle(stringResource(R.string.selector_custom_section))
-                }
-                gridItems(
-                    items = preview.items,
-                    key = { selector -> "custom:${selector.id}" },
-                    contentType = { "custom-selector" },
-                ) { selector ->
-                    val reorderKey = "custom:${selector.id}"
-                    ReorderableItem(
-                        state = reorderableState.reorderableState,
-                        key = reorderKey,
-                        enabled = reorderEnabled,
-                        modifier = Modifier.fillMaxWidth(),
-                        animateItemModifier = Modifier.animateItem(),
-                    ) { isDragging ->
-                        CustomSelectorCard(
-                            state = appState,
-                            selector = selector,
-                            isDragging = isDragging && reorderEnabled,
-                            onEdit = { openEditor(selector) },
-                            onDelete = { pendingDelete = selector },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .longPressReorderDragHandle(
-                                    scope = this,
-                                    enabled = reorderEnabled,
-                                    state = reorderableState,
-                                    onDragStarted = preview.onDragStarted,
-                                    onDragStopped = preview.onDragStopped,
+                    managedGroups.forEach { group ->
+                        item(key = "managed:${group.id}") {
+                            ManagedSelectorCard(
+                                group = group,
+                                memberCount = selectorCardMemberCount(
+                                    appState.outbounds
+                                        .filter { outbound -> outbound.groupId == group.id }
+                                        .map { outbound -> outbound.tag },
                                 ),
-                        )
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
                     }
                 }
-            }
-            if (managedGroups.isEmpty() && customSelectors.isEmpty()) {
-                item(
-                    key = "empty",
-                    span = { GridItemSpan(maxLineSpan) },
-                ) {
-                    SelectorEmptyState(hasQuery = normalizedQuery.isNotEmpty())
+                if (customSelectors.isNotEmpty()) {
+                    item(
+                        key = "custom-title",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        SelectorSectionTitle(stringResource(R.string.selector_custom_section))
+                    }
+                    gridItems(
+                        items = preview.items,
+                        key = { selector -> "custom:${selector.id}" },
+                        contentType = { "custom-selector" },
+                    ) { selector ->
+                        val reorderKey = "custom:${selector.id}"
+                        ReorderableItem(
+                            state = reorderableState.reorderableState,
+                            key = reorderKey,
+                            enabled = reorderEnabled,
+                            modifier = Modifier.fillMaxWidth(),
+                            animateItemModifier = Modifier.animateItem(),
+                        ) { isDragging ->
+                            CustomSelectorCard(
+                                state = appState,
+                                selector = selector,
+                                isDragging = isDragging && reorderEnabled,
+                                onEdit = { openEditor(selector) },
+                                onDelete = { pendingDelete = selector },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .longPressReorderDragHandle(
+                                        scope = this,
+                                        enabled = reorderEnabled,
+                                        state = reorderableState,
+                                        onDragStarted = preview.onDragStarted,
+                                        onDragStopped = preview.onDragStopped,
+                                    ),
+                            )
+                        }
+                    }
                 }
-            } else if (customSelectors.isEmpty() && normalizedQuery.isEmpty()) {
-                item(
-                    key = "custom-empty",
-                    span = { GridItemSpan(maxLineSpan) },
-                ) {
-                    SelectorCustomEmptyState()
+                if (managedGroups.isEmpty() && customSelectors.isEmpty()) {
+                    item(
+                        key = "empty",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        SelectorEmptyState(hasQuery = normalizedQuery.isNotEmpty())
+                    }
+                } else if (customSelectors.isEmpty() && normalizedQuery.isEmpty()) {
+                    item(
+                        key = "custom-empty",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        SelectorCustomEmptyState()
+                    }
                 }
             }
         }

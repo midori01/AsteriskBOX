@@ -79,19 +79,47 @@ internal fun AppState.managedReferenceRemarks(): Map<String, String> = buildMap 
     }
 }
 
+internal fun resolveRuntimeManagedTag(
+    tag: String,
+    tagsByIdentity: Map<ManagedTagIdentity, String>,
+): String {
+    val normalized = tag.trim()
+    val identity = managedTagIdentityOrNull(normalized) ?: return normalized
+    if (identity.kind == ManagedTagKind.OUTBOUND_GROUP_LANDING) {
+        if (identity.key.isNotEmpty()) {
+            val resolvedKey = resolveRuntimeManagedTag(identity.key, tagsByIdentity)
+            if (resolvedKey != identity.key) return resolvedKey
+        }
+        val memberIdentity = identity.id?.let { id -> ManagedTagIdentity(ManagedTagKind.OUTBOUND, id = id) }
+        return memberIdentity?.let(tagsByIdentity::get) ?: normalized
+    }
+    return tagsByIdentity[identity] ?: normalized
+}
+
 internal fun visibleManagedReference(
     value: String,
     labels: Map<String, String>,
     unavailableLabel: String,
 ): String {
     val normalized = value.trim()
-    return labels[normalized]
-        ?.trim()
-        ?.takeIf(String::isNotEmpty)
-        ?: normalized.takeUnless { reference ->
-            isManagedSingBoxTag(reference)
+    labels[normalized]?.trim()?.takeIf(String::isNotEmpty)?.let { return it }
+    val identity = managedTagIdentityOrNull(normalized)
+    if (identity?.id != null) {
+        val fallbackKind = if (identity.kind == ManagedTagKind.OUTBOUND_GROUP_LANDING) {
+            ManagedTagKind.OUTBOUND
+        } else {
+            identity.kind
         }
-        ?: unavailableLabel
+        labels.entries.firstOrNull { (key, label) ->
+            label.isNotBlank() && managedTagIdentityOrNull(key)?.let { candidate ->
+                candidate.id == identity.id &&
+                    (candidate.kind == identity.kind || candidate.kind == fallbackKind)
+            } == true
+        }?.value?.trim()?.takeIf(String::isNotEmpty)?.let { return it }
+    }
+    return normalized.takeUnless { reference ->
+        isManagedSingBoxTag(reference)
+    } ?: unavailableLabel
 }
 
 internal fun selectableManagedOutbounds(
@@ -1363,12 +1391,12 @@ private fun SingBoxEndpointState.updateManagedReference(
     return copy(json = root.withReference(field, replacementTag).encoded())
 }
 
-private fun OutboundState.jsonObject(): JsonObject? =
+internal fun OutboundState.jsonObject(): JsonObject? =
     runCatching {
         SingBoxJson.parseToJsonElement(json) as JsonObject
     }.getOrNull()
 
-private fun SingBoxEndpointState.jsonObject(): JsonObject? =
+internal fun SingBoxEndpointState.jsonObject(): JsonObject? =
     runCatching {
         SingBoxJson.parseToJsonElement(json) as JsonObject
     }.getOrNull()

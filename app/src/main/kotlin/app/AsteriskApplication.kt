@@ -279,9 +279,9 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
                             proxyRunning = result.proxyRunning,
                             localProxyPort = result.appState?.localProxyPort ?: state.localProxyPort,
                             singBoxControlPort = result.appState?.singBoxControlPort ?: state.singBoxControlPort,
-                            // Outbound edits committed after the snapshot still wait for the banner.
+                            // Edits committed after the snapshot still wait for the banner.
                             pendingConfigRestart = state.pendingConfigRestart &&
-                                state.outboundConfigChangedFrom(snapshot),
+                                state.runtimeConfigChangedFrom(snapshot),
                         )
                     }
                 }
