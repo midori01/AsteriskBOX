@@ -26,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import ui.components.AsteriskOverflowMenuButton
+import ui.components.AsteriskPinnedConfigApplyLayout
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskScaffold
 import androidx.compose.runtime.Composable
@@ -366,29 +367,34 @@ internal fun EndpointListPage(padding: PaddingValues) {
             outerPadding = padding,
             isWideScreen = isWideScreen,
         )
-        ManagementCardGrid(contentPadding = pageListPadding(contentPadding)) { multiColumn ->
-            if (visibleEndpoints.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    EndpointEmptyState(hasQuery = query.isNotBlank())
-                }
-            } else {
-                items(visibleEndpoints, key = SingBoxEndpointState::id) { endpoint ->
-                    EndpointCard(
-                        endpoint = endpoint,
-                        multiColumn = multiColumn,
-                        onEdit = {
-                            navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
-                        },
-                        onShowQr = { qr = endpoint.remarks to it },
-                        onCopy = { url ->
-                            scope.launch {
-                                clipboard.setPlainText(url ?: endpointJsonForEditing(endpoint.json))
-                                services.tipNotifier.show(copiedMessage)
-                            }
-                        },
-                        onDelete = { pendingDelete = endpoint },
-                        modifier = Modifier.animateItem(),
-                    )
+        AsteriskPinnedConfigApplyLayout(
+            visible = appState.pendingConfigRestart,
+            contentPadding = contentPadding,
+        ) { adjustedContentPadding ->
+            ManagementCardGrid(contentPadding = pageListPadding(adjustedContentPadding)) { multiColumn ->
+                if (visibleEndpoints.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        EndpointEmptyState(hasQuery = query.isNotBlank())
+                    }
+                } else {
+                    items(visibleEndpoints, key = SingBoxEndpointState::id) { endpoint ->
+                        EndpointCard(
+                            endpoint = endpoint,
+                            multiColumn = multiColumn,
+                            onEdit = {
+                                navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
+                            },
+                            onShowQr = { qr = endpoint.remarks to it },
+                            onCopy = { url ->
+                                scope.launch {
+                                    clipboard.setPlainText(url ?: endpointJsonForEditing(endpoint.json))
+                                    services.tipNotifier.show(copiedMessage)
+                                }
+                            },
+                            onDelete = { pendingDelete = endpoint },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
                 }
             }
         }

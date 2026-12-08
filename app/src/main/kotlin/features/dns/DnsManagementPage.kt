@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import ui.components.AsteriskPinnedConfigApplyLayout
 import ui.components.AsteriskScaffold
 import androidx.compose.material3.Text
 import ui.components.AsteriskTopAppBar
@@ -189,44 +190,49 @@ internal fun DnsManagementPage(
             outerPadding = padding,
             isWideScreen = isWideScreen,
         )
-        DnsRuleGrid(
-            rules = appState.dnsRules,
-            referenceLabels = visibleReferenceLabels,
-            unavailableLabel = unavailableLabel,
-            contentPadding = pageListPadding(contentPadding, bottomExtra = 24.dp),
-            pendingEnableRuleId = pendingEnableRuleId,
-            onOpenDnsSettings = {
-                dnsSettingsDraft = appState.toDnsSettingsDraft()
-                showDnsSettings = true
-            },
-            onReorder = { orderedIds ->
-                updateAppState { state ->
-                    state.copy(dnsRules = state.dnsRules.reorderByIds(orderedIds, SingBoxDnsRuleState::id))
-                        .withPrunedDnsEvaluationReferences()
-                }
-            },
-            onEnabledChange = { rule, enabled ->
-                if (enabled) {
-                    val baseState = appState
-                    validateAndCommitEnable(
-                        ruleId = rule.id,
-                        baseState = baseState,
-                        candidateState = baseState
-                            .withDnsRuleEnabled(rule.id, enabled = true)
-                            .withPrunedDnsEvaluationReferences(),
-                    )
-                } else {
+        AsteriskPinnedConfigApplyLayout(
+            visible = appState.pendingConfigRestart,
+            contentPadding = contentPadding,
+        ) { adjustedContentPadding ->
+            DnsRuleGrid(
+                rules = appState.dnsRules,
+                referenceLabels = visibleReferenceLabels,
+                unavailableLabel = unavailableLabel,
+                contentPadding = pageListPadding(adjustedContentPadding, bottomExtra = 24.dp),
+                pendingEnableRuleId = pendingEnableRuleId,
+                onOpenDnsSettings = {
+                    dnsSettingsDraft = appState.toDnsSettingsDraft()
+                    showDnsSettings = true
+                },
+                onReorder = { orderedIds ->
                     updateAppState { state ->
-                        state.withDnsRuleEnabled(rule.id, enabled = false)
+                        state.copy(dnsRules = state.dnsRules.reorderByIds(orderedIds, SingBoxDnsRuleState::id))
                             .withPrunedDnsEvaluationReferences()
                     }
-                }
-            },
-            onEdit = { rule ->
-                navigator.push(app.navigation.Route.DnsRuleEdit(rule.id))
-            },
-            onDelete = { pendingDelete = it },
-        )
+                },
+                onEnabledChange = { rule, enabled ->
+                    if (enabled) {
+                        val baseState = appState
+                        validateAndCommitEnable(
+                            ruleId = rule.id,
+                            baseState = baseState,
+                            candidateState = baseState
+                                .withDnsRuleEnabled(rule.id, enabled = true)
+                                .withPrunedDnsEvaluationReferences(),
+                        )
+                    } else {
+                        updateAppState { state ->
+                            state.withDnsRuleEnabled(rule.id, enabled = false)
+                                .withPrunedDnsEvaluationReferences()
+                        }
+                    }
+                },
+                onEdit = { rule ->
+                    navigator.push(app.navigation.Route.DnsRuleEdit(rule.id))
+                },
+                onDelete = { pendingDelete = it },
+            )
+        }
 
         DnsSettingsBottomSheet(
             show = showDnsSettings,
