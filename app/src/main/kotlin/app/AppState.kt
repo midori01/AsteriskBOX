@@ -183,19 +183,60 @@ data class AppState(
  * counters) is deliberately excluded: editing it never changes the running core.
  */
 internal fun AppState.outboundConfigChangedFrom(previous: AppState): Boolean {
-    if (outbounds != previous.outbounds) return true
+    if (outbounds.size != previous.outbounds.size) return true
     if (outboundGroups.size != previous.outboundGroups.size) return true
+    val outboundsChanged = outbounds.zip(previous.outbounds).any { [current, prior] ->
+        if (enableConfigOverrideScript || previous.enableConfigOverrideScript) {
+            current != prior
+        } else {
+            !current.matchesRuntimeConfig(prior)
+        }
+    }
+    if (outboundsChanged) return true
     return outboundGroups.zip(previous.outboundGroups).any { [current, prior] ->
         current.id != prior.id ||
-            current.name != prior.name ||
+            ((enableConfigOverrideScript || previous.enableConfigOverrideScript) && current.name != prior.name) ||
             current.enabled != prior.enabled ||
             current.detour != prior.detour ||
             current.landing != prior.landing
     }
 }
 
+private fun OutboundState.matchesRuntimeConfig(other: OutboundState): Boolean {
+    if (this == other) return true
+    if (id != other.id || groupId != other.groupId || type != other.type) return false
+    if (json == other.json) return true
+    return jsonObjectWithoutTagEquals(jsonObject(), other.jsonObject())
+}
+
+private fun SingBoxEndpointState.matchesRuntimeConfig(other: SingBoxEndpointState): Boolean {
+    if (this == other) return true
+    if (id != other.id || type != other.type) return false
+    if (json == other.json) return true
+    return jsonObjectWithoutTagEquals(jsonObject(), other.jsonObject())
+}
+
+private fun jsonObjectWithoutTagEquals(
+    current: kotlinx.serialization.json.JsonObject?,
+    previous: kotlinx.serialization.json.JsonObject?,
+): Boolean {
+    if (current == null || previous == null) return false
+    val currentTrimmed = current.toMutableMap().apply { remove("tag") }
+    val previousTrimmed = previous.toMutableMap().apply { remove("tag") }
+    return currentTrimmed == previousTrimmed
+}
+
 internal fun AppState.runtimeConfigChangedFrom(previous: AppState): Boolean {
     if (outboundConfigChangedFrom(previous)) return true
+    if (endpoints.size != previous.endpoints.size) return true
+    val endpointsChanged = endpoints.zip(previous.endpoints).any { (current, prior) ->
+        if (enableConfigOverrideScript || previous.enableConfigOverrideScript) {
+            current != prior
+        } else {
+            !current.matchesRuntimeConfig(prior)
+        }
+    }
+    if (endpointsChanged) return true
     if (dynamicVpnTetheringBypass != previous.dynamicVpnTetheringBypass ||
         (dynamicVpnTetheringBypass && tunSharedNetworkInterfaces != previous.tunSharedNetworkInterfaces)
     ) return true
