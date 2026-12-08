@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import ui.components.AsteriskBackButton
 import ui.components.AsteriskCountedTitle
+import ui.components.AsteriskPinnedConfigApplyLayout
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskScaffold
 import androidx.compose.runtime.Composable
@@ -359,58 +360,64 @@ internal fun EndpointListPage(padding: PaddingValues) {
             }
         },
     ) { innerPadding ->
-        val contentPadding = pageListPadding(pageContentPaddingWithCutout(innerPadding, padding))
-        val gridState = rememberLazyGridState()
-        val reorderEnabled = keyword.isEmpty() && visibleEndpoints.size > 1 && !importing
-        val preview = rememberReorderPreview(
-            items = visibleEndpoints,
-            key = SingBoxEndpointState::id,
-            enabled = reorderEnabled,
-        ) { ids ->
-            updateAppState { state ->
-                state.copy(endpoints = state.endpoints.reorderByIds(ids, SingBoxEndpointState::id))
-            }
-            true
-        }
-        val reorderableState = rememberReorderableLazyGridState(
-            lazyGridState = gridState,
-            scrollThresholdPadding = verticalReorderScrollThresholdPadding(contentPadding),
-        ) { from, to -> preview.onMove(from.index, to.index) }
-        ManagementCardGrid(contentPadding = contentPadding, state = gridState) { multiColumn ->
-            if (visibleEndpoints.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    EndpointEmptyState(hasQuery = keyword.isNotEmpty())
+        val contentPadding = pageContentPaddingWithCutout(innerPadding, padding)
+        AsteriskPinnedConfigApplyLayout(
+            visible = appState.pendingConfigRestart,
+            contentPadding = contentPadding,
+        ) { adjustedContentPadding ->
+            val gridContentPadding = pageListPadding(adjustedContentPadding)
+            val gridState = rememberLazyGridState()
+            val reorderEnabled = keyword.isEmpty() && visibleEndpoints.size > 1 && !importing
+            val preview = rememberReorderPreview(
+                items = visibleEndpoints,
+                key = SingBoxEndpointState::id,
+                enabled = reorderEnabled,
+            ) { ids ->
+                updateAppState { state ->
+                    state.copy(endpoints = state.endpoints.reorderByIds(ids, SingBoxEndpointState::id))
                 }
-            } else {
-                items(preview.items, key = SingBoxEndpointState::id) { endpoint ->
-                    ReorderableItem(
-                        state = reorderableState,
-                        key = endpoint.id,
-                        enabled = reorderEnabled,
-                        modifier = Modifier.fillMaxWidth(),
-                        animateItemModifier = Modifier.animateItem(),
-                    ) { isDragging ->
-                        EndpointCard(
-                            endpoint = endpoint,
-                            multiColumn = multiColumn,
-                            isDragging = isDragging && reorderEnabled,
-                            onEdit = {
-                                navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
-                            },
-                            onShowQr = { qr = endpoint.remarks to it },
-                            onCopy = { url ->
-                                scope.launch {
-                                    clipboard.setPlainText(url ?: endpointJsonForEditing(endpoint.json))
-                                    services.tipNotifier.show(copiedMessage)
-                                }
-                            },
-                            onDelete = { pendingDelete = endpoint },
-                            modifier = Modifier.longPressReorderDragHandle(
-                                scope = this,
-                                enabled = reorderEnabled,
-                                preview = preview,
-                            ),
-                        )
+                true
+            }
+            val reorderableState = rememberReorderableLazyGridState(
+                lazyGridState = gridState,
+                scrollThresholdPadding = verticalReorderScrollThresholdPadding(gridContentPadding),
+            ) { from, to -> preview.onMove(from.index, to.index) }
+            ManagementCardGrid(contentPadding = gridContentPadding, state = gridState) { multiColumn ->
+                if (visibleEndpoints.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        EndpointEmptyState(hasQuery = keyword.isNotEmpty())
+                    }
+                } else {
+                    items(preview.items, key = SingBoxEndpointState::id) { endpoint ->
+                        ReorderableItem(
+                            state = reorderableState,
+                            key = endpoint.id,
+                            enabled = reorderEnabled,
+                            modifier = Modifier.fillMaxWidth(),
+                            animateItemModifier = Modifier.animateItem(),
+                        ) { isDragging ->
+                            EndpointCard(
+                                endpoint = endpoint,
+                                multiColumn = multiColumn,
+                                isDragging = isDragging && reorderEnabled,
+                                onEdit = {
+                                    navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
+                                },
+                                onShowQr = { qr = endpoint.remarks to it },
+                                onCopy = { url ->
+                                    scope.launch {
+                                        clipboard.setPlainText(url ?: endpointJsonForEditing(endpoint.json))
+                                        services.tipNotifier.show(copiedMessage)
+                                    }
+                                },
+                                onDelete = { pendingDelete = endpoint },
+                                modifier = Modifier.longPressReorderDragHandle(
+                                    scope = this,
+                                    enabled = reorderEnabled,
+                                    preview = preview,
+                                ),
+                            )
+                        }
                     }
                 }
             }
