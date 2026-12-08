@@ -402,6 +402,7 @@
     <string name="outbound_group_management">分组管理</string>
     <string name="outbound_group_config_apply_title">修改尚未生效</string>
     <string name="outbound_group_config_apply_summary">分组或节点已变更，运行中的服务仍在使用变更前的配置，应用后生效。</string>
+    <string name="config_apply_banner_summary">配置已变更，运行中的服务仍在使用变更前的设置，应用后生效。</string>
     <string name="outbound_group_config_apply_action">立即应用</string>
     <string name="outbound_group_config_apply_failed">应用配置失败</string>
     <string name="outbound_group_config_applied">配置已应用</string>

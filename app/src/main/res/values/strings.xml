@@ -410,6 +410,7 @@
     <string name="outbound_group_management">Group management</string>
     <string name="outbound_group_config_apply_title">Changes not applied</string>
     <string name="outbound_group_config_apply_summary">Groups or proxies changed. The running service keeps the previous configuration until the change is applied.</string>
+    <string name="config_apply_banner_summary">Configuration changed. The running service keeps the previous settings until applied.</string>
     <string name="outbound_group_config_apply_action">Apply now</string>
     <string name="outbound_group_config_apply_failed">Unable to apply the configuration</string>
     <string name="outbound_group_config_applied">Configuration applied</string>

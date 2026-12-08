@@ -96,6 +96,7 @@ import kotlinx.coroutines.withContext
 import app.R
 import sh.calvin.reorderable.ReorderableItem
 import ui.components.AsteriskInfoChip
+import ui.components.AsteriskPinnedConfigApplyLayout
 import ui.components.EditorPagePane
 import ui.components.EditorPageScaffold
 import ui.components.ReferenceSelectionCard
@@ -244,43 +245,48 @@ internal fun RoutingManagementPage(
             outerPadding = padding,
             isWideScreen = isWideScreen,
         )
-        RoutingRuleGrid(
-            rules = appState.routeRules,
-            pendingEnableRuleId = pendingEnableRuleId,
-            contentPadding = pageListPadding(contentPadding, bottomExtra = 24.dp),
-            finalOutbound = appState.routeFinal.ifBlank { APP_GLOBAL_SELECTOR },
-            outboundChoices = outboundChoices,
-            referenceLabels = ruleReferenceLabels,
-            unavailableLabel = unavailableLabel,
-            globalLabel = globalLabel,
-            onOpenRouteSettings = { editingRouteSettings = true },
-            onFinalOutboundChange = { outbound ->
-                updateAppState { state -> state.copy(routeFinal = outbound) }
-            },
-            onReorder = { orderedIds ->
-                updateAppState { state ->
-                    state.copy(routeRules = state.routeRules.reorderByIds(orderedIds, SingBoxRouteRuleState::id))
-                }
-            },
-            onEnabledChange = { rule, enabled ->
-                if (enabled) {
-                    val baseState = appState
-                    validateAndCommitEnable(
-                        ruleId = rule.id,
-                        baseState = baseState,
-                        candidateState = baseState.withRouteRuleEnabled(rule.id, enabled = true),
-                    )
-                } else {
+        AsteriskPinnedConfigApplyLayout(
+            visible = appState.pendingConfigRestart,
+            contentPadding = contentPadding,
+        ) { adjustedContentPadding ->
+            RoutingRuleGrid(
+                rules = appState.routeRules,
+                pendingEnableRuleId = pendingEnableRuleId,
+                contentPadding = pageListPadding(adjustedContentPadding, bottomExtra = 24.dp),
+                finalOutbound = appState.routeFinal.ifBlank { APP_GLOBAL_SELECTOR },
+                outboundChoices = outboundChoices,
+                referenceLabels = ruleReferenceLabels,
+                unavailableLabel = unavailableLabel,
+                globalLabel = globalLabel,
+                onOpenRouteSettings = { editingRouteSettings = true },
+                onFinalOutboundChange = { outbound ->
+                    updateAppState { state -> state.copy(routeFinal = outbound) }
+                },
+                onReorder = { orderedIds ->
                     updateAppState { state ->
-                        state.withRouteRuleEnabled(rule.id, enabled = false)
+                        state.copy(routeRules = state.routeRules.reorderByIds(orderedIds, SingBoxRouteRuleState::id))
                     }
-                }
-            },
-            onEdit = { rule ->
-                navigator.push(app.navigation.Route.RouteRuleEdit(ruleId = rule.id))
-            },
-            onDelete = { pendingDelete = it },
-        )
+                },
+                onEnabledChange = { rule, enabled ->
+                    if (enabled) {
+                        val baseState = appState
+                        validateAndCommitEnable(
+                            ruleId = rule.id,
+                            baseState = baseState,
+                            candidateState = baseState.withRouteRuleEnabled(rule.id, enabled = true),
+                        )
+                    } else {
+                        updateAppState { state ->
+                            state.withRouteRuleEnabled(rule.id, enabled = false)
+                        }
+                    }
+                },
+                onEdit = { rule ->
+                    navigator.push(app.navigation.Route.RouteRuleEdit(ruleId = rule.id))
+                },
+                onDelete = { pendingDelete = it },
+            )
+        }
 
         RoutingSettingsSheet(
             show = editingRouteSettings,

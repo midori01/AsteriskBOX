@@ -241,7 +241,30 @@ internal fun AppState.runtimeConfigChangedFrom(previous: AppState): Boolean {
     if (dynamicVpnTetheringBypass != previous.dynamicVpnTetheringBypass ||
         (dynamicVpnTetheringBypass && tunSharedNetworkInterfaces != previous.tunSharedNetworkInterfaces)
     ) return true
-    return connectionTestUnifiedDelay != previous.connectionTestUnifiedDelay
+    return selectors != previous.selectors ||
+        routeFinal != previous.routeFinal ||
+        routeDefaultDomainResolver != previous.routeDefaultDomainResolver ||
+        routeAutoDetectInterface != previous.routeAutoDetectInterface ||
+        routeOverrideAndroidVpn != previous.routeOverrideAndroidVpn ||
+        routeDefaultNetworkStrategy != previous.routeDefaultNetworkStrategy ||
+        routeDefaultNetworkTypes != previous.routeDefaultNetworkTypes ||
+        routeDefaultFallbackNetworkTypes != previous.routeDefaultFallbackNetworkTypes ||
+        routeDefaultFallbackDelay != previous.routeDefaultFallbackDelay ||
+        routeFindProcess != previous.routeFindProcess ||
+        routeRules != previous.routeRules ||
+        dnsFinal != previous.dnsFinal ||
+        dnsCacheCapacity != previous.dnsCacheCapacity ||
+        dnsOptimisticCache != previous.dnsOptimisticCache ||
+        dnsDisableCache != previous.dnsDisableCache ||
+        dnsDisableExpire != previous.dnsDisableExpire ||
+        dnsTimeout != previous.dnsTimeout ||
+        enableFakeIp != previous.enableFakeIp ||
+        dnsFakeIpRange != previous.dnsFakeIpRange ||
+        storeFakeIp != previous.storeFakeIp ||
+        storeDns != previous.storeDns ||
+        connectionTestUnifiedDelay != previous.connectionTestUnifiedDelay ||
+        dnsServers != previous.dnsServers ||
+        dnsRules != previous.dnsRules
 }
 
 /** Marks the running core as stale after an outbound-side edit. */
