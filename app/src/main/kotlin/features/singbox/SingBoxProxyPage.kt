@@ -82,10 +82,12 @@ import app.LocalUpdateAppState
 import app.ManagedOutboundChoice
 import app.R
 import app.collectAppState
+import app.currentManagedTagsByIdentity
 import app.isManagedSingBoxTag
 import app.managedOutboundGroupLandingTag
 import app.outboundSelectionTag
 import app.managedOutboundGroupSelectorTag
+import app.resolveRuntimeManagedTag
 import app.modes.SingBoxProxyGroupLayoutExpandable
 import app.modes.SingBoxProxyGroupLayoutTabs
 import app.modes.SingBoxProxyLayoutAuto
@@ -245,17 +247,33 @@ internal fun SingBoxProxyContent(
     val runtimeTags = remember(proxies.groups) {
         proxies.groups.flatMap { group -> listOf(group.name) + group.all }.distinct()
     }
+    val tagsByIdentity = remember(
+        appState.outboundGroups,
+        appState.outbounds,
+        appState.endpoints,
+        appState.selectors,
+    ) {
+        appState.currentManagedTagsByIdentity()
+    }
     val choicesByTag = buildMap {
         outboundChoices.forEach { choice ->
             put(choice.tag, choice)
             landingTagsByMember[choice.tag]?.let { put(it, choice) }
         }
         runtimeTags.forEach { tag ->
-            if (tag !in this) get(appState.outboundSelectionTag(tag))?.let { put(tag, it) }
+            if (tag !in this) {
+                val rawSource = appState.outboundSelectionTag(tag)
+                val source = if (rawSource in this) {
+                    rawSource
+                } else {
+                    resolveRuntimeManagedTag(rawSource, tagsByIdentity)
+                }
+                get(source)?.let { put(tag, it) }
+            }
         }
     }
     val outboundProtocolTypes = remember(
-        appState.outboundGroups, appState.outbounds, appState.selectors, runtimeTags,
+        appState.outboundGroups, appState.outbounds, appState.selectors, runtimeTags, tagsByIdentity,
     ) {
         val types = appState.outbounds.associate { it.tag to it.type } + appState.selectors.associate { it.tag to it.type }
         val landings = appState.outboundGroups.associate { it.id to it.landing }
@@ -264,8 +282,11 @@ internal fun SingBoxProxyContent(
                 types[landings[outbound.groupId]]?.let { type -> put(managedOutboundGroupLandingTag(outbound.id), type) }
             }
             runtimeTags.forEach { tag ->
-                val source = appState.outboundSelectionTag(tag)
-                if (tag != source && landingTagsByMember[source] != tag) types[source]?.let { put(tag, it) }
+                val rawSource = appState.outboundSelectionTag(tag)
+                val source = if (rawSource in types) rawSource else resolveRuntimeManagedTag(rawSource, tagsByIdentity)
+                if (tag != source && landingTagsByMember[source] != tag) {
+                    (this[source] ?: types[source])?.let { put(tag, it) }
+                }
             }
         }
     }
@@ -275,8 +296,17 @@ internal fun SingBoxProxyContent(
     val outboundDisplayNamesWithoutGroup = choicesByTag.mapValues { [_, choice] ->
         choice.localizedLabel(includeGroupName = false)
     }
-    val managedGroupNames = appState.outboundGroups.associate { group ->
+    val currentManagedGroupNames = appState.outboundGroups.associate { group ->
         managedOutboundGroupSelectorTag(group.id, group.name) to group.name
+    }
+    val managedGroupNames = buildMap {
+        putAll(currentManagedGroupNames)
+        proxies.groups.forEach { group ->
+            if (group.name !in this) {
+                val resolved = resolveRuntimeManagedTag(group.name, tagsByIdentity)
+                currentManagedGroupNames[resolved]?.let { name -> put(group.name, name) }
+            }
+        }
     }
     fun groupNodeDisplayNames(group: SingBoxProxyGroup?) = if (
         group != null && group.name in managedGroupNames
