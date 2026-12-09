@@ -125,6 +125,7 @@ import features.selector.SelectorManagementPage
 import features.settings.SettingsPage
 import features.tailscale.TailscalePage
 import features.singbox.HomeHeroBackground
+import features.singbox.HomeRadarMapCache
 import features.singbox.SingBoxDashboardPage
 import features.singbox.SingBoxOverrideScriptPage
 import features.singbox.SingBoxProxyDestination
@@ -176,6 +177,7 @@ private fun mainNavigationItems(): List<MainNavigationItem> {
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found!") }
 val LocalIsWideScreen = staticCompositionLocalOf { false }
 
+internal val LocalHomeRadarCache = staticCompositionLocalOf<HomeRadarMapCache> { error("No home radar cache") }
 internal val LocalMainDestinationState = staticCompositionLocalOf<MainDestinationState?> { null }
 
 @Composable
@@ -206,6 +208,7 @@ fun AppContent(
         LocalIsWideScreen provides window.supportsWideContent,
         LocalMainDestinationState provides mainDestinationState,
         LocalHomeServiceControl provides serviceControl,
+        LocalHomeRadarCache provides remember { HomeRadarMapCache() },
     ) {
         FoldAdaptiveLayout(
             window = window,

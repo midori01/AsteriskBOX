@@ -224,6 +224,10 @@
     <string name="monitor_dns_failed">Failed</string>
     <string name="monitor_dns_view_connections">View related connections</string>
     <string name="home_requests_sort_newest">Newest</string>
+    <string name="home_radar_summary">Exit %1$s. Destination countries: %2$d. %3$s</string>
+    <string name="home_radar_enter_hint">Double-tap to enter free mode</string>
+    <string name="home_radar_exit_hint">Double-tap again to exit free mode</string>
+    <string name="home_radar_recenter">Recenter</string>
     <string name="home_hero_start_failed">Failed to start</string>
     <string name="home_hero_not_running">Not running</string>
     <string name="home_stat_session_traffic">Traffic</string>
