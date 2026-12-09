@@ -193,5 +193,8 @@ private fun compileExperimental(appState: AppState): JsonObject {
             if (storeFakeIp) put("store_fakeip", true)
             if (appState.storeDns) put("store_dns", true)
         }
+        if (appState.connectionTestUnifiedDelay) {
+            put("urltest_unified_delay", true)
+        }
     }
 }
