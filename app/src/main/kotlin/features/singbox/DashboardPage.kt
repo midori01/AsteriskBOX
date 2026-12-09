@@ -7,6 +7,7 @@
 
 package features.singbox
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -32,6 +33,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -49,16 +54,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -102,6 +120,8 @@ import features.monitoring.ConnectionSort
 import features.monitoring.MonitoringIntent
 import features.monitoring.ObserveMonitoring
 import android.os.SystemClock
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
@@ -385,6 +405,9 @@ fun SingBoxDashboardPage(
     var rootOriginInRoot by remember { mutableStateOf(Offset.Zero) }
     var radarCenterInRoot by remember { mutableStateOf(Offset.Unspecified) }
     var radarOuterRadiusPx by remember { mutableFloatStateOf(0f) }
+    var radarHudBottomInRoot by remember { mutableFloatStateOf(Float.NaN) }
+    var capsuleWidth by remember { mutableFloatStateOf(0f) }
+    var clockWidth by remember { mutableFloatStateOf(0f) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val window = LocalWindowInfo.current
     val radarVisible by remember(lifecycle, window, mainDestinationState) {
@@ -395,11 +418,62 @@ fun SingBoxDashboardPage(
                 (radarCenterInRoot.isUnspecified || radarCenterInRoot.y + radarOuterRadiusPx > rootOriginInRoot.y)
         }
     }
+    val radarCamera = rememberHomeRadarMapCameraController()
     val onRadarGeometryChange: (Offset, Float, Float) -> Unit = remember {
-        { center, radius, _ ->
+        { center, radius, hudBottom ->
             radarCenterInRoot = center
             radarOuterRadiusPx = radius
+            radarHudBottomInRoot = hudBottom
         }
+    }
+    val dragModifier = remember(radarCamera) {
+        Modifier.pointerInput(radarCamera) {
+            val tracker = VelocityTracker()
+            var trackedPointer: PointerId? = null
+            try {
+                detectDragGestures(
+                    orientationLock = null,
+                    onDragStart = { down, _, _ ->
+                        tracker.resetTracking()
+                        trackedPointer = down.id
+                        tracker.addPointerInputChange(down)
+                        radarCamera.startDrag()
+                    },
+                    onDragEnd = { change ->
+                        if (change.id == trackedPointer) {
+                            tracker.addPointerInputChange(change)
+                            val velocity = tracker.calculateVelocity()
+                            radarCamera.endDrag(Offset(velocity.x, velocity.y))
+                        } else {
+                            radarCamera.endDrag()
+                        }
+                    },
+                    onDragCancel = { radarCamera.endDrag() },
+                    onDrag = { change, dragAmount ->
+                        if (change.id != trackedPointer) {
+                            trackedPointer = change.id
+                            tracker.resetTracking()
+                        }
+                        tracker.addPointerInputChange(change)
+                        radarCamera.dragBy(dragAmount.x, dragAmount.y)
+                    },
+                )
+            } finally {
+                if (radarCamera.isDragging && !radarCamera.exploring) radarCamera.endDrag()
+            }
+        }
+    }
+    val radarDimFraction by animateFloatAsState(
+        targetValue = if (radarCamera.isDragging) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(
+            durationMillis = 260,
+            delayMillis = if (radarCamera.isDragging) 0 else 60,
+            easing = FastOutSlowInEasing,
+        ),
+        label = "homeRadarDimFraction",
+    )
+    val controlsEnabled by remember(radarCamera) {
+        derivedStateOf { !radarCamera.isDragging && radarDimFraction < 0.5f }
     }
     val visibleProxyFlows = remember(
         appState.proxyRunning,
@@ -412,6 +486,103 @@ fun SingBoxDashboardPage(
             emptyList()
         }
     }
+    val world = rememberHomeWorldMapData(LocalContext.current)
+    val mapReady = monitoringOverviewState.exitCountryCode?.let { world?.byIso?.containsKey(it) } == true
+    val haptic = LocalHapticFeedback.current
+    val toggleExplore = remember(radarCamera, haptic) {
+        {
+            radarCamera.toggleExplore()
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+    LaunchedEffect(mapReady, appState.proxyRunning, world, monitoringOverviewState.exitCountryCode) {
+        if (appState.proxyRunning && world == null) return@LaunchedEffect
+        if (!mapReady || !appState.proxyRunning) radarCamera.selected = null
+        if (!mapReady) {
+            if (radarCamera.exploring) radarCamera.toggleExplore() else radarCamera.endDrag()
+        }
+    }
+    val destinations = remember(visibleProxyFlows, world) {
+        visibleProxyFlows.filter { world?.byIso?.containsKey(it.countryCode) == true }
+            .groupBy { it.countryCode }
+            .mapValues { (_, flows) -> flows.sumOf { it.connectionCount } }
+            .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+    }
+    val summary = stringResource(
+        R.string.home_radar_summary,
+        exitLocationLabel ?: monitoringOverviewState.exitCountryCode.orEmpty(),
+        destinations.size,
+        destinations.take(3).joinToString { it.key },
+    )
+    BackHandler(
+        enabled = radarVisible && navigator.current() is AppRoute.Main &&
+            (radarCamera.exploring || radarCamera.selected != null),
+    ) {
+        if (radarCamera.selected != null) radarCamera.selected = null else toggleExplore()
+    }
+    var hintBounds by remember { mutableStateOf(Rect.Zero) }
+    var radarBounds by remember { mutableStateOf(Rect.Zero) }
+    val radarTaps = if (!mapReady) Modifier else Modifier
+        .pointerInput(radarCamera, toggleExplore, appState.proxyRunning, radarVisible) {
+            if (!radarVisible) return@pointerInput
+            coroutineScope {
+                var tap: Job? = null
+                var lastPosition = Offset.Zero
+                awaitEachGesture {
+                    val down = awaitFirstDown(pass = PointerEventPass.Final)
+                    val position = down.position
+                    val inStage = radarBounds.contains(position + rootOriginInRoot)
+                    val slop = viewConfiguration.touchSlop
+                    val second = inStage && tap?.isActive == true && (position - lastPosition).getDistance() <= slop * 2
+                    tap?.cancel()
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                        val change = event.changes.singleOrNull() ?: return@awaitEachGesture
+                        if (change.isConsumed || (change.position - position).getDistance() > slop ||
+                            change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis
+                        ) return@awaitEachGesture
+                        if (!change.pressed) break
+                    }
+                    if (second) {
+                        toggleExplore()
+                    } else {
+                        lastPosition = position
+                        if (radarCenterInRoot.isUnspecified) return@awaitEachGesture
+                        val point = position + rootOriginInRoot - radarCenterInRoot
+                        val destination = if (appState.proxyRunning) radarCamera.destinationAt(point) else null
+                        if (!inStage) {
+                            if (destination != null) radarCamera.selected = destination
+                            return@awaitEachGesture
+                        }
+                        val timeout = viewConfiguration.doubleTapTimeoutMillis
+                        tap = launch {
+                            delay(timeout)
+                            if (destination != null) radarCamera.selected = destination
+                        }
+                    }
+                }
+            }
+        }
+    val recenterLabel = stringResource(R.string.home_radar_recenter)
+    val radarGestureModifier = if (!mapReady) Modifier else Modifier
+        .semantics {
+            contentDescription = summary
+            if (radarCamera.exploring) {
+                customActions = listOf(CustomAccessibilityAction(recenterLabel) {
+                    toggleExplore()
+                    true
+                })
+            }
+        }
+        .onGloballyPositioned { radarBounds = it.boundsInRoot() }
+        .then(
+            if (radarCamera.exploring) Modifier.pointerInput(radarCamera) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    radarCamera.zoomBy(zoom)
+                    radarCamera.dragBy(pan.x, pan.y)
+                }
+            } else dragModifier,
+        )
     val latestRadarFlowLocations = rememberUpdatedState(
         HomeRadarFlowLocations(
             visibleProxyFlows,
@@ -423,6 +594,7 @@ fun SingBoxDashboardPage(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .then(radarTaps)
             .onGloballyPositioned { coordinates ->
                 rootOriginInRoot = coordinates.positionInRoot()
             },
@@ -434,6 +606,30 @@ fun SingBoxDashboardPage(
                 modifier = Modifier.matchParentSize(),
             )
         }
+        HomeRadarMapBackdrop(
+            worldMapData = world,
+            centerOffset = {
+                if (radarCenterInRoot.isUnspecified) {
+                    Offset.Unspecified
+                } else {
+                    radarCenterInRoot - rootOriginInRoot
+                }
+            },
+            outerRadiusPx = { radarOuterRadiusPx },
+            visible = radarVisible,
+            exploreFraction = { radarDimFraction },
+            hintBounds = { hintBounds },
+            hudWidth = { maxOf(capsuleWidth, clockWidth) },
+            hudBottomY = { radarHudBottomInRoot - rootOriginInRoot.y },
+            running = appState.proxyRunning,
+            systemVpnMode = systemVpnState.mode,
+            exitCountryCode = monitoringOverviewState.exitCountryCode,
+            exitLatitude = monitoringOverviewState.exitLatitude,
+            exitLongitude = monitoringOverviewState.exitLongitude,
+            proxyFlows = visibleProxyFlows,
+            cameraController = radarCamera,
+            modifier = Modifier.matchParentSize(),
+        )
         AsteriskScaffold(
             containerColor = Color.Transparent,
         ) { innerPadding ->
@@ -504,7 +700,21 @@ fun SingBoxDashboardPage(
                                         onSelectMode = onSelectMode,
                                         onOpenFailure = { navigator.push(AppRoute.LogcatLogs) },
                                         radarVisible = radarVisible,
+                                        onCapsuleWidth = { capsuleWidth = it },
+                                        onClockWidth = { clockWidth = it },
                                         onRadarGeometryChange = onRadarGeometryChange,
+                                        radarGestureModifier = radarGestureModifier,
+                                        radarHint = when {
+                                            radarCamera.exploring -> R.string.home_radar_exit_hint
+                                            radarCamera.isDragging -> R.string.home_radar_enter_hint
+                                            else -> null
+                                        },
+                                        onHintBounds = { bounds ->
+                                            hintBounds = if (bounds.isEmpty) Rect.Zero else bounds.translate(-rootOriginInRoot)
+                                        },
+                                        radarCamera = radarCamera,
+                                        radarCenterVisible = mapReady,
+                                        radarDimFraction = { radarDimFraction },
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }
@@ -512,11 +722,11 @@ fun SingBoxDashboardPage(
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier,
+                                modifier = Modifier.graphicsLayer { alpha = 1f - 0.90f * radarDimFraction },
                             ) {
                                 Spacer(Modifier.height(12.dp))
                                 HomeActiveOutboundCard(
-                                    enabled = true,
+                                    enabled = controlsEnabled,
                                     label = activeNodeLabel,
                                     protocolLabel = activeNodeProtocol,
                                     exitLocationLabel = exitLocationLabel,
@@ -529,7 +739,7 @@ fun SingBoxDashboardPage(
                                 )
                                 Spacer(Modifier.height(12.dp))
                                 DashboardCards(
-                                    enabled = true,
+                                    enabled = controlsEnabled,
                                     appStateRunning = appState.proxyRunning,
                                     activeConnectionCount = monitoringOverviewState.activeConnectionCount,
                                     proxyConnectionCount = monitoringOverviewState.proxyConnectionCount,
@@ -540,7 +750,7 @@ fun SingBoxDashboardPage(
                                 )
                                 Spacer(Modifier.height(10.dp))
                                 HomeInfoStrip(
-                                    enabled = true,
+                                    enabled = controlsEnabled,
                                     resourceText = homeResourceSummary(monitoringOverviewState),
                                     runModeText = runModeLabel(controllerState.runMode),
                                     runModeDetail = runModeDataPlane(controllerState.runMode, appState.ebpfLocalDataPlane),
