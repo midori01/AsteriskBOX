@@ -41,6 +41,7 @@ import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.ProjectInfo
 import app.R
+import features.updater.rememberAppUpdateState
 import app.collectAppState
 import app.managedRuleSetChoices
 import app.modes.RunModeEbpf
@@ -136,6 +137,7 @@ private fun SettingsContent(
     val isWideScreen = LocalIsWideScreen.current
     val updateAppState = LocalUpdateAppState.current
     val navigator = LocalNavigator.current
+    val updateState = rememberAppUpdateState()
     val services = LocalAppServices.current
     val switchRunModeUseCase = services.switchRunModeUseCase
     val rootBootScriptUseCase = services.rootBootScriptUseCase
@@ -587,6 +589,15 @@ private fun SettingsContent(
                 SettingsLogsSection(
                     onOpenCoreLogs = { navigator.push(Route.CoreLogs) },
                     onOpenLogcatLogs = { navigator.push(Route.LogcatLogs) },
+                )
+            }
+            settingsSection("settings_updates") {
+                SettingsUpdatesSection(
+                    onCheckUpdate = { updateState.checkForUpdate(context, manual = true) },
+                    autoCheckUpdate = appState.enableAppAutoUpdateCheck,
+                    onToggleAutoCheckUpdate = { enabled ->
+                        updateAppState { it.copy(enableAppAutoUpdateCheck = enabled) }
+                    },
                 )
             }
             settingsSection("settings_about") {

@@ -6,6 +6,7 @@ package features.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import app.ProjectInfo
 import app.R
 import ui.components.IconAccent
 import ui.icons.AsteriskIcons as Icons
@@ -203,8 +204,18 @@ internal fun settingsTopLevelSearchItems(
             stringResource(R.string.config_import_title),
             stringResource(R.string.config_import_summary),
         ),
-        SettingsSearchItem(SettingsSectionId.Apps, stringResource(R.string.settings_about_project)),
-        SettingsSearchItem(SettingsSectionId.Apps, stringResource(R.string.settings_open_source_licenses)),
+        SettingsSearchItem(
+            SettingsSectionId.Updates,
+            stringResource(R.string.settings_check_update),
+            "v${ProjectInfo.VERSION_NAME} (${ProjectInfo.VERSION_CODE})",
+        ),
+        SettingsSearchItem(
+            SettingsSectionId.Updates,
+            stringResource(R.string.settings_auto_check_update_title),
+            stringResource(R.string.settings_auto_check_update_summary),
+        ),
+        SettingsSearchItem(SettingsSectionId.About, stringResource(R.string.settings_about_project)),
+        SettingsSearchItem(SettingsSectionId.About, stringResource(R.string.settings_open_source_licenses)),
     )
 }
 
