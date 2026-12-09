@@ -797,8 +797,9 @@
     <string name="selector_target_outbound">Managed outbound</string>
     <string name="selector_type_selector">Selector</string>
     <string name="selector_type_urltest">URLTest</string>
+    <string name="selector_type_failover">Failover</string>
     <string name="settings_selector_management">Selector management</string>
-    <string name="settings_selector_management_summary">Edit Selector and URLTest groups on the proxy page</string>
+    <string name="settings_selector_management_summary">Edit Selector, URLTest, and Failover groups on the proxy page</string>
 
     <!-- Endpoints -->
     <string name="endpoint_add">Add endpoint</string>

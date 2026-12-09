@@ -780,8 +780,9 @@
     <string name="selector_target_outbound">托管出站</string>
     <string name="selector_type_selector">Selector</string>
     <string name="selector_type_urltest">URLTest</string>
+    <string name="selector_type_failover">Failover</string>
     <string name="settings_selector_management">选择器管理</string>
-    <string name="settings_selector_management_summary">编辑「代理」页面的 Selector 和 URLTest</string>
+    <string name="settings_selector_management_summary">编辑「代理」页面的 Selector、URLTest 和 Failover</string>
 
     <!-- Endpoints -->
     <string name="endpoint_add">添加端点</string>
