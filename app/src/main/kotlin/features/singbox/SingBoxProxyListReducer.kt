@@ -15,10 +15,17 @@ import app.currentManagedTagsByIdentity
 import app.outboundSelectionTag
 import app.resolveRuntimeManagedTag
 import app.selectableManagedOutbounds
+import app.withCanonicalManagedTagReferences
 import engine.singbox.config.APP_DIRECT_OUTBOUND
 import engine.singbox.config.APP_GLOBAL_SELECTOR
+import engine.singbox.config.compileOutbounds
 import engine.singbox.runtime.SingBoxProxiesState
 import engine.singbox.runtime.SingBoxProxyGroup
+import engine.singbox.runtime.SingBoxProxyNode
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 internal enum class SingBoxProxyDelayStatus {
     NotTested,
@@ -203,12 +210,70 @@ internal data class SingBoxProxySelectionBehavior(
     val cardEnabled: Boolean,
 )
 
+internal fun buildOfflineSingBoxProxiesState(appState: AppState): SingBoxProxiesState {
+    val canonicalState = appState.withCanonicalManagedTagReferences()
+    val compiledOutbounds = runCatching {
+        compileOutbounds(JsonObject(emptyMap()), canonicalState)
+    }.getOrNull()
+        ?.filterIsInstance<JsonObject>()
+        ?: return SingBoxProxiesState()
+    val typeByTag = buildMap {
+        put(APP_DIRECT_OUTBOUND, "direct")
+        compiledOutbounds.forEach { outbound ->
+            val tag = (outbound["tag"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+            val type = (outbound["type"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+            if (tag != null && type != null) put(tag, type)
+        }
+        canonicalState.endpoints.forEach { endpoint ->
+            if (endpoint.tag.isNotBlank() && endpoint.type.isNotBlank()) {
+                put(endpoint.tag, endpoint.type)
+            }
+        }
+    }
+    val groups = compiledOutbounds.mapNotNull { outbound ->
+        val groupType = (outbound["type"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        if (groupType != "selector" && groupType != "urltest") return@mapNotNull null
+        val groupName = (outbound["tag"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+            ?: return@mapNotNull null
+        val members = (outbound["outbounds"] as? JsonArray)
+            .orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
+        val now = if (groupType == "selector") {
+            (outbound["default"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        } else {
+            ""
+        }
+        SingBoxProxyGroup(
+            name = groupName,
+            type = groupType,
+            now = now,
+            all = members,
+        )
+    }
+    val nodes = groups
+        .asSequence()
+        .flatMap { group -> group.all.asSequence() }
+        .distinct()
+        .map { tag -> SingBoxProxyNode(name = tag, type = typeByTag[tag] ?: "Proxy") }
+        .toList()
+    return SingBoxProxiesState(
+        groups = groups,
+        nodes = nodes,
+        nodeByName = nodes.associateBy(SingBoxProxyNode::name),
+    )
+}
+
 internal fun resolveSingBoxProxySelectionBehavior(
     group: SingBoxProxyGroup,
     runtimeAvailable: Boolean,
+    offlineSelectionAvailable: Boolean = false,
 ): SingBoxProxySelectionBehavior {
     return when (group.type.normalizedSingBoxGroupType()) {
-        "select", "selector", "fallback" -> SingBoxProxySelectionBehavior(
+        "select", "selector" -> SingBoxProxySelectionBehavior(
+            canSelect = true,
+            cardEnabled = runtimeAvailable || offlineSelectionAvailable,
+        )
+        "fallback" -> SingBoxProxySelectionBehavior(
             canSelect = true,
             cardEnabled = runtimeAvailable,
         )
