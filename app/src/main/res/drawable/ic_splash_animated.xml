@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_icon">
+    <target android:name="halo" android:animation="@animator/splash_halo" />
+    <target android:name="halo_path" android:animation="@animator/splash_halo_path" />
+    <target android:name="arms" android:animation="@animator/splash_arms" />
+    <target android:name="arm_90" android:animation="@animator/splash_arm_90" />
+    <target android:name="arm_90_path" android:animation="@animator/splash_arm_90_path" />
+    <target android:name="arm_30" android:animation="@animator/splash_arm_30" />
+    <target android:name="arm_30_path" android:animation="@animator/splash_arm_30_path" />
+    <target android:name="arm_150" android:animation="@animator/splash_arm_150" />
+    <target android:name="arm_150_path" android:animation="@animator/splash_arm_150_path" />
+    <target android:name="spark" android:animation="@animator/splash_spark" />
+    <target android:name="spark_path" android:animation="@animator/splash_spark_path" />
+</animated-vector>

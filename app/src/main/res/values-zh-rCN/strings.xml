@@ -3,7 +3,7 @@
          Keep section and resource order aligned across translations and sibling apps. -->
 
     <!-- Common -->
-    <string name="app_name">AsteriskBOX</string>
+    <string name="app_name">MidoriBOX</string>
     <string name="code_editor_format_content_changed">内容已修改，请重新格式化</string>
     <string name="code_editor_format_failed">格式化失败，请检查语法</string>
     <string name="code_editor_format_javascript">格式化 JavaScript</string>
@@ -1652,7 +1652,6 @@
     <string name="settings_logs">日志</string>
 
     <!-- About and licenses -->
-    <string name="about_join_telegram">加入我们的 Telegram 频道</string>
     <string name="about_other">其他</string>
     <string name="about_runtime">运行环境</string>
     <string name="about_title">关于</string>

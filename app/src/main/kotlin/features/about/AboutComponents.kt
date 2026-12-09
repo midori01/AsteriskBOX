@@ -33,8 +33,7 @@ import ui.components.AsteriskListRow
 import ui.components.AsteriskSection
 import ui.theme.AsteriskShapeTokens
 
-private const val ProjectSourceUri = "https://github.com/Asterisk4Magisk/AsteriskBOX"
-private const val TelegramChannelUri = "https://t.me/Asterisk4Magisk"
+private const val ProjectSourceUri = "https://github.com/midori01/AsteriskBOX"
 private const val AboutIconForegroundScale = 1.5f
 
 @Composable
@@ -130,11 +129,6 @@ internal fun AboutLinksSection(
             title = stringResource(R.string.about_view_source),
             icon = Icons.Rounded.Code,
             onClick = { uriHandler.openUri(ProjectSourceUri) },
-        )
-        AboutLinkRow(
-            title = stringResource(R.string.about_join_telegram),
-            icon = Icons.AutoMirrored.Rounded.Send,
-            onClick = { uriHandler.openUri(TelegramChannelUri) },
         )
     }
 }
