@@ -241,6 +241,8 @@ internal object SingBoxConfigCompiler {
                 availableOutboundTags = availableOutboundTags,
                 dnsEnabled = runtime["dns"] is JsonObject,
                 defaultDomainResolver = dnsResult?.defaultDomainResolver,
+                tunInbound = exposePorts && runMode == RunModeTun,
+                availableRuleSetTags = availableRuleSetTags,
             ),
         )
 
@@ -444,6 +446,35 @@ private fun AppState.availableTunBypassRuleSetTags(
         .distinct()
         .filter(availableTags::contains)
 
+// Local IPv6 traffic is routed into the TUN ahead of auto_redirect, so its address exclusions
+// arrive here and keep going direct, and IPv6 is refused while it is turned off.
+private fun compileTunIpv6RouteRules(
+    appState: AppState,
+    availableTags: Set<String>,
+): List<JsonObject> = buildList {
+    val bypassTags = appState.availableTunBypassRuleSetTags(availableTags)
+    if (bypassTags.isNotEmpty()) {
+        add(
+            buildJsonObject {
+                putJsonArray("inbound") { add(APP_TUN_INBOUND) }
+                put("ip_version", 6)
+                putJsonArray("rule_set") { bypassTags.forEach(::add) }
+                put("action", "route")
+                put("outbound", APP_DIRECT_OUTBOUND)
+            },
+        )
+    }
+    if (!appState.enableIpv6) {
+        add(
+            buildJsonObject {
+                putJsonArray("inbound") { add(APP_TUN_INBOUND) }
+                put("ip_version", 6)
+                put("action", SingBoxRouteRuleActionReject)
+            },
+        )
+    }
+}
+
 private fun compileLocalInbound(appState: AppState): JsonObject {
     val options = appState.toLocalProxyOptions()
     return buildJsonObject {
@@ -504,6 +535,11 @@ internal fun compileTunInbound(
         putJsonArray("address") {
             add("${options.ipv4Address.address}/${options.ipv4Address.prefixLength}")
             if (appState.enableIpv6) {
+                add("${options.ipv6Address.address}/${options.ipv6Address.prefixLength}")
+            }
+            // With IPv6 off but still up on the system, the TUN keeps an IPv6 address so its traffic
+            // is captured and rejected by the route instead of leaving through the physical network.
+            if (!appState.enableIpv6 && rootMode && !appState.enableRootIpv6Disabler) {
                 add("${options.ipv6Address.address}/${options.ipv6Address.prefixLength}")
             }
         }
@@ -883,6 +919,8 @@ internal fun compileRoute(
     availableOutboundTags: Set<String>,
     dnsEnabled: Boolean,
     defaultDomainResolver: String?,
+    tunInbound: Boolean = false,
+    availableRuleSetTags: Set<String> = emptySet(),
 ): JsonObject {
     val finalOutbound = resolveRouteFinal(appState, availableOutboundTags)
     val networkStrategy = appState.routeDefaultNetworkStrategy
@@ -909,6 +947,7 @@ internal fun compileRoute(
                 },
             )
         }
+        if (tunInbound) addAll(compileTunIpv6RouteRules(appState, availableRuleSetTags))
         add(
             buildJsonObject {
                 put("clash_mode", "Global")
@@ -1124,12 +1163,18 @@ private fun compileExperimental(appState: AppState): JsonObject? {
     // The cache also retains the ROOT mode and downloaded remote rule sets across restarts.
     val useCacheFile = appState.runMode.isRootRunMode() || storeFakeIp ||
         appState.storeDns || appState.enableResourceCoreAutoUpdate
-    if (!useCacheFile) return null
+    val useUnifiedDelay = appState.connectionTestUnifiedDelay
+    if (!useCacheFile && !useUnifiedDelay) return null
     return buildJsonObject {
-        putJsonObject("cache_file") {
-            put("enabled", true)
-            if (storeFakeIp) put("store_fakeip", true)
-            if (appState.storeDns) put("store_dns", true)
+        if (useCacheFile) {
+            putJsonObject("cache_file") {
+                put("enabled", true)
+                if (storeFakeIp) put("store_fakeip", true)
+                if (appState.storeDns) put("store_dns", true)
+            }
+        }
+        if (useUnifiedDelay) {
+            put("urltest_unified_delay", true)
         }
     }
 }

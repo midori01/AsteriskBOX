@@ -45,13 +45,8 @@ internal class AppSettingsPreferences(
     }
 
     fun load(): AppState {
-        val defaults = AppState(singBoxControlSecret = UUID.randomUUID().toString())
-        val singBoxControlSecret = preferences
-            .getString(KeySingBoxControlSecret, null)
-            ?.takeIf(String::isNotBlank)
-            ?: defaults.singBoxControlSecret.also { secret ->
-                preferences.edit { putString(KeySingBoxControlSecret, secret) }
-            }
+        val defaults = AppState()
+        val singBoxControlSecret = ""
         return defaults.copy(
             colorMode = preferences.getInt(KeyColorMode, defaults.colorMode),
             networkActivityStyle = normalizeNetworkActivityStyle(
@@ -125,10 +120,7 @@ internal class AppSettingsPreferences(
                 KeySingBoxProxySort,
                 defaults.singBoxProxySort,
             ),
-            singBoxControlPort = preferences.getString(
-                KeySingBoxControlPort,
-                defaults.singBoxControlPort,
-            ) ?: defaults.singBoxControlPort,
+            singBoxControlPort = defaults.singBoxControlPort,
             singBoxControlSecret = singBoxControlSecret,
             enableLocalDns = preferences.getBoolean(KeyEnableLocalDns, defaults.enableLocalDns),
             localProxyPort = preferences.getString(KeyLocalProxyPort, defaults.localProxyPort)
