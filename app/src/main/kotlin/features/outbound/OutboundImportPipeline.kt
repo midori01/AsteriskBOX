@@ -17,10 +17,13 @@ import features.importing.ImportStage
 import features.importing.MaxImportBytes
 import features.importing.requireImportCandidateCount
 import features.importing.requireImportTextWithinLimit
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import org.snakeyaml.engine.v2.api.Load
 import java.net.URI
@@ -52,9 +55,6 @@ private fun canonicalV2RayTransport(transport: String): String? =
         "httpupgrade", "http-upgrade", "http_upgrade" -> "httpupgrade"
         else -> null
     }
-
-/** Link transport names only the VLESS (Xray) plugin implements. */
-private val VlessXrayLinkTransportTypes = setOf("xhttp", "splithttp", "kcp", "mkcp", "xdrive")
 
 private fun canonicalMihomoOutboundType(sourceType: String): String =
     when (sourceType.lowercase()) {
@@ -331,10 +331,9 @@ internal object MihomoYamlOutboundParser {
         if (type == "naive" && network.isNotBlank()) return null
         if (type in setOf("vmess", "vless", "trojan") &&
             network.isNotBlank() &&
-            canonicalV2RayTransport(network) == null &&
-            // XHTTP runs on the VLESS (Xray) plugin.
-            !(type == "vless" && network == "xhttp")
+            canonicalV2RayTransport(network) == null
         ) return null
+        if (type == "vless" && stringOrEmpty("encryption").let { it.isNotBlank() && !it.equals("none", ignoreCase = true) }) return null
         if (type == "trojan" && map("ss-opts").bool("enabled")) return null
         if (type == "tuic" && stringOrEmpty("token").isNotBlank()) return null
         if (stringOrEmpty("fingerprint").isNotBlank() && type !in TlsCapableOutboundTypes) return null
@@ -498,11 +497,6 @@ internal object MihomoYamlOutboundParser {
                     putNotBlank("uuid", stringOrEmpty("uuid"))
                     putNotBlank("flow", stringOrEmpty("flow"))
                     putPacketEncoding(stringOrEmpty("packet-encoding"))
-                    // VLESS Encryption runs on the VLESS (Xray) plugin.
-                    putNotBlank(
-                        "encryption",
-                        stringOrEmpty("encryption").takeUnless { it.equals("none", ignoreCase = true) }.orEmpty(),
-                    )
                 }
                 "shadowtls" -> {
                     putPositive("version", intOrZero("version"))
@@ -721,15 +715,6 @@ internal object MihomoYamlOutboundParser {
         val network = proxy.stringOrEmpty("network")
             .ifBlank { proxy.stringOrEmpty("transport") }
             .lowercase()
-        if (network == "xhttp" && proxy.stringOrEmpty("type").equals("vless", ignoreCase = true)) {
-            val options = proxy.map("xhttp-opts")
-            return buildJsonObject {
-                put("type", "xhttp")
-                putNotBlank("path", options.stringOrEmpty("path"))
-                putNotBlank("host", options.stringOrEmpty("host"))
-                putNotBlank("mode", options.stringOrEmpty("mode"))
-            }
-        }
         val sourceType = canonicalV2RayTransport(network) ?: return null
         if (sourceType == "tcp") return null
         val options = proxy.map("$network-opts").ifEmpty {
@@ -839,7 +824,7 @@ internal object MihomoYamlOutboundParser {
 
 private object ProxyUrlOutboundParser {
     private val urlPattern = Regex(
-        """(?i)(?:socks(?:4a?|5h?)?|https?|ss|vmess|vless|trojan|hysteria|hy1|shadowtls|tuic|hysteria2(?:\+realm(?:\+http)?)?|hy2|anytls|snell|ssh|tor|naive(?:\+(?:https|quic))?|wg|wireguard|awg|warp|mierus|sq|shadowquic|juicity|sudoku)://[^\s<>"']+""",
+        """(?i)(?:socks(?:4a?|5h?)?|https?|ss|vmess|vless|trojan|hysteria|hy1|shadowtls|tuic|hysteria2(?:\+realm(?:\+http)?)?|hy2|anytls|snell|ssh|tor|naive(?:\+(?:https|quic))?|wg|wireguard|awg|warp)://[^\s<>"']+""",
     )
 
     fun parseOutcomeOrNull(content: String): ImportOutcome<ImportedSingBoxOutbound>? {
@@ -924,7 +909,6 @@ private object ProxyUrlOutboundParser {
             return parseLegacyVmess(link, index)
         }
         if (scheme == "ss") return parseShadowsocks(link, index)
-        if (scheme in PluginShareLinkSchemes) return parsePluginShareLink(link)
         if (scheme == "hysteria2+realm" || scheme == "hysteria2+realm+http") {
             return parseHysteria2Realm(link, index)
         }
@@ -950,24 +934,20 @@ private object ProxyUrlOutboundParser {
         if (type == "snell" && query.intOrZero("version").takeIf { it > 0 } != 4) return null
         val transportType = query.first("type", "network").lowercase()
         val normalizedTransportType = canonicalV2RayTransport(transportType)
-        // vless keeps the Xray-only link options for the VLESS (Xray) plugin.
         val isVless = type == "vless"
         if (type in setOf("vmess", "vless", "trojan") &&
             transportType.isNotBlank() &&
-            normalizedTransportType == null &&
-            !(isVless && transportType in VlessXrayLinkTransportTypes)
+            normalizedTransportType == null
         ) {
             throw IllegalArgumentException("Unsupported V2Ray transport: $transportType")
         }
         if (
-            !isVless &&
             normalizedTransportType == "tcp" &&
             query.first("headerType", "header_type").let { header ->
                 header.isNotBlank() && !header.equals("none", ignoreCase = true)
             }
         ) return null
-        if (!isVless &&
-            normalizedTransportType == "grpc" &&
+        if (normalizedTransportType == "grpc" &&
             (
                 query.first("authority").isNotBlank() ||
                     query.first("mode").let { mode ->
@@ -980,10 +960,10 @@ private object ProxyUrlOutboundParser {
                 .any { key -> query.first(key).isNotBlank() }
         ) return null
         if (
-            !isVless &&
             listOf("pcs", "pqv", "fm")
                 .any { key -> query.first(key).isNotBlank() }
         ) return null
+        if (isVless && query.first("encryption").let { it.isNotBlank() && !it.equals("none", ignoreCase = true) }) return null
         if (query.first("pinSHA256").isNotBlank() && type != "hysteria2") return null
         if (type == "naive") validateNaiveUrlOptions(query)
         val security = query.first("security", "tls")
@@ -1027,7 +1007,6 @@ private object ProxyUrlOutboundParser {
         if (security.equals("reality", ignoreCase = true) &&
             query.first("pbk", "public-key", "public_key").isBlank()
         ) return null
-        val vlessEncryption = query.first("encryption")
         if (type == "hysteria2" &&
             query.first("obfs").let { obfs ->
                 obfs.isNotBlank() && obfs.lowercase() !in setOf("salamander", "gecko")
@@ -1138,8 +1117,6 @@ private object ProxyUrlOutboundParser {
                         query.first("packetEncoding", "packet_encoding"),
                         noneDisablesEncoding = true,
                     )
-                    putNotBlank("encryption", vlessEncryption.takeUnless { it.equals("none", ignoreCase = true) }.orEmpty())
-                    vlessXrayFinalmask(query)?.let { mask -> put("xray_finalmask", mask) }
                 }
                 "shadowtls" -> {
                     putNotBlank("password", authentication)
@@ -1191,12 +1168,11 @@ private object ProxyUrlOutboundParser {
             } else {
                 buildUrlTls(type, scheme, query)
             }
-            (if (isVless) tls?.withVlessXrayTls(query) else tls)?.let { put("tls", it) }
-            if (isVless) {
-                (vlessXrayLinkTransport(query) ?: buildUrlTransport(query)?.withVlessLinkHeaders(query))
-                    ?.let { put("transport", it) }
-            } else if (type != "naive") {
-                buildUrlTransport(query)?.let { put("transport", it) }
+            tls?.let { put("tls", it) }
+            if (type != "naive") {
+                buildUrlTransport(query)?.let { transport ->
+                    put("transport", if (isVless) transport.withVlessLinkHeaders(query) else transport)
+                }
             }
         }
     }
@@ -1593,7 +1569,55 @@ private fun tooManyOutboundCandidates(
     ),
 )
 
-// Xray-style WS paths carry early data in the query; sing-box needs explicit fields.
+/**
+ * Splits a link's `headers` JSON the way NG's httpTransportHeaders does: the
+ * first non-blank `Host` entry (any case) becomes the host, the rest stay
+ * headers. Null parts are absent.
+ */
+private fun parseVlessHeadersParameter(value: String): Pair<String?, JsonObject?> {
+    val headers = runCatching { Json.parseToJsonElement(value) }.getOrNull() as? JsonObject
+        ?: throw IllegalArgumentException("VLESS link parameter headers must be a JSON object")
+    var host: String? = null
+    val rest = buildJsonObject {
+        headers.forEach { (name, element) ->
+            if (name.equals("Host", ignoreCase = true)) {
+                if (host.isNullOrBlank()) host = element.headerString()
+            } else {
+                put(name, element)
+            }
+        }
+    }
+    return host to rest.takeIf { it.isNotEmpty() }
+}
+
+/**
+ * Applies a link's `headers` JSON to a ws or httpupgrade transport: an
+ * explicit `host` wins over the Host header, and the other headers are kept.
+ */
+private fun JsonObject.withVlessLinkHeaders(query: Map<String, List<String>>): JsonObject {
+    val value = query.first("headers").takeIf(String::isNotBlank) ?: return this
+    val type = (this["type"] as? JsonPrimitive)?.contentOrNull
+    if (type != "ws" && type != "httpupgrade") return this
+    val (headerHost, headers) = parseVlessHeadersParameter(value)
+    val transport = toMutableMap()
+    val explicitHost = query.first("host").takeIf(String::isNotBlank)
+    val host = explicitHost ?: headerHost
+    if (type == "ws") {
+        transport["headers"] = buildJsonObject {
+            host?.let { put("Host", it) }
+            headers?.forEach { (name, element) -> put(name, element) }
+        }.takeIf { it.isNotEmpty() } ?: return this
+    } else {
+        host?.let { transport["host"] = JsonPrimitive(it) }
+        headers?.let { transport["headers"] = it }
+    }
+    return JsonObject(transport)
+}
+
+private fun JsonElement.headerString(): String? =
+    (this as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
+
+// WS paths can carry early data in the query; sing-box needs explicit fields.
 // Keep unrelated query components byte-for-byte (including order and escaping).
 private fun extractWebSocketPathEarlyData(path: String): Pair<String, Int> {
     val fragmentIndex = path.indexOf('#').takeIf { it >= 0 } ?: path.length

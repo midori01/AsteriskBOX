@@ -5,7 +5,6 @@ package features.monitoring
 
 import android.content.Context
 import android.os.SystemClock
-import app.modes.RunModeVpnService
 import app.modes.isRootRunMode
 import data.AndroidAppStateStore
 import engine.proxy.LocalProxyLoopbackAddress
@@ -260,7 +259,7 @@ internal class MonitoringRepository(
                 }
             } else {
                 val reading = processStatsSource.read(appState)
-                val isVpnMode = appState.runMode == RunModeVpnService
+                val isVpnMode = !appState.runMode.isRootRunMode()
                 val baseline = previousProcessSnapshot.takeIf {
                     previousProcessSource == reading?.source
                 }

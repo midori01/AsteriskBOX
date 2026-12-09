@@ -31,16 +31,10 @@ private fun AsteriskdConfig.toJsonObject(): JsonObject = buildJsonObject {
     put("core", core.toJsonObject())
     put("network", network.toJsonObject())
     put("modeOptions", modeOptions.toJsonObject())
-    put("matcher", matcher?.toJsonObject() ?: JsonNull)
-    put("helper", helper?.toJsonObject() ?: JsonNull)
+    put("matcher", JsonNull)
+    put("helper", JsonNull)
     put("serviceControl", serviceControl.toJsonObject())
-    put("dnsEnhancement", dnsEnhancement?.let { enhancement ->
-        buildJsonObject {
-            put("required", enhancement.required)
-            put("consumerVersion", enhancement.consumerVersion)
-            put("coreDnsGeneration", enhancement.coreDnsGeneration)
-        }
-    } ?: JsonNull)
+    put("dnsEnhancement", JsonNull)
     put("runtimeEventReceiver", runtimeEventReceiver)
 }
 
@@ -89,7 +83,7 @@ private fun AsteriskdNetworkConfig.toJsonObject(): JsonObject = buildJsonObject 
     put("enableLocalDns", enableLocalDns)
     put("enableFakeDns", enableFakeDns)
     put("fakeDnsIpv4Pool", fakeDnsIpv4Pool?.let(::JsonPrimitive) ?: JsonNull)
-    put("ignoredInterfaces", ignoredInterfaces.toJsonArray())
+    put("ignoredInterfaces", JsonArray(emptyList()))
     put("virtualInterfaces", virtualInterfaces.toJsonArray())
     put("hotspotInterfaces", hotspotInterfaces.toJsonArray())
     put("proxyPrivateCidrs", proxyPrivateCidrs.toJsonArray())
@@ -106,51 +100,8 @@ private fun AsteriskdAppPolicy.toJsonObject(): JsonObject = buildJsonObject {
 }
 
 private fun AsteriskdModeOptions.toJsonObject(): JsonObject = buildJsonObject {
-    put("transparentPort", transparentPort?.let(::JsonPrimitive) ?: JsonNull)
+    put("transparentPort", JsonNull)
     put("tunnelName", tunnelName?.let(::JsonPrimitive) ?: JsonNull)
-}
-
-private fun AsteriskdMatcher.toJsonObject(): JsonObject = buildJsonObject {
-    put("executablePath", executablePath)
-}
-
-private fun AsteriskdHelper.toJsonObject(): JsonObject = when (this) {
-    is AsteriskdHevSocks5TunnelHelper -> buildJsonObject {
-        put("type", "hev-socks5-tunnel")
-        put("executablePath", executablePath)
-        put("socksHost", socksHost)
-        put("socksPort", socksPort)
-        if (flowMetadataToken.isNotEmpty()) put("flowMetadataToken", flowMetadataToken)
-        put("tunnelName", tunnelName)
-        put("mtu", mtu)
-        put("ipv4Address", ipv4Address)
-        put("ipv6Address", ipv6Address?.let(::JsonPrimitive) ?: JsonNull)
-        put("multiQueue", multiQueue)
-        put("tcpFastOpen", tcpFastOpen)
-        put("tcpReadWriteTimeoutMilliseconds", tcpReadWriteTimeoutMilliseconds)
-        put("udpReadWriteTimeoutMilliseconds", udpReadWriteTimeoutMilliseconds)
-    }
-    is AsteriskdBpf2SocksHelper -> buildJsonObject {
-        put("type", "bpf2socks")
-        put("executablePath", executablePath)
-        put("bridgeListenAddress", bridgeListenAddress)
-        put("bridgePort", bridgePort)
-        put("socksHost", socksHost)
-        put("socksPort", socksPort)
-        if (flowMetadataToken.isNotEmpty()) put("flowMetadataToken", flowMetadataToken)
-        put("workerCount", workerCount)
-        put("tcpBufferSize", tcpBufferSize)
-        put("maxTcpSessions", maxTcpSessions)
-        put("connectTimeoutMilliseconds", connectTimeoutMilliseconds)
-        put("tcpIdleTimeoutMilliseconds", tcpIdleTimeoutMilliseconds)
-        put("udpSocketBufferSize", udpSocketBufferSize)
-        put("udpBatchSize", udpBatchSize)
-        put("maxUdpSessions", maxUdpSessions)
-        put("maxUdpBindings", maxUdpBindings)
-        put("udpIdleTimeoutMilliseconds", udpIdleTimeoutMilliseconds)
-        put("maxUdpPendingBytes", maxUdpPendingBytes)
-        put("dnsTransactionTimeoutMilliseconds", dnsTransactionTimeoutMilliseconds)
-    }
 }
 
 private fun List<String>.toJsonArray(): JsonArray = JsonArray(map(::JsonPrimitive))

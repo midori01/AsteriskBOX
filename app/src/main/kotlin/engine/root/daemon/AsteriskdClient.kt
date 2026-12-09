@@ -3,14 +3,12 @@
 
 package engine.root.daemon
 
-import engine.root.dns.RootDnsEnhancementState
 import engine.root.daemon.control.AsteriskdControlCodec
 import engine.root.daemon.control.AsteriskdControlResponse
 import engine.root.daemon.control.AsteriskdEventType
 import engine.root.daemon.control.AsteriskdPhase
 import engine.root.daemon.control.AsteriskdResultCode
 import engine.root.daemon.control.AsteriskdSnapshot
-import engine.root.runtime.RootPrivateDnsException
 import features.logs.AndroidAppLogger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -31,26 +29,6 @@ internal class AsteriskdClient(
 
     suspend fun shutdown(executablePath: String): AsteriskdControlResponse =
         runControl(executablePath, "shutdown")
-
-    suspend fun suspendDns(executablePath: String, token: RootDnsEnhancementState): AsteriskdControlResponse =
-        runDnsControl(executablePath, "dns-suspend", token)
-
-    suspend fun resumeDns(executablePath: String, token: RootDnsEnhancementState): AsteriskdControlResponse =
-        runDnsControl(executablePath, "dns-resume", token)
-
-    suspend fun abortDns(executablePath: String, token: RootDnsEnhancementState): AsteriskdControlResponse =
-        runDnsControl(executablePath, "dns-abort", token)
-
-    private suspend fun runDnsControl(
-        executablePath: String,
-        method: String,
-        token: RootDnsEnhancementState,
-    ): AsteriskdControlResponse {
-        token.requireToken()
-        val arguments = "--instance-id ${token.instanceId} --cycle-id ${token.cycleId} --generation ${token.generation}"
-        val result = shell.exec("${executablePath.shellQuote()} $method $arguments", ShellExecOptions(logFailure = false))
-        return AsteriskdControlCodec.decodeShellResponse(method, result)
-    }
 
     fun observeStatus(executablePath: String): Flow<AsteriskdSnapshot> = channelFlow {
         var retryIndex = 0
@@ -237,13 +215,6 @@ internal class AsteriskdClient(
         }
 
         private fun fail(snapshot: AsteriskdSnapshot, message: String? = null): Nothing {
-            val dns = snapshot.dnsEnhancement
-            val reason = dns.reason
-            if (dns.required && reason != null && reason.startsWith("CACHE_ERROR ") &&
-                " reason=private-dns " in reason
-            ) {
-                throw RootPrivateDnsException(reason)
-            }
             error(message ?: snapshot.error?.message ?: "asteriskd entered failed phase")
         }
 

@@ -537,10 +537,6 @@ internal val SupportedSingBoxProxyOutboundTypes = linkedSetOf(
     "anytls",
     "snell",
     "ssh",
-    "mieru",
-    "shadowquic",
-    "juicity",
-    "sudoku",
 )
 
 private val ExpectedIgnoredSingBoxOutboundTypes = setOf(

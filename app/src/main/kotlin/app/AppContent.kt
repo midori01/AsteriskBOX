@@ -111,7 +111,6 @@ import features.outbound.OutboundEditorPage
 import features.outbound.OutboundGroupListPage
 import features.outbound.OutboundListPage
 import features.proxy.app.ProxyAppListPage
-import features.resources.ResourceCidrEditorPage
 import features.resources.ResourceManagementPage
 import features.resources.ResourceTextEditorPage
 import features.routing.RouteRuleEditorPage
@@ -121,7 +120,6 @@ import features.selector.SelectorManagementPage
 import features.settings.SettingsPage
 import features.singbox.SingBoxDashboardPage
 import features.singbox.SingBoxOverrideScriptPage
-import features.singbox.SingBoxPluginPage
 import features.singbox.SingBoxProxyDestination
 import kotlinx.coroutines.launch
 import ui.components.AsteriskCompactNavigationBar
@@ -221,9 +219,6 @@ fun AppContent(
                 entry<Route.License> {
                     LicensePage(padding = padding)
                 }
-                entry<Route.Plugins> {
-                    SingBoxPluginPage(padding = padding)
-                }
                 entry<Route.CoreLogs> {
                     CoreLogsPage(padding = padding)
                 }
@@ -235,9 +230,6 @@ fun AppContent(
                 }
                 entry<Route.ResourceManagement> {
                     ResourceManagementPage(padding = padding)
-                }
-                entry<Route.ResourceCidrEdit> { route ->
-                    ResourceCidrEditorPage(padding = padding, kind = route.kind)
                 }
                 entry<Route.ResourceTextEdit> { route ->
                     key(route.resourceId) {

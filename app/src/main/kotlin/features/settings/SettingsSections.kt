@@ -3,16 +3,9 @@
 
 package features.settings
 
-import android.os.Build
-import app.modes.RunModeBpf2Socks
 import app.modes.RunModeEbpf
 import app.modes.RunModeTun
-import app.modes.RunModeTun2Socks
-import app.modes.RunModeVpnService
-import features.enhancement.EnhancementModulePreference
-import app.modes.supportsAppListEnhancement
 import app.modes.isRootRunMode
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.IntSize
 import engine.singbox.DefaultSingBoxLogLevel
 import engine.singbox.EbpfLocalDataPlanes
 import engine.singbox.EbpfDnsModes
@@ -287,7 +279,6 @@ internal fun SettingsAdvancedSection(
     enableBroadcastControl: Boolean,
     enableIpv6: Boolean,
     enableIpv6Prefer: Boolean,
-    onOpenPlugins: () -> Unit,
     onOpenConfigOverrideScript: () -> Unit,
     runModeOptions: List<String>,
     selectedRunModeIndex: Int,
@@ -329,13 +320,6 @@ internal fun SettingsAdvancedSection(
             )
         }
         ArrowPreference(
-            title = stringResource(R.string.settings_plugins),
-            icon = Icons.Rounded.Extension,
-            summary = stringResource(R.string.settings_plugins_summary),
-            onClick = onOpenPlugins,
-            accent = IconAccent.MaskCyan,
-        )
-        ArrowPreference(
             title = stringResource(R.string.singbox_override_script_title),
             icon = Icons.Rounded.Code,
             summary = stringResource(R.string.singbox_override_script_summary),
@@ -360,111 +344,24 @@ internal fun SettingsProxyModeSections(
     ebpfLocalDataPlane: String,
     ebpfLocalDnsMode: String,
     enableLocalDns: Boolean,
-    enableTrafficStatsNotification: Boolean,
-    enableVpnPrivateAddressBypass: Boolean,
-    enableVpnAppendHttpProxy: Boolean,
-    enableVpnHevTun: Boolean,
-    enableAutoConnect: Boolean,
     tunSettingsSummary: String,
     enableRootBootScript: Boolean,
-    enableRootEbpfRules: Boolean,
-    enableRootEbpfDirectCidrBypass: Boolean,
-    enableRootEbpfPrivateAddressBypass: Boolean,
     tunBypassRuleSetsSummary: String,
     enableIpv6: Boolean,
     enableRootIpv6Disabler: Boolean,
-    externalInterfacesSummary: String,
-    ignoredInterfacesSummary: String,
-    privateAddressCidrsSummary: String,
+    enableTrafficStatsNotification: Boolean,
+    tunSharedNetworkSummary: String,
     onOpenLocalProxySettings: () -> Unit,
     onEbpfLocalDataPlaneChange: (String) -> Unit,
     onEbpfLocalDnsModeChange: (String) -> Unit,
-    onEnableTrafficStatsNotificationChange: (Boolean) -> Unit,
-    onEnableVpnPrivateAddressBypassChange: (Boolean) -> Unit,
-    onEnableVpnAppendHttpProxyChange: (Boolean) -> Unit,
-    onEnableVpnHevTunChange: (Boolean) -> Unit,
-    onEnableAutoConnectChange: (Boolean) -> Unit,
     onOpenTunSettings: () -> Unit,
     onEnableRootBootScriptChange: (Boolean) -> Unit,
-    onEnableRootEbpfRulesChange: (Boolean) -> Unit,
-    onEnableRootEbpfDirectCidrBypassChange: (Boolean) -> Unit,
-    onEnableRootEbpfPrivateAddressBypassChange: (Boolean) -> Unit,
     onOpenTunBypassRuleSets: () -> Unit,
     onEnableRootIpv6DisablerChange: (Boolean) -> Unit,
-    onOpenExternalInterfaces: () -> Unit,
+    onEnableTrafficStatsNotificationChange: (Boolean) -> Unit,
+    onOpenTunSharedNetwork: () -> Unit,
     onOpenServiceControl: () -> Unit,
-    onOpenIgnoredInterfaces: () -> Unit,
-    onOpenPrivateAddresses: () -> Unit,
 ) {
-    val bypassControlEffectsMotion = AsteriskMotion.fastEffects<Float>()
-    val bypassControlSizeMotion = AsteriskMotion.fastSpatial<IntSize>()
-    AnimatedVisibility(
-        visible = runMode == RunModeVpnService,
-        enter = AsteriskMotion.contentEnter(),
-        exit = ExitTransition.None,
-    ) {
-        Column {
-            SmallTitle(text = stringResource(R.string.settings_proxy_vpn_service))
-            SettingsSectionCard {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_start_on_boot),
-                    icon = Icons.Rounded.PowerSettingsNew,
-                    summary = stringResource(R.string.settings_auto_connect_summary),
-                    checked = enableAutoConnect,
-                    onCheckedChange = onEnableAutoConnectChange,
-                    accent = IconAccent.MaskPink,
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.settings_local_proxy),
-                    icon = Icons.Rounded.Router,
-                    summary = localProxySettingsSummary,
-                    onClick = onOpenLocalProxySettings,
-                    accent = IconAccent.MaskBlue,
-                )
-                SwitchPreference(
-                    title = stringResource(R.string.settings_traffic_stats_notification),
-                    icon = Icons.Rounded.Notifications,
-                    summary = stringResource(R.string.settings_traffic_stats_notification_summary),
-                    checked = enableTrafficStatsNotification,
-                    onCheckedChange = onEnableTrafficStatsNotificationChange,
-                    accent = IconAccent.MaskPink,
-                )
-                SwitchPreference(
-                    title = stringResource(R.string.settings_vpn_bypass_private_addresses),
-                    summary = stringResource(R.string.settings_vpn_bypass_private_addresses_summary),
-                    checked = enableVpnPrivateAddressBypass,
-                    onCheckedChange = onEnableVpnPrivateAddressBypassChange,
-                    icon = Icons.Rounded.Route,
-                    accent = IconAccent.MaskGreen,
-                )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_vpn_append_http_proxy),
-                        icon = Icons.Rounded.Http,
-                        summary = stringResource(R.string.settings_vpn_append_http_proxy_summary),
-                        checked = enableVpnAppendHttpProxy,
-                        onCheckedChange = onEnableVpnAppendHttpProxyChange,
-                        accent = IconAccent.MaskOrange,
-                    )
-                }
-                SwitchPreference(
-                    title = stringResource(R.string.settings_vpn_hev_tun),
-                    icon = Icons.Rounded.Memory,
-                    summary = stringResource(R.string.settings_vpn_hev_tun_summary),
-                    checked = enableVpnHevTun,
-                    onCheckedChange = onEnableVpnHevTunChange,
-                    accent = IconAccent.MaskYellow,
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.settings_tun),
-                    icon = Icons.Rounded.SettingsInputComponent,
-                    summary = tunSettingsSummary,
-                    onClick = onOpenTunSettings,
-                    accent = IconAccent.MaskBlueVariant,
-                )
-            }
-        }
-    }
     AnimatedVisibility(
         visible = runMode.isRootRunMode(),
         enter = AsteriskMotion.contentEnter(),
@@ -475,18 +372,15 @@ internal fun SettingsProxyModeSections(
                 text = stringResource(
                     when (runMode) {
                         RunModeTun -> R.string.settings_proxy_tun
-                        RunModeEbpf -> R.string.settings_proxy_ebpf
-                        RunModeTun2Socks -> R.string.settings_proxy_tun2socks
-                        RunModeBpf2Socks -> R.string.settings_proxy_bpf2socks
-                        else -> R.string.settings_proxy_tproxy
+                        else -> R.string.settings_proxy_ebpf
                     },
                 ),
             )
             SettingsSectionCard {
                 AnimatedVisibility(
                     visible = runMode.isRootRunMode(),
-            enter = AsteriskMotion.contentEnter(),
-            exit = AsteriskMotion.contentExit(),
+                    enter = AsteriskMotion.contentEnter(),
+                    exit = AsteriskMotion.contentExit(),
                 ) {
                     SwitchPreference(
                         title = stringResource(R.string.settings_start_on_boot),
@@ -504,83 +398,19 @@ internal fun SettingsProxyModeSections(
                     onClick = onOpenServiceControl,
                     accent = IconAccent.MaskPink,
                 )
-                AnimatedVisibility(
-                    visible = runMode != RunModeBpf2Socks && runMode != RunModeEbpf && runMode != RunModeTun,
-            enter = AsteriskMotion.contentEnter(),
-            exit = AsteriskMotion.contentExit(),
-                ) {
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_root_ebpf_matcher),
-                        icon = Icons.Rounded.Security,
-                        summary = stringResource(R.string.settings_root_ebpf_matcher_summary),
-                        checked = enableRootEbpfRules,
-                        onCheckedChange = onEnableRootEbpfRulesChange,
-                        accent = IconAccent.MaskPurple,
-                    )
-                }
-                AnimatedVisibility(
-                    visible = enableRootEbpfRules ||
-                        runMode == RunModeBpf2Socks ||
-                        (runMode == RunModeEbpf || runMode == RunModeTun),
-            enter = AsteriskMotion.contentEnter(),
-            exit = AsteriskMotion.contentExit(),
-                ) {
-                    AnimatedContent(
-                        targetState = (runMode == RunModeEbpf || runMode == RunModeTun),
-                        modifier = Modifier.fillMaxWidth(),
-                        transitionSpec = AsteriskMotion.fadeThrough(
-                            effectsSpec = bypassControlEffectsMotion,
-                            sizeSpec = bypassControlSizeMotion,
-                        ),
-                        label = "settings-tun-bypass-control",
-                    ) { useRuleSetSelector ->
-                        if (useRuleSetSelector) {
-                            ArrowPreference(
-                                title = stringResource(
-                                    R.string.settings_root_ebpf_bypass_direct_cidrs,
-                                ),
-                                icon = Icons.Rounded.Route,
-                                summary = tunBypassRuleSetsSummary,
-                                onClick = onOpenTunBypassRuleSets,
-                                accent = IconAccent.MaskGreen,
-                            )
-                        } else {
-                            SwitchPreference(
-                                title = stringResource(
-                                    R.string.settings_root_ebpf_bypass_direct_cidrs,
-                                ),
-                                icon = Icons.Rounded.Route,
-                                summary = stringResource(
-                                    R.string.settings_root_ebpf_bypass_direct_cidrs_summary,
-                                ),
-                                checked = enableRootEbpfDirectCidrBypass,
-                                onCheckedChange = onEnableRootEbpfDirectCidrBypassChange,
-                                accent = IconAccent.MaskGreen,
-                            )
-                        }
-                    }
-                }
-                AnimatedVisibility(
-                    visible = runMode == RunModeEbpf,
-                    enter = AsteriskMotion.contentEnter(),
-                    exit = AsteriskMotion.contentExit(),
-                ) {
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_root_ebpf_bypass_private_addresses),
-                        icon = Icons.Rounded.Route,
-                        summary = stringResource(R.string.settings_root_ebpf_bypass_private_addresses_summary),
-                        checked = enableRootEbpfPrivateAddressBypass,
-                        onCheckedChange = onEnableRootEbpfPrivateAddressBypassChange,
-                        accent = IconAccent.MaskGreen,
-                    )
-                }
-                if (runMode.supportsAppListEnhancement()) {
-                    EnhancementModulePreference()
-                }
+                ArrowPreference(
+                    title = stringResource(
+                        R.string.settings_root_ebpf_bypass_direct_cidrs,
+                    ),
+                    icon = Icons.Rounded.Route,
+                    summary = tunBypassRuleSetsSummary,
+                    onClick = onOpenTunBypassRuleSets,
+                    accent = IconAccent.MaskGreen,
+                )
                 AnimatedVisibility(
                     visible = !enableIpv6,
-            enter = AsteriskMotion.contentEnter(),
-            exit = AsteriskMotion.contentExit(),
+                    enter = AsteriskMotion.contentEnter(),
+                    exit = AsteriskMotion.contentExit(),
                 ) {
                     SwitchPreference(
                         title = stringResource(R.string.settings_root_ipv6_disabler),
@@ -640,9 +470,9 @@ internal fun SettingsProxyModeSections(
                     accent = IconAccent.MaskBlue,
                 )
                 AnimatedVisibility(
-                    visible = runMode == RunModeTun || runMode == RunModeTun2Socks,
-            enter = AsteriskMotion.contentEnter(),
-            exit = AsteriskMotion.contentExit(),
+                    visible = runMode == RunModeTun,
+                    enter = AsteriskMotion.contentEnter(),
+                    exit = AsteriskMotion.contentExit(),
                 ) {
                     ArrowPreference(
                         title = stringResource(R.string.settings_tun),
@@ -653,55 +483,16 @@ internal fun SettingsProxyModeSections(
                     )
                 }
                 AnimatedVisibility(
-                    visible = (runMode == RunModeEbpf || runMode == RunModeTun),
+                    visible = runMode == RunModeEbpf || runMode == RunModeTun,
                     enter = AsteriskMotion.contentEnter(),
                     exit = AsteriskMotion.contentExit(),
                 ) {
                     ArrowPreference(
                         title = stringResource(R.string.settings_tun_shared_network),
                         icon = Icons.Rounded.Cable,
-                        summary = externalInterfacesSummary,
-                        onClick = onOpenExternalInterfaces,
+                        summary = tunSharedNetworkSummary,
+                        onClick = onOpenTunSharedNetwork,
                         accent = IconAccent.MaskGrey,
-                    )
-                }
-                AnimatedVisibility(
-                    visible = runMode != RunModeEbpf && runMode != RunModeTun,
-                    enter = AsteriskMotion.contentEnter(),
-                    exit = AsteriskMotion.contentExit(),
-                ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_external_interfaces),
-                        icon = Icons.Rounded.Cable,
-                        summary = externalInterfacesSummary,
-                        onClick = onOpenExternalInterfaces,
-                        accent = IconAccent.MaskGrey,
-                    )
-                }
-                AnimatedVisibility(
-                    visible = runMode != RunModeEbpf && runMode != RunModeTun,
-                    enter = AsteriskMotion.contentEnter(),
-                    exit = AsteriskMotion.contentExit(),
-                ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_ignored_interfaces),
-                        icon = Icons.Rounded.Block,
-                        summary = ignoredInterfacesSummary,
-                        onClick = onOpenIgnoredInterfaces,
-                        accent = IconAccent.MaskRed,
-                    )
-                }
-                AnimatedVisibility(
-                    visible = runMode != RunModeEbpf && runMode != RunModeTun,
-                    enter = AsteriskMotion.contentEnter(),
-                    exit = AsteriskMotion.contentExit(),
-                ) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_private_addresses),
-                        icon = Icons.Rounded.HomeWork,
-                        summary = privateAddressCidrsSummary,
-                        onClick = onOpenPrivateAddresses,
-                        accent = IconAccent.MaskOrange,
                     )
                 }
             }

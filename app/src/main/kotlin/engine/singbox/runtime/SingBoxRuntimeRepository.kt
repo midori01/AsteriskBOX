@@ -3,13 +3,10 @@
 
 package engine.singbox.runtime
 
-import engine.root.dns.withRootDnsMutation
 import android.content.Context
 import app.AppState
 import app.effects.RuntimeObservation
 import app.effects.SingBoxRuntimeLifecycleTarget
-import app.modes.RunModeVpnService
-import engine.proxy.ProxyEngineStartRequest
 import engine.network.DnsEventUpdate
 import engine.network.DnsEventsUnavailable
 import engine.network.ProxyIpProbeException
@@ -20,7 +17,6 @@ import engine.network.readOrCreateProxyIpProbeToken
 import engine.singbox.config.parseSingBoxJson
 import engine.singbox.singBoxControlConfig
 import engine.singbox.singBoxModeName
-import engine.vpn.VpnSingBoxConfigFactory
 import features.settings.DefaultConnectionTestUrl
 import features.settings.isValidConnectionTestUrl
 import features.logs.AndroidAppLogger
@@ -199,9 +195,8 @@ internal class SingBoxRuntimeRepository(
     suspend fun patchMode(appState: AppState): Result<Unit> = runCatching {
         val active = requireActiveSession(appState)
         modeMutex.withLock {
-            appContext.withRootDnsMutation(appState) {
-                active.setMode(appState.singBoxModeName())
-            }
+            desiredMode = appState.singBoxModeName()
+            active.setMode(desiredMode)
         }
     }
 
@@ -219,28 +214,7 @@ internal class SingBoxRuntimeRepository(
 
     private suspend fun reloadConfiguration(appState: AppState) {
         if (!appState.proxyRunning) return
-        val active = requireActiveSession(appState)
-        val activeGeneration = synchronized(sessionLock) {
-            check(session === active) { "sing-box API session changed before reload" }
-            generation
-        }
-        withContext(Dispatchers.IO) {
-            if (appState.runMode == RunModeVpnService) {
-                VpnSingBoxConfigFactory.create(appContext, ProxyEngineStartRequest(appState))
-                check(updateServiceStartedAtIfCurrent(activeGeneration, active, 0L)) {
-                    "sing-box API session changed during reload"
-                }
-                try {
-                    active.reloadService()
-                } catch (error: Throwable) {
-                    refreshServiceStartedAt(activeGeneration, active)
-                    throw error
-                }
-                replaceSession(appState.commandTarget(), appState, runtimeObservation)
-            } else {
-                error("ROOT runtime configuration changes require a supervised restart")
-            }
-        }
+        error("ROOT runtime configuration changes require a supervised restart")
     }
 
     suspend fun selectProxy(
@@ -258,7 +232,7 @@ internal class SingBoxRuntimeRepository(
                 synchronized(sessionLock) {
                     check(generation == runGeneration && session === active) { "sing-box API session changed before selection" }
                 }
-                appContext.withRootDnsMutation(appState) { active.selectOutbound(groupName, proxyName) }
+                active.selectOutbound(groupName, proxyName)
                 check(updateDelayTestIfGenerationCurrent(runGeneration) { current ->
                     current.copy(
                         proxies = current.proxies.copy(
@@ -394,12 +368,9 @@ internal class SingBoxRuntimeRepository(
                         runCatching {
                             // Read inside the lock: a reconnect must not restore its original snapshot.
                             modeMutex.withLock {
-                                // A reconnect to an unchanged core must not withdraw and rebuild DNS enhancement.
                                 if (!next.modeApplied(desiredMode)) {
-                                    appContext.withRootDnsMutation(appState) {
-                                        check(isCurrent(nextGeneration, target)) { "sing-box session changed before mode restore" }
-                                        next.setMode(desiredMode)
-                                    }
+                                    check(isCurrent(nextGeneration, target)) { "sing-box session changed before mode restore" }
+                                    next.setMode(desiredMode)
                                 }
                             }
                         }.onFailure { error ->
@@ -783,8 +754,7 @@ internal class SingBoxRuntimeRepository(
     }
 
     private fun AppState.commandTarget(): SingBoxCommandTarget {
-        val local = runMode == RunModeVpnService
-        return SingBoxCommandTarget(local = local, control = singBoxControlConfig())
+        return SingBoxCommandTarget(local = false, control = singBoxControlConfig())
     }
 
     private fun refreshDeviceState() {

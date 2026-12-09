@@ -104,7 +104,6 @@ internal fun AboutRuntimeSection(
             ProjectInfo.ANDROID_LIB_BOX_LITE_VERSION,
             Icons.Rounded.Memory,
         )
-        AboutRuntimeRow("hev-socks5-tunnel", ProjectInfo.HEV_SOCKS5_TUNNEL_VERSION, Icons.Rounded.VpnLock)
     }
 }
 

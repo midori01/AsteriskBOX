@@ -28,14 +28,9 @@ import features.selector.expandSelectorMemberReferences
 import app.isManagedSingBoxTag
 import app.managedOutboundGroupSelectorTag
 import app.managedRuleSetChoices
-import app.modes.RunModeBpf2Socks
 import app.modes.RunModeEbpf
-import app.modes.RunModeTproxy
 import app.modes.RunModeTun
-import app.modes.RunModeTun2Socks
-import app.modes.RunModeVpnService
 import app.modes.isRootRunMode
-import app.rootIpv6DataPathEnabled
 import app.withCanonicalManagedTagReferences
 import app.withPrunedDnsServerReferences
 import app.withResolvedSelectorRegexMembers
@@ -44,12 +39,7 @@ import engine.network.toPortOrNull
 import engine.proxy.LocalProxyLoopbackAddress
 import engine.proxy.toLocalProxyOptions
 import engine.proxy.usesFlowMetadata
-import engine.root.RootModeEngine
 import engine.singbox.isNonNegativeSingBoxDuration
-import engine.singbox.plugin.PluginOutboundPlan
-import engine.singbox.plugin.PluginTarget
-import engine.singbox.plugin.compilePluginOutbounds
-import engine.singbox.plugin.pluginTarget
 import engine.singbox.effectiveEbpfDnsMode
 import engine.singbox.EbpfLocalDataPlanes
 import engine.singbox.EbpfSharedDataPlanes
@@ -99,26 +89,7 @@ internal object SingBoxConfigCompiler {
         runMode: Int = appState.runMode,
         exposePorts: Boolean = true,
         customResourceFileOverrides: Map<Int, File> = emptyMap(),
-    ): String = compileForRuntime(context, appState, runMode, exposePorts, customResourceFileOverrides).config
-
-    internal data class CompiledSingBoxConfig(
-        val config: String,
-        /** Plugin processes the config's plugin outbounds hand off to; empty without any. */
-        val pluginPlans: List<PluginOutboundPlan>,
-        val pluginTarget: PluginTarget,
-    )
-
-    /**
-     * Compiles the config together with its plugin processes: their ports are
-     * allocated by this compilation, so a start or reload publishes both.
-     */
-    fun compileForRuntime(
-        context: Context,
-        appState: AppState,
-        runMode: Int = appState.runMode,
-        exposePorts: Boolean = true,
-        customResourceFileOverrides: Map<Int, File> = emptyMap(),
-    ): CompiledSingBoxConfig {
+    ): String {
         val generated = generate(context, appState, runMode, exposePorts, customResourceFileOverrides)
         val overridden = applySingBoxConfigOverride(
             generated, appState.enableConfigOverrideScript, appState.configOverrideScript,
@@ -128,14 +99,11 @@ internal object SingBoxConfigCompiler {
         } else {
             overridden
         }
-        // Plugin outbounds are compiled after the script so it can add them like any other outbound.
-        val pluginTarget = context.pluginTarget(runMode)
-        val compiled = compilePluginOutbounds(root, appState.pluginProtocols, pluginTarget)
         val includeFlowMetadata = exposePorts && appState.usesFlowMetadata(runMode)
-        val runtime = if (includeFlowMetadata) compiled.root.withFlowMetadata(context) else compiled.root
+        val runtime = if (includeFlowMetadata) root.withFlowMetadata(context) else root
         val encoded = if (includeFlowMetadata) runtime.toString() else encodeSingBoxJson(runtime)
         if (!context.skipsBundledCoreConfigCheck(runMode)) SingBoxConfigChecker.check(runtime, encoded)
-        return CompiledSingBoxConfig(encoded, compiled.plans, pluginTarget)
+        return encoded
     }
 
     internal fun generate(
@@ -351,21 +319,6 @@ private fun compileInbounds(
 
     retained += compileLocalInbound(appState)
     when (runMode) {
-        RunModeVpnService -> if (!appState.enableVpnHevTun) {
-            retained += compileTunInbound(appState, rootMode = false)
-        }
-        RunModeTproxy -> retained += buildJsonObject {
-            put("type", "tproxy")
-            put("tag", APP_ROOT_INBOUND)
-            put("listen", if (appState.rootIpv6DataPathEnabled) "::" else "0.0.0.0")
-            put("listen_port", appState.transparentProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTproxyPort)
-        }
-        RunModeTun2Socks, RunModeBpf2Socks -> retained += buildJsonObject {
-            put("type", "socks")
-            put("tag", APP_ROOT_INBOUND)
-            put("listen", LocalProxyLoopbackAddress)
-            put("listen_port", appState.socks5ProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTun2SocksProxyPort)
-        }
         RunModeTun -> retained += compileTunInbound(
             appState,
             rootMode = true,

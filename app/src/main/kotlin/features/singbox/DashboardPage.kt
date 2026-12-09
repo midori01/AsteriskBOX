@@ -8,7 +8,6 @@
 package features.singbox
 
 import androidx.compose.foundation.layout.fillMaxHeight
-import android.os.SystemClock
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -87,12 +86,7 @@ import app.R
 import app.collectAppState
 import app.modes.MainSwitchLocationHomeCard
 import app.modes.NetworkActivityStyleLines
-import app.modes.RunModeBpf2Socks
-import app.modes.RunModeEbpf
-import app.modes.RunModeTproxy
 import app.modes.RunModeTun
-import app.modes.RunModeTun2Socks
-import app.modes.RunModeVpnService
 import app.modes.SingBoxModeDirect
 import app.modes.SingBoxModeGlobal
 import app.modes.SingBoxModeRule
@@ -125,7 +119,6 @@ import features.home.formatHomeRuntimeBytes
 import features.home.formatHomeServiceUptime
 import features.monitoring.MonitoringIntent
 import features.monitoring.ObserveMonitoring
-import features.monitoring.resource.ProcessStatsSourceKind
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -1142,12 +1135,8 @@ private fun TrafficMetric(
 private fun runModeLabel(runMode: Int): String {
     return stringResource(
         when (runMode) {
-            RunModeTproxy -> R.string.home_run_mode_tproxy
             RunModeTun -> R.string.home_run_mode_tun
-            RunModeTun2Socks -> R.string.home_run_mode_tun2socks
-            RunModeBpf2Socks -> R.string.home_run_mode_bpf2socks
-            RunModeEbpf -> R.string.home_run_mode_ebpf
-            else -> R.string.settings_run_mode_vpn_service
+            else -> R.string.home_run_mode_ebpf
         },
     )
 }
@@ -1264,16 +1253,9 @@ private fun rememberServiceUptimeText(): String? {
         value = null
         if (!appState.proxyRunning) return@produceState
         while (true) {
-            value = if (appState.runMode == RunModeVpnService) {
-                val resource = services.monitoring.state.value.resource
-                resource.uptimeMillis
-                    .takeIf { resource.source == ProcessStatsSourceKind.VpnProcess }
-                    ?.let { it + (SystemClock.elapsedRealtime() - resource.uptimeMeasuredAtElapsedMillis).coerceAtLeast(0L) }
-            } else {
-                services.singBoxRuntime.state.value.serviceStartedAtMillis
-                    .takeIf { it > 0L }
-                    ?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
-            }
+            value = services.singBoxRuntime.state.value.serviceStartedAtMillis
+                .takeIf { it > 0L }
+                ?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
             delay(1_000L.milliseconds)
         }
     }

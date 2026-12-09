@@ -16,7 +16,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.AsteriskApplication
 import app.R
-import app.modes.RunModeVpnService
+import app.modes.RunModeEbpf
+import app.modes.isRootRunMode
 import engine.proxy.ProxyServiceResult
 import engine.proxy.ProxyServiceUseCase
 import features.logs.AndroidAppLogger
@@ -59,13 +60,13 @@ internal class RootQuickSettingsOperationService : Service() {
             return START_NOT_STICKY
         }
 
-        val runMode = intent?.getIntExtra(RunModeExtra, RunModeVpnService) ?: RunModeVpnService
+        val runMode = intent?.getIntExtra(RunModeExtra, RunModeEbpf) ?: RunModeEbpf
         scope.launch {
             try {
                 operationMutex.withLock {
                     if (fromNotification) {
                         stopFromNotification()
-                    } else if (intent != null && intent.hasExtra(ShouldRunExtra) && runMode != RunModeVpnService) {
+                    } else if (intent != null && intent.hasExtra(ShouldRunExtra) && runMode.isRootRunMode()) {
                         val shouldRun = intent.getBooleanExtra(ShouldRunExtra, false)
                         val _ = runCatching {
                             AndroidAppLogger.info(LogTag, "root_tile_foreground runMode=$runMode shouldRun=$shouldRun")

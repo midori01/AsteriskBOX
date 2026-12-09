@@ -356,10 +356,7 @@ private fun AppState.isCheapNoopUpdate(previous: AppState): Boolean {
         customResourceFiles === previous.customResourceFiles &&
         dnsServers === previous.dnsServers &&
         dnsRules === previous.dnsRules &&
-        externalInterfaces === previous.externalInterfaces &&
         tunSharedNetworkInterfaces === previous.tunSharedNetworkInterfaces &&
-        ignoredInterfaces === previous.ignoredInterfaces &&
-        privateAddressCidrs === previous.privateAddressCidrs &&
         proxyAppListSelectedApps === previous.proxyAppListSelectedApps &&
         this == previous
 }

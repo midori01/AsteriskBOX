@@ -7,7 +7,6 @@ import engine.proxy.toLocalProxyOptions
 import engine.root.daemon.config.AsteriskdMode
 import engine.root.daemon.config.AsteriskdModeOptions
 import engine.root.config.RootConfigBuildContext
-import engine.root.config.RootIptablesConfig
 import engine.root.config.RootModeStartConfig
 import engine.root.config.buildAsteriskdConfig
 
@@ -19,9 +18,7 @@ internal fun RootConfigBuildContext.buildEbpfStartConfig(): RootModeStartConfig 
         localProxyOptions = appState.toLocalProxyOptions(),
         asteriskdConfig = rootStartConfig.buildAsteriskdConfig(
             mode = AsteriskdMode.Ebpf,
-            iptablesConfig = RootIptablesConfig(),
-            virtualInterfaces = emptyList(),
-            modeOptions = AsteriskdModeOptions(transparentPort = null, tunnelName = null),
+            modeOptions = AsteriskdModeOptions(tunnelName = null),
         ),
     )
 }

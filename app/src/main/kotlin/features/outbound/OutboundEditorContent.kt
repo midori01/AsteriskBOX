@@ -82,7 +82,6 @@ internal fun LazyListScope.outboundEditorContent(state: OutboundEditorContentSta
         "anytls" -> anyTlsOutboundEditor(state)
         "snell" -> snellOutboundEditor(state)
         "ssh" -> sshOutboundEditor(state)
-        "mieru", "shadowquic", "juicity", "sudoku" -> pluginOutboundEditor(state)
         else -> error("Unsupported outbound editor: ${state.schema.type}")
     }
 }
@@ -119,7 +118,7 @@ private fun OutboundEditorSectionCard(
 ) {
     EditorSectionCard(
         title = section.section.localizedTitle(section.httpVersion),
-        description = stringResource(section.section.summaryRes(state.document, section.httpVersion)),
+        description = stringResource(section.section.summaryRes(section.httpVersion)),
         endsWithTextField = when (section.fields.last { it.visible }.field.kind) {
             OutboundFieldKind.TEXT,
             OutboundFieldKind.INTEGER,

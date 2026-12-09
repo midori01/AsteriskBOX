@@ -76,22 +76,17 @@ internal object OutboundEditorRegistry {
     val descriptors: List<OutboundEditorDescriptor> = listOf(
         OutboundEditorDescriptor("socks", "SOCKS"),
         OutboundEditorDescriptor("http", "HTTP"),
-        OutboundEditorDescriptor("naive", "NaiveProxy"),
         OutboundEditorDescriptor("shadowsocks", "Shadowsocks"),
-        OutboundEditorDescriptor("vmess", "VMess"),
-        OutboundEditorDescriptor("trojan", "Trojan"),
-        OutboundEditorDescriptor("hysteria", "Hysteria"),
-        OutboundEditorDescriptor("vless", "VLESS"),
         OutboundEditorDescriptor("shadowtls", "ShadowTLS"),
+        OutboundEditorDescriptor("trojan", "Trojan"),
+        OutboundEditorDescriptor("vmess", "VMess"),
+        OutboundEditorDescriptor("vless", "VLESS"),
         OutboundEditorDescriptor("tuic", "TUIC"),
-        OutboundEditorDescriptor("hysteria2", "Hysteria 2"),
+        OutboundEditorDescriptor("hysteria", "Hysteria"),
+        OutboundEditorDescriptor("hysteria2", "Hysteria2"),
         OutboundEditorDescriptor("anytls", "AnyTLS"),
         OutboundEditorDescriptor("snell", "Snell"),
         OutboundEditorDescriptor("ssh", "SSH"),
-        OutboundEditorDescriptor("mieru", "Mieru"),
-        OutboundEditorDescriptor("shadowquic", "ShadowQUIC"),
-        OutboundEditorDescriptor("juicity", "Juicity"),
-        OutboundEditorDescriptor("sudoku", "Sudoku"),
     )
     private val schemaCache = mutableMapOf<String, OutboundEditorSchema>()
 
@@ -106,13 +101,6 @@ internal object OutboundEditorRegistry {
     private fun createSchema(type: String): OutboundEditorSchema = when (type) {
         "socks" -> schema(type, descriptor(type).title, socksOutboundFields())
         "http" -> schema(type, descriptor(type).title, httpOutboundFields(), tls = true)
-        "naive" -> schema(
-            type,
-            descriptor(type).title,
-            naiveOutboundFields(),
-            tls = true,
-            tlsFieldSpecs = naiveTlsFields(),
-        )
         "shadowsocks" -> schema(
             type,
             descriptor(type).title,
@@ -149,8 +137,6 @@ internal object OutboundEditorRegistry {
             tls = true,
             transport = true,
             multiplex = true,
-            tlsFieldSpecs = tlsFields() + vlessXrayTlsFields(),
-            transportFieldSpecs = vlessTransportFields(),
         )
         "shadowtls" -> schema(type, descriptor(type).title, shadowTlsOutboundFields(), tls = true)
         "tuic" -> schema(
@@ -170,10 +156,6 @@ internal object OutboundEditorRegistry {
         )
         "anytls" -> schema(type, descriptor(type).title, anyTlsOutboundFields(), tls = true)
         "snell" -> schema(type, descriptor(type).title, snellOutboundFields())
-        "mieru" -> schema(type, descriptor(type).title, mieruOutboundFields())
-        "shadowquic" -> schema(type, descriptor(type).title, shadowQuicOutboundFields())
-        "juicity" -> schema(type, descriptor(type).title, juicityOutboundFields())
-        "sudoku" -> schema(type, descriptor(type).title, sudokuOutboundFields())
         "ssh" -> schema(type, descriptor(type).title, sshOutboundFields())
         else -> throw IllegalArgumentException("Unsupported outbound type: $type")
     }
@@ -186,8 +168,6 @@ internal object OutboundEditorRegistry {
         transport: Boolean = false,
         multiplex: Boolean = false,
         quic: Boolean = false,
-        tlsFieldSpecs: List<OutboundFieldSpec>? = null,
-        transportFieldSpecs: List<OutboundFieldSpec>? = null,
         additionalQuicFields: List<OutboundFieldSpec> = emptyList(),
     ): OutboundEditorSchema = OutboundEditorSchema(
         type = type,
@@ -202,12 +182,12 @@ internal object OutboundEditorRegistry {
                 add(
                     OutboundSectionSpec(
                         OutboundEditorSection.TLS,
-                        tlsFieldSpecs ?: tlsFields(),
+                        tlsFields(),
                     ),
                 )
             }
             if (transport) {
-                add(OutboundSectionSpec(OutboundEditorSection.TRANSPORT, transportFieldSpecs ?: transportFields()))
+                add(OutboundSectionSpec(OutboundEditorSection.TRANSPORT, transportFields()))
             }
             if (multiplex) add(OutboundSectionSpec(OutboundEditorSection.MULTIPLEX, multiplexFields()))
             if (quic) {
@@ -333,16 +313,6 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.ech.enabled"),
             ),
         ),
-        field("tls.utls.enabled", "uTLS", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
-        select(
-            "tls.utls.fingerprint",
-            "uTLS fingerprint",
-            listOf("", "chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android", "random", "randomized"),
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.utls.enabled"),
-            ),
-        ),
         field("tls.reality.enabled", "Reality", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
         field(
             "tls.reality.public_key",
@@ -362,92 +332,11 @@ internal object OutboundEditorRegistry {
         ),
     )
 
-    /** vless only: the shared transports plus the ones the VLESS (Xray) plugin adds. */
-    private fun vlessTransportFields(): List<OutboundFieldSpec> {
-        fun onType(vararg types: String) = listOf(OutboundFieldCondition("transport.type", types.toSet()))
-        val shared = transportFields(xray = true)
-        val grpcIndex = shared.indexOfFirst { it.path == "transport.service_name" } + 1
-        return shared.take(grpcIndex) +
-            listOf(
-                field("transport.authority", "gRPC authority", conditions = onType("grpc")),
-                field("transport.multi_mode", "gRPC multi mode", OutboundFieldKind.BOOLEAN, conditions = onType("grpc")),
-            ) +
-            shared.drop(grpcIndex) +
-            listOf(
-                select(
-                    "transport.mode",
-                    "XHTTP mode",
-                    listOf("", "auto", "packet-up", "stream-up", "stream-one"),
-                    conditions = onType("xhttp"),
-                ),
-                field(
-                    "transport.extra",
-                    "XHTTP extra (JSON)",
-                    OutboundFieldKind.MULTILINE,
-                    conditions = onType("xhttp"),
-                ),
-                select(
-                    "transport.service",
-                    "Storage service",
-                    listOf("", "google-drive", "s3", "template", "local"),
-                    conditions = onType("xdrive"),
-                ),
-                field("transport.remote_folder", "Remote folder", conditions = onType("xdrive")),
-                field(
-                    "transport.secrets",
-                    "Storage secrets",
-                    OutboundFieldKind.TEXT_LIST,
-                    conditions = onType("xdrive"),
-                ),
-                field(
-                    "transport.extra",
-                    "XDRIVE extra (JSON)",
-                    OutboundFieldKind.MULTILINE,
-                    conditions = onType("xdrive"),
-                ),
-                select(
-                    "transport.header_type",
-                    "Header type",
-                    listOf("", "none", "http", "srtp", "utp", "wechat-video", "dtls", "wireguard", "dns"),
-                    conditions = onType("raw", "mkcp"),
-                ),
-                field("transport.mtu", "MTU", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
-                field("transport.tti", "TTI", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
-                field("transport.seed", "mKCP seed", conditions = onType("mkcp")),
-            )
-    }
-
-    /** vless only: TLS and REALITY options the VLESS (Xray) plugin adds. */
-    private fun vlessXrayTlsFields() = listOf(
-        field(
-            "tls.pinned_peer_cert_sha256",
-            "Pinned peer certificate SHA-256",
-            conditions = on("tls.enabled"),
-        ),
-        field(
-            "tls.reality.spider_x",
-            "Reality spider X",
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.reality.enabled"),
-            ),
-        ),
-        field(
-            "tls.reality.mldsa65_verify",
-            "Reality ML-DSA-65 verify",
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.reality.enabled"),
-            ),
-        ),
-    )
-
-    private fun transportFields(xray: Boolean = false) = listOf(
+    private fun transportFields() = listOf(
         select(
             "transport.type",
             "Transport",
-            listOf("", "http", "ws", "quic", "grpc", "httpupgrade") +
-                if (xray) listOf("xhttp", "mkcp", "raw", "xdrive") else emptyList(),
+            listOf("", "http", "ws", "quic", "grpc", "httpupgrade"),
         ),
         field(
             "transport.host",
@@ -455,7 +344,7 @@ internal object OutboundEditorRegistry {
             conditions = listOf(
                 OutboundFieldCondition(
                     "transport.type",
-                    setOf("http", "httpupgrade") + if (xray) setOf("xhttp", "mkcp", "raw") else emptySet(),
+                    setOf("http", "httpupgrade"),
                 ),
             ),
         ),
@@ -465,7 +354,7 @@ internal object OutboundEditorRegistry {
             conditions = listOf(
                 OutboundFieldCondition(
                     "transport.type",
-                    setOf("http", "ws", "httpupgrade") + if (xray) setOf("xhttp", "raw") else emptySet(),
+                    setOf("http", "ws", "httpupgrade"),
                 ),
             ),
         ),
@@ -714,7 +603,6 @@ internal val SingBoxTlsCipherSuites = listOf(
 )
 
 internal val MandatoryTlsOutboundTypes = setOf(
-    "naive",
     "hysteria",
     "shadowtls",
     "tuic",
@@ -722,101 +610,11 @@ internal val MandatoryTlsOutboundTypes = setOf(
     "anytls",
 )
 
-private fun mieruOutboundFields() = listOf(
-    outboundField("username", "Username"),
-    outboundField("password", "Password", required = true),
-    outboundSelect("protocol", "Mieru transport", listOf("TCP", "UDP")),
-    outboundField("mtu", "MTU", OutboundFieldKind.INTEGER),
-    outboundSelect("multiplexing", "Multiplexing level", listOf("", "OFF", "LOW", "MEDIUM", "HIGH")),
-    outboundField("traffic_pattern", "Traffic pattern (JSON)", OutboundFieldKind.MULTILINE),
-)
-
-private fun shadowQuicOutboundFields() = listOf(
-    outboundSelect("sub_protocol", "Sub-protocol", listOf("shadowquic", "sunnyquic")),
-    outboundField("username", "Username"),
-    outboundField("password", "Password", required = true),
-    outboundField("server_name", "Server name"),
-    outboundField("alpn", "ALPN"),
-    outboundField("initial_mtu", "Initial MTU", OutboundFieldKind.INTEGER),
-    outboundField("min_mtu", "Min MTU", OutboundFieldKind.INTEGER),
-    outboundSelect("congestion_control", "Congestion control", listOf("bbr", "cubic", "brutal")),
-    // ShadowQUIC's Brutal bandwidth is the upload bandwidth.
-    outboundField(
-        "brutal_up_mbps",
-        "Brutal upload (Mbps)",
-        OutboundFieldKind.INTEGER,
-        conditions = listOf(OutboundFieldCondition("congestion_control", setOf("brutal"))),
-    ),
-    outboundField("keep_alive_interval", "Keep-alive interval", OutboundFieldKind.INTEGER),
-    outboundField("gso", "GSO", OutboundFieldKind.BOOLEAN),
-    outboundField("udp_over_stream", "UDP over stream", OutboundFieldKind.BOOLEAN),
-    outboundField("zero_rtt", "Zero-RTT", OutboundFieldKind.BOOLEAN),
-    outboundField("mtu_discovery", "MTU discovery", OutboundFieldKind.BOOLEAN),
-    outboundField("blackhole_detection", "Blackhole detection", OutboundFieldKind.BOOLEAN),
-    outboundField("extra_paths", "Extra paths", OutboundFieldKind.MULTILINE),
-    outboundField("max_paths", "Max paths", OutboundFieldKind.INTEGER),
-    outboundField("certificates", "Certificates", OutboundFieldKind.MULTILINE),
-)
-
-private fun juicityOutboundFields() = listOf(
-    outboundField("uuid", "UUID", required = true),
-    outboundField("password", "Password", required = true),
-    outboundField("sni", "Server name"),
-    outboundField("allow_insecure", "Allow insecure", OutboundFieldKind.BOOLEAN),
-    outboundField("pin_sha256", "Pinned certificate SHA-256"),
-    outboundSelect("congestion_control", "Congestion control", listOf("bbr", "cubic")),
-)
-
-/** HTTP mask options appear only while the mask is on. */
-private val SudokuHttpMaskEnabled = listOf(OutboundFieldCondition("httpmask.disable", setOf("", "false")))
-
-/**
- * SUDOKU-ASCII/sudoku-sing-box outbound fields. HTTP mask settings use the
- * `httpmask` object that fork recommends; its legacy flat fields still run.
- * Booleans that default to true are selects, so they can be set to false.
- */
-private fun sudokuOutboundFields() = listOf(
-    outboundField("key", "Key", required = true),
-    outboundSelect("aead", "Encryption method", listOf("", "chacha20-poly1305", "aes-128-gcm", "none")),
-    outboundSelect("ascii", "Table mode", listOf("", "prefer_ascii", "prefer_entropy")),
-    outboundField("custom_tables", "Custom tables", OutboundFieldKind.TEXT_LIST),
-    outboundField("padding_min", "Minimum padding (%)", OutboundFieldKind.INTEGER),
-    outboundField("padding_max", "Maximum padding (%)", OutboundFieldKind.INTEGER),
-    outboundSelect("enable_pure_downlink", "Pure downlink", listOf("", "true", "false")),
-    outboundSelect("multiplex", "Multiplex mode", listOf("", "off", "auto", "on")),
-    outboundField("httpmask.disable", "Disable HTTP mask", OutboundFieldKind.BOOLEAN),
-    outboundSelect(
-        "httpmask.mode",
-        "HTTP mask mode",
-        listOf("", "legacy", "stream", "poll", "auto", "ws"),
-        conditions = SudokuHttpMaskEnabled,
-    ),
-    outboundField("httpmask.tls", "HTTP mask TLS", OutboundFieldKind.BOOLEAN, conditions = SudokuHttpMaskEnabled),
-    outboundField("httpmask.host", "Host", conditions = SudokuHttpMaskEnabled),
-    outboundField("httpmask.path_root", "Path", conditions = SudokuHttpMaskEnabled),
-)
-
 @StringRes
 internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "0-RTT handshake" -> R.string.outbound_field_zero_rtt_handshake
     "Allow insecure" -> R.string.outbound_field_allow_insecure
     "ALPN" -> R.string.outbound_field_alpn
-    "GSO" -> R.string.outbound_field_gso
-    "MTU" -> R.string.outbound_field_mtu
-    "Mieru transport" -> R.string.outbound_field_mieru_transport
-    "Multiplexing level" -> R.string.outbound_field_multiplexing_level
-    "Traffic pattern (JSON)" -> R.string.outbound_field_traffic_pattern
-    "Initial MTU" -> R.string.outbound_field_initial_mtu
-    "Blackhole detection" -> R.string.outbound_field_blackhole_detection
-    "Certificates" -> R.string.outbound_field_certificates
-    "Extra paths" -> R.string.outbound_field_extra_paths
-    "Keep-alive interval" -> R.string.outbound_field_keep_alive_interval
-    "Max paths" -> R.string.outbound_field_max_paths
-    "Min MTU" -> R.string.outbound_field_min_mtu
-    "MTU discovery" -> R.string.outbound_field_mtu_discovery
-    "Pinned certificate SHA-256" -> R.string.outbound_field_pinned_cert_sha256
-    "Sub-protocol" -> R.string.outbound_field_sub_protocol
-    "Zero-RTT" -> R.string.outbound_field_zero_rtt
     "Alter ID" -> R.string.outbound_field_alter_id
     "Authenticated length" -> R.string.outbound_field_authenticated_length
     "Authentication bytes" -> R.string.outbound_field_authentication_bytes
@@ -843,11 +641,9 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Connection receive window" -> R.string.outbound_field_connection_receive_window
     "Connection reuse" -> R.string.outbound_field_connection_reuse
     "Curve preferences" -> R.string.outbound_field_curve_preferences
-    "Custom tables" -> R.string.outbound_field_custom_tables
     "Detour outbound" -> R.string.outbound_field_detour_outbound
     "Disable Chrome QUIC fingerprint parroting" ->
         R.string.outbound_field_disable_chrome_quic_fingerprint_parroting
-    "Disable HTTP mask" -> R.string.outbound_field_disable_http_mask
     "Disable path MTU discovery" -> R.string.outbound_field_disable_path_mtu_discovery
     "Disable SNI" -> R.string.outbound_field_disable_sni
     "Disable TCP keep-alive" -> R.string.outbound_field_disable_tcp_keep_alive
@@ -867,30 +663,11 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Fragment TLS handshake" -> R.string.outbound_field_fragment_tls_handshake
     "Global padding" -> R.string.outbound_field_global_padding
     "gRPC service name" -> R.string.outbound_field_grpc_service_name
-    "gRPC authority" -> R.string.outbound_field_grpc_authority
-    "gRPC multi mode" -> R.string.outbound_field_grpc_multi_mode
-    "Header type" -> R.string.outbound_field_header_type
-    "mKCP seed" -> R.string.outbound_field_mkcp_seed
-    "Pinned peer certificate SHA-256" -> R.string.outbound_field_pinned_peer_cert_sha256
-    "Reality ML-DSA-65 verify" -> R.string.outbound_field_reality_mldsa65_verify
-    "Reality spider X" -> R.string.outbound_field_reality_spider_x
-    "TTI" -> R.string.outbound_field_tti
-    "VLESS Encryption" -> R.string.outbound_field_vless_encryption
-    "XDRIVE extra (JSON)" -> R.string.outbound_field_xdrive_extra
-    "XHTTP extra (JSON)" -> R.string.outbound_field_xhttp_extra
-    "Storage service" -> R.string.outbound_field_storage_service
-    "Remote folder" -> R.string.outbound_field_remote_folder
-    "Storage secrets" -> R.string.outbound_field_storage_secrets
-    "XHTTP mode" -> R.string.outbound_field_xhttp_mode
-    "Xray finalmask (JSON)" -> R.string.outbound_field_xray_finalmask
-    "Xray stream settings (JSON)" -> R.string.outbound_field_xray_stream_settings
     "Headers" -> R.string.outbound_field_headers
     "Heartbeat interval" -> R.string.outbound_field_heartbeat_interval
     "Host" -> R.string.outbound_field_host
     "Host key algorithms" -> R.string.outbound_field_host_key_algorithms
     "Host keys" -> R.string.outbound_field_host_keys
-    "HTTP mask mode" -> R.string.outbound_field_http_mask_mode
-    "HTTP mask TLS" -> R.string.outbound_field_http_mask_tls
     "HTTP method" -> R.string.outbound_field_http_method
     "HTTP version" -> R.string.outbound_field_http_version
     "Disable HTTP version fallback" -> R.string.outbound_field_http_disable_version_fallback
@@ -901,7 +678,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Insecure concurrency" -> R.string.outbound_field_insecure_concurrency
     "IPv4 bind address" -> R.string.outbound_field_ipv4_bind_address
     "IPv6 bind address" -> R.string.outbound_field_ipv6_bind_address
-    "Key" -> R.string.outbound_field_key
     "Keep-alive period" -> R.string.outbound_field_keep_alive_period
     "Key exchange algorithms" -> R.string.outbound_field_key_exchange_algorithms
     "MAC algorithms" -> R.string.outbound_field_mac_algorithms
@@ -909,17 +685,14 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Maximum concurrent streams" -> R.string.outbound_field_maximum_concurrent_streams
     "Maximum early data" -> R.string.outbound_field_maximum_early_data
     "Maximum packet size" -> R.string.outbound_field_maximum_packet_size
-    "Maximum padding (%)" -> R.string.outbound_field_maximum_padding
     "Maximum port hopping interval" -> R.string.outbound_field_maximum_port_hopping_interval
     "Maximum streams" -> R.string.outbound_field_maximum_streams
     "Maximum TLS version" -> R.string.outbound_field_maximum_tls_version
     "Minimum idle sessions" -> R.string.outbound_field_minimum_idle_sessions
     "Minimum packet size" -> R.string.outbound_field_minimum_packet_size
-    "Minimum padding (%)" -> R.string.outbound_field_minimum_padding
     "Minimum streams" -> R.string.outbound_field_minimum_streams
     "Minimum TLS version" -> R.string.outbound_field_minimum_tls_version
     "Multiplex" -> R.string.outbound_field_multiplex
-    "Multiplex mode" -> R.string.outbound_field_multiplex_mode
     "Multiplex protocol" -> R.string.outbound_field_multiplex_protocol
     "Network" -> R.string.outbound_field_network
     "Network strategy" -> R.string.outbound_field_network_strategy
@@ -941,7 +714,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Private key" -> R.string.outbound_field_private_key
     "Private key passphrase" -> R.string.outbound_field_private_key_passphrase
     "Private key path" -> R.string.outbound_field_private_key_path
-    "Pure downlink" -> R.string.outbound_field_pure_downlink
     "QUIC congestion control" -> R.string.outbound_field_quic_congestion_control
     "QUIC keep-alive period" -> R.string.outbound_field_quic_keep_alive_period
     "QUIC session receive window" -> R.string.outbound_field_quic_session_receive_window
@@ -960,7 +732,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Snell version" -> R.string.outbound_field_snell_version
     "SOCKS version" -> R.string.outbound_field_socks_version
     "Stream receive window" -> R.string.outbound_field_stream_receive_window
-    "Table mode" -> R.string.outbound_field_table_mode
     "TCP Fast Open" -> R.string.outbound_field_tcp_fast_open
     "TCP keep-alive" -> R.string.outbound_field_tcp_keep_alive
     "TCP keep-alive interval" -> R.string.outbound_field_tcp_keep_alive_interval
@@ -982,8 +753,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "User" -> R.string.outbound_field_user
     "User key" -> R.string.outbound_field_user_key
     "Username" -> R.string.outbound_field_username
-    "uTLS" -> R.string.outbound_field_utls
-    "uTLS fingerprint" -> R.string.outbound_field_utls_fingerprint
     "UUID" -> R.string.outbound_field_uuid
     else -> error("Missing outbound field string resource: $label")
 }

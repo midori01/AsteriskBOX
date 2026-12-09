@@ -37,8 +37,6 @@ internal enum class AsteriskdMode(val wireValue: String) {
 
 internal enum class AsteriskdAppPolicyMode(val wireValue: String) {
     Global("global"),
-    Blacklist("blacklist"),
-    Whitelist("whitelist"),
 }
 
 internal data class AsteriskdConfig(
@@ -52,10 +50,7 @@ internal data class AsteriskdConfig(
     val core: AsteriskdCoreConfig,
     val network: AsteriskdNetworkConfig,
     val modeOptions: AsteriskdModeOptions,
-    val matcher: AsteriskdMatcher?,
-    val helper: AsteriskdHelper?,
     val serviceControl: AsteriskdServiceControlConfig,
-    val dnsEnhancement: AsteriskdDnsEnhancementConfig? = null,
     val runtimeEventReceiver: String?,
 )
 
@@ -121,7 +116,6 @@ internal data class AsteriskdNetworkConfig(
     val enableLocalDns: Boolean,
     val enableFakeDns: Boolean,
     val fakeDnsIpv4Pool: String?,
-    val ignoredInterfaces: List<String>,
     val virtualInterfaces: List<String>,
     val hotspotInterfaces: List<String>,
     val proxyPrivateCidrs: List<String>,
@@ -138,56 +132,5 @@ internal data class AsteriskdAppPolicy(
 )
 
 internal data class AsteriskdModeOptions(
-    val transparentPort: Int?,
     val tunnelName: String?,
-)
-
-internal data class AsteriskdMatcher(
-    val executablePath: String,
-)
-
-internal sealed interface AsteriskdHelper
-
-internal data class AsteriskdHevSocks5TunnelHelper(
-    val executablePath: String,
-    val socksHost: String,
-    val socksPort: Int,
-    val flowMetadataToken: String = "",
-    val tunnelName: String,
-    val mtu: Int,
-    val ipv4Address: String,
-    val ipv6Address: String?,
-    val multiQueue: Boolean,
-    val tcpFastOpen: Boolean,
-    val tcpReadWriteTimeoutMilliseconds: Int = 300000,
-    val udpReadWriteTimeoutMilliseconds: Int = 60000,
-) : AsteriskdHelper
-
-internal data class AsteriskdBpf2SocksHelper(
-    val executablePath: String,
-    val bridgeListenAddress: String,
-    val bridgePort: Int,
-    val socksHost: String,
-    val socksPort: Int,
-    val flowMetadataToken: String = "",
-    val workerCount: Int = 0,
-    // 0 leaves bridge TCP socket buffers to kernel autotuning.
-    val tcpBufferSize: Int = 0,
-    val maxTcpSessions: Int = 4096,
-    val connectTimeoutMilliseconds: Int = 10000,
-    // 0 keeps idle relayed TCP connections open; the proxy cores do not cut them either.
-    val tcpIdleTimeoutMilliseconds: Int = 0,
-    val udpSocketBufferSize: Int = 524288,
-    val udpBatchSize: Int = 32,
-    val maxUdpSessions: Int = 4096,
-    val maxUdpBindings: Int = 16384,
-    val udpIdleTimeoutMilliseconds: Int = 60000,
-    val maxUdpPendingBytes: Int = 64 * 1024 * 1024,
-    val dnsTransactionTimeoutMilliseconds: Int = 60000,
-) : AsteriskdHelper
-
-internal data class AsteriskdDnsEnhancementConfig(
-    val required: Boolean = true,
-    val consumerVersion: Int = 2,
-    val coreDnsGeneration: Long,
 )

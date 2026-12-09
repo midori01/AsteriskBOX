@@ -2014,7 +2014,7 @@ private fun OutboundGroupEditorSheet(
     val detourLabels = detourChoices.associate { it.tag to it.localizedLabel() }
     var landing by remember(editorSession) { mutableStateOf(group?.landing.orEmpty()) }
     val landingChoices = remember(
-        appState.outboundGroups, appState.outbounds, appState.selectors, appState.endpoints, appState.pluginProtocols, group?.id,
+        appState.outboundGroups, appState.outbounds, appState.selectors, appState.endpoints, group?.id,
     ) {
         selectableGroupLandingOutbounds(appState, group?.id)
     }

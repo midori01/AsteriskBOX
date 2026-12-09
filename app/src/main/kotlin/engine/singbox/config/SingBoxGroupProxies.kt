@@ -10,9 +10,6 @@ import app.SingBoxSelectorTypeUrlTest
 import app.managedOutboundGroupLandingMemberTag
 import app.managedOutboundGroupLandingTag
 import app.managedOutboundGroupSelectorTag
-import engine.singbox.plugin.PluginOutbounds
-import engine.singbox.plugin.supportsPluginGroupLanding
-import engine.singbox.plugin.xrayOnlyVlessFeatures
 import features.outbound.SupportedSingBoxProxyOutboundTypes
 import features.selector.expandSelectorMemberReferences
 import kotlinx.serialization.json.JsonArray
@@ -87,7 +84,7 @@ internal fun AppState.groupLandingTargets(
                 if (members.isEmpty() || members.any { it == null }) null
                 else GroupLandingTarget(outbound, members.filterNotNull())
             }
-            outbound.supportsGroupLandingProxy(type.orEmpty(), pluginProtocols) -> GroupLandingTarget(outbound)
+            type.orEmpty() in SupportedSingBoxProxyOutboundTypes && type != "shadowtls" -> GroupLandingTarget(outbound)
             else -> null
         }
         resolving.remove(tag)
@@ -96,12 +93,6 @@ internal fun AppState.groupLandingTargets(
     }
 
     return (outboundsByTag.keys + selectorsByTag.keys).mapNotNull { tag -> resolve(tag)?.let { tag to it } }.toMap()
-}
-
-private fun JsonObject.supportsGroupLandingProxy(type: String, pluginProtocols: Collection<String>): Boolean {
-    if (type !in SupportedSingBoxProxyOutboundTypes || type == "shadowtls") return false
-    val plugin = PluginOutbounds.requirementFor(type, pluginProtocols) { xrayOnlyVlessFeatures().isNotEmpty() }
-    return plugin == null || supportsPluginGroupLanding(plugin)
 }
 
 private fun JsonObject.landingMemberTags(): List<String> {

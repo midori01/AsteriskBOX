@@ -14,9 +14,6 @@ internal data class RootRuntimeLayout(
     val configPath: String,
     val singBoxCorePath: String,
     val asteriskdPath: String,
-    val bpfMatcherPath: String,
-    val bpf2socksPath: String,
-    val hevSocks5TunnelPath: String,
     val dataDir: String,
 ) {
     val startupScriptPath: String
@@ -24,10 +21,6 @@ internal data class RootRuntimeLayout(
 
     val asteriskdConfigPath: String
         get() = dataDir.posixChild("asteriskd.json")
-
-    /** Plugin envelope the core reads next to its config file. */
-    val pluginOptionsPath: String
-        get() = dataDir.posixChild("plugin.json")
 
     val asteriskdStatePath: String
         get() = dataDir.posixChild("asteriskd.state")
@@ -84,9 +77,6 @@ internal fun SingBoxResourceFilePaths.toRootRuntimeLayout(): RootRuntimeLayout {
         configPath = File(dir, RootConfigFileName).absolutePath,
         singBoxCorePath = singBoxCorePath,
         asteriskdPath = asteriskdPath,
-        bpfMatcherPath = bpfMatcherPath,
-        bpf2socksPath = bpf2socksPath,
-        hevSocks5TunnelPath = hevSocks5TunnelPath,
         dataDir = dataDir,
     )
 }

@@ -17,6 +17,7 @@ import features.settings.servicecontrol.ServiceControlKeyguard
 import features.settings.servicecontrol.ServiceControlSettings
 import features.settings.servicecontrol.ServiceControlWifi
 import features.settings.servicecontrol.ServiceControlWifiRule
+import app.modes.normalizeRunMode
 import features.settings.servicecontrol.normalizeServiceControlSettings
 import engine.singbox.normalizedEbpfLocalDataPlane
 import java.util.UUID
@@ -111,7 +112,7 @@ internal class AppSettingsPreferences(
             ),
             routeFinal = preferences.getString(KeyRouteFinal, defaults.routeFinal)
                 ?: defaults.routeFinal,
-            runMode = preferences.getInt(KeyRunMode, defaults.runMode),
+            runMode = normalizeRunMode(preferences.getInt(KeyRunMode, defaults.runMode)),
             singBoxMode = preferences.getInt(KeySingBoxMode, defaults.singBoxMode),
             singBoxProxyLayout = preferences.getInt(
                 KeySingBoxProxyLayout,
@@ -149,18 +150,6 @@ internal class AppSettingsPreferences(
                 KeyLocalProxyPassword,
                 defaults.localProxyPassword,
             ) ?: defaults.localProxyPassword,
-            enableVpnPrivateAddressBypass = preferences.getBoolean(
-                KeyEnableVpnPrivateAddressBypass,
-                defaults.enableVpnPrivateAddressBypass,
-            ),
-            enableVpnAppendHttpProxy = preferences.getBoolean(
-                KeyEnableVpnAppendHttpProxy,
-                defaults.enableVpnAppendHttpProxy,
-            ),
-            enableVpnHevTun = preferences.getBoolean(
-                KeyEnableVpnHevTun,
-                defaults.enableVpnHevTun,
-            ),
             tunMtu = preferences.getString(KeyTunMtu, defaults.tunMtu) ?: defaults.tunMtu,
             tunVpnDns = preferences.getString(KeyTunVpnDns, defaults.tunVpnDns)
                 ?: defaults.tunVpnDns,
@@ -170,7 +159,6 @@ internal class AppSettingsPreferences(
                 ?: defaults.tunIpv6Cidr,
             enableConfigOverrideScript = preferences.getBoolean(KeyEnableConfigOverrideScript, defaults.enableConfigOverrideScript),
             configOverrideScript = preferences.getString(KeyConfigOverrideScript, defaults.configOverrideScript) ?: defaults.configOverrideScript,
-            pluginProtocols = preferences.getStringList(KeyPluginProtocols, defaults.pluginProtocols),
             coreLogLevel = preferences.getString(KeyCoreLogLevel, defaults.coreLogLevel)
                 ?: defaults.coreLogLevel,
             enableTrafficStatsNotification = preferences.getBoolean(
@@ -180,10 +168,6 @@ internal class AppSettingsPreferences(
             enableBroadcastControl = preferences.getBoolean(
                 KeyEnableBroadcastControl,
                 defaults.enableBroadcastControl,
-            ),
-            enableAutoConnect = preferences.getBoolean(
-                KeyEnableAutoConnect,
-                defaults.enableAutoConnect,
             ),
             enableResourceAutoUpdate = preferences.getBoolean(KeyEnableResourceAutoUpdate, defaults.enableResourceAutoUpdate),
             enableResourceCoreAutoUpdate = preferences.getBoolean(
@@ -196,10 +180,6 @@ internal class AppSettingsPreferences(
                 KeyResourceFileSource,
                 defaults.resourceFileSource,
             ),
-            customResourceFileGeositeCategoryAdsAllUrl = preferences.getString(
-                KeyCustomResourceFileGeositeCategoryAdsAllUrl,
-                defaults.customResourceFileGeositeCategoryAdsAllUrl,
-            ) ?: defaults.customResourceFileGeositeCategoryAdsAllUrl,
             customResourceFileGeositeGoogleUrl = preferences.getString(
                 KeyCustomResourceFileGeositeGoogleUrl,
                 defaults.customResourceFileGeositeGoogleUrl,
@@ -212,14 +192,6 @@ internal class AppSettingsPreferences(
                 KeyCustomResourceFileGeoipCnUrl,
                 defaults.customResourceFileGeoipCnUrl,
             ) ?: defaults.customResourceFileGeoipCnUrl,
-            customResourceFileDirectCidrIpv4Url = preferences.getString(
-                KeyCustomResourceFileDirectCidrIpv4Url,
-                defaults.customResourceFileDirectCidrIpv4Url,
-            ) ?: defaults.customResourceFileDirectCidrIpv4Url,
-            customResourceFileDirectCidrIpv6Url = preferences.getString(
-                KeyCustomResourceFileDirectCidrIpv6Url,
-                defaults.customResourceFileDirectCidrIpv6Url,
-            ) ?: defaults.customResourceFileDirectCidrIpv6Url,
             enableSniffer = preferences.getBoolean(KeyEnableSniffer, defaults.enableSniffer),
             snifferProtocols = preferences.getStringList(
                 KeySnifferProtocols,
@@ -260,22 +232,9 @@ internal class AppSettingsPreferences(
                 ?: defaults.dnsFakeIpRange,
             storeFakeIp = preferences.getBoolean(KeyStoreFakeIp, defaults.storeFakeIp),
             storeDns = preferences.getBoolean(KeyStoreDns, defaults.storeDns),
-            transparentProxyPort = preferences.getString(
-                KeyTransparentProxyPort,
-                defaults.transparentProxyPort,
-            ) ?: defaults.transparentProxyPort,
-            enableAppListEnhancement = preferences.getBoolean(KeyEnableAppListEnhancement, defaults.enableAppListEnhancement),
             enableRootBootScript = preferences.getBoolean(
                 KeyEnableRootBootScript,
                 defaults.enableRootBootScript,
-            ),
-            enableRootEbpfRules = preferences.getBoolean(
-                KeyEnableRootEbpfRules,
-                defaults.enableRootEbpfRules,
-            ),
-            enableRootEbpfDirectCidrBypass = preferences.getBoolean(
-                KeyEnableRootEbpfDirectCidrBypass,
-                defaults.enableRootEbpfDirectCidrBypass,
             ),
             ebpfLocalDataPlane = (preferences.getString(KeyEbpfLocalDataPlane, defaults.ebpfLocalDataPlane)
                 ?: defaults.ebpfLocalDataPlane).normalizedEbpfLocalDataPlane(),
@@ -298,17 +257,7 @@ internal class AppSettingsPreferences(
                 KeyEnableRootIpv6Disabler,
                 defaults.enableRootIpv6Disabler,
             ),
-            socks5ProxyPort = preferences.getString(KeySocks5ProxyPort, defaults.socks5ProxyPort)
-                ?: defaults.socks5ProxyPort,
-            bpf2SocksBridgePort = preferences.getString(
-                KeyBpf2SocksBridgePort,
-                defaults.bpf2SocksBridgePort,
-            ) ?: defaults.bpf2SocksBridgePort,
             serviceControl = preferences.getServiceControl(defaults.serviceControl),
-            externalInterfaces = preferences.getStringList(
-                KeyExternalInterfaces,
-                defaults.externalInterfaces,
-            ),
             tunSharedNetworkInterfaces = preferences.getStringList(
                 if (preferences.contains(KeyTunSharedNetworkInterfaces)) {
                     KeyTunSharedNetworkInterfaces
@@ -316,14 +265,6 @@ internal class AppSettingsPreferences(
                     LegacyKeyEbpfSharedNetworkInterfaces
                 },
                 defaults.tunSharedNetworkInterfaces,
-            ),
-            ignoredInterfaces = preferences.getStringList(
-                KeyIgnoredInterfaces,
-                defaults.ignoredInterfaces,
-            ),
-            privateAddressCidrs = preferences.getStringList(
-                KeyPrivateAddressCidrs,
-                defaults.privateAddressCidrs,
             ),
             proxyAppListMode = preferences.getInt(
                 KeyProxyAppListMode,
@@ -500,34 +441,23 @@ internal const val KeyEnableDynamicLocalProxyPort = "enable_dynamic_local_proxy_
 internal const val KeyLocalProxyListenAllInterfaces = "local_proxy_listen_all_interfaces"
 internal const val KeyLocalProxyUsername = "local_proxy_username"
 internal const val KeyLocalProxyPassword = "local_proxy_password"
-internal const val KeyEnableVpnPrivateAddressBypass = "enable_vpn_private_address_bypass"
-internal const val KeyEnableVpnAppendHttpProxy = "enable_vpn_append_http_proxy"
-internal const val KeyEnableVpnHevTun = "enable_vpn_hev_tun"
 internal const val KeyTunMtu = "tun_mtu"
 internal const val KeyTunVpnDns = "tun_vpn_dns"
 internal const val KeyTunIpv4Cidr = "tun_ipv4_cidr"
 internal const val KeyTunIpv6Cidr = "tun_ipv6_cidr"
 internal const val KeyEnableConfigOverrideScript = "enable_config_override_script"
 internal const val KeyConfigOverrideScript = "config_override_script"
-internal const val KeyPluginProtocols = "plugin_protocols"
 internal const val KeyCoreLogLevel = "core_log_level"
 internal const val KeyEnableTrafficStatsNotification = "enable_traffic_stats_notification"
 internal const val KeyEnableBroadcastControl = "enable_broadcast_control"
-internal const val KeyEnableAutoConnect = "enable_auto_connect"
 internal const val KeyEnableResourceAutoUpdate = "enable_resource_auto_update"
 internal const val KeyEnableResourceCoreAutoUpdate = "enable_resource_core_auto_update"
 internal const val KeyResourceAutoUpdateInterval = "resource_auto_update_interval"
 internal const val KeyResourceFileSource = "resource_file_source"
-internal const val KeyCustomResourceFileGeositeCategoryAdsAllUrl =
-    "custom_resource_file_geosite_category_ads_all_url"
 internal const val KeyCustomResourceFileGeositeGoogleUrl =
     "custom_resource_file_geosite_google_url"
 internal const val KeyCustomResourceFileGeositeCnUrl = "custom_resource_file_geosite_cn_url"
 internal const val KeyCustomResourceFileGeoipCnUrl = "custom_resource_file_geoip_cn_url"
-internal const val KeyCustomResourceFileDirectCidrIpv4Url =
-    "custom_resource_file_direct_cidr_ipv4_url"
-internal const val KeyCustomResourceFileDirectCidrIpv6Url =
-    "custom_resource_file_direct_cidr_ipv6_url"
 internal const val KeyEnableSniffer = "enable_sniffer"
 internal const val KeySnifferProtocols = "sniffer_protocols"
 internal const val KeySnifferTimeout = "sniffer_timeout"
@@ -544,11 +474,7 @@ internal const val KeyEnableFakeIp = "enable_fake_ip"
 internal const val KeyDnsFakeIpRange = "dns_fake_ip_range"
 internal const val KeyStoreFakeIp = "store_fake_ip"
 internal const val KeyStoreDns = "store_dns"
-internal const val KeyTransparentProxyPort = "transparent_proxy_port"
 internal const val KeyEnableRootBootScript = "enable_root_boot_script"
-internal const val KeyEnableAppListEnhancement = "enable_app_list_enhancement"
-internal const val KeyEnableRootEbpfRules = "enable_root_ebpf_rules"
-internal const val KeyEnableRootEbpfDirectCidrBypass = "enable_root_ebpf_direct_cidr_bypass"
 internal const val KeyEnableRootEbpfPrivateAddressBypass = "enable_root_ebpf_private_address_bypass"
 internal const val KeyEbpfLocalDataPlane = "ebpf_local_data_plane"
 internal const val KeyEbpfSharedDataPlane = "ebpf_shared_data_plane"
@@ -557,8 +483,6 @@ internal const val KeyEbpfSharedDnsMode = "ebpf_shared_dns_mode"
 internal const val KeyTunBypassRuleSetTags = "tun_bypass_rule_set_tags"
 private const val LegacyKeyEbpfBypassRuleSetTags = "ebpf_bypass_rule_set_tags"
 internal const val KeyEnableRootIpv6Disabler = "enable_root_ipv6_disabler"
-internal const val KeySocks5ProxyPort = "socks5_proxy_port"
-internal const val KeyBpf2SocksBridgePort = "bpf2socks_bridge_port"
 internal const val KeyServiceControlEnabled = "service_control_enabled"
 internal const val KeyServiceControlScheduleEnabled = "service_control_schedule_enabled"
 internal const val KeyServiceControlScheduleStartCron = "service_control_schedule_start_cron"
@@ -576,11 +500,8 @@ internal const val KeyServiceControlWifiDisconnectStartBssids = "service_control
 internal const val KeyServiceControlWifiDisconnectStopEnabled = "service_control_wifi_disconnect_stop_enabled"
 internal const val KeyServiceControlWifiDisconnectStopSsids = "service_control_wifi_disconnect_stop_ssids"
 internal const val KeyServiceControlWifiDisconnectStopBssids = "service_control_wifi_disconnect_stop_bssids"
-internal const val KeyExternalInterfaces = "external_interfaces"
 internal const val KeyTunSharedNetworkInterfaces = "tun_shared_network_interfaces"
 private const val LegacyKeyEbpfSharedNetworkInterfaces = "ebpf_shared_network_interfaces"
-internal const val KeyIgnoredInterfaces = "ignored_interfaces"
-internal const val KeyPrivateAddressCidrs = "private_address_cidrs"
 internal const val KeyProxyAppListMode = "proxy_app_list_mode"
 
 // Global connection-test preference keys. Values shared with the husi

@@ -102,12 +102,4 @@ private val AndroidResourceFileAssets = listOf(
         fileName = "geoip-cn.srs",
         url = "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs",
     ),
-    ResourceFileAsset(
-        fileName = "direct-cidr-v4.txt",
-        url = "https://raw.githubusercontent.com/mayaxcn/china-ip-list/master/chnroute.txt",
-    ),
-    ResourceFileAsset(
-        fileName = "direct-cidr-v6.txt",
-        url = "https://raw.githubusercontent.com/mayaxcn/china-ip-list/master/chnroute_v6.txt",
-    ),
 )

@@ -52,6 +52,7 @@ internal class ResourceAssetDirectory(private val runtimeDir: File) {
                 !Files.isRegularFile(entry.toPath(), LinkOption.NOFOLLOW_LINKS) -> false
                 // The core owns these files; keep them out of both cleanup and the resource list.
                 isSystemDnsHelperFile(entry.name) -> false
+                entry.name == "direct-cidr-v4.txt" || entry.name == "direct-cidr-v6.txt" -> false
                 !supported(entry.name) -> {
                     Files.delete(entry.toPath())
                     false

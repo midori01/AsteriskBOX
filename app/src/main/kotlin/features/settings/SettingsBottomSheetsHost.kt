@@ -15,11 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.AppState
 import app.LocalAppServices
-import app.modes.RunModeBpf2Socks
 import app.modes.RunModeEbpf
-import app.modes.RunModeTproxy
-import app.modes.RunModeTun2Socks
-import app.modes.RunModeVpnService
 import app.modes.isRootRunMode
 import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import features.logs.FailureLogContext
@@ -27,23 +23,17 @@ import features.logs.reportFailure
 import features.settings.servicecontrol.ServiceControlOperationState
 import features.settings.sheets.TunBypassRuleSetBottomSheet
 import features.settings.sheets.TunSharedNetworkBottomSheet
-import features.settings.sheets.ExternalInterfacesBottomSheet
-import features.settings.sheets.IgnoredInterfacesBottomSheet
 import features.settings.sheets.ConnectionTestSettingsBottomSheet
 import features.settings.sheets.LocalProxySettingsBottomSheet
 import features.settings.sheets.NetworkQualitySettingsSheet
 import features.settings.sheets.NetworkQualityTestSheet
 import features.settings.sheets.PersonalizationSettingsBottomSheet
-import features.settings.sheets.PrivateAddressBottomSheet
 import features.settings.sheets.SnifferSettingsBottomSheet
 import features.settings.sheets.ServiceControlBottomSheet
 import features.settings.sheets.TunSettingsBottomSheet
 import features.settings.sheets.rememberNetworkQualityTestController
 import features.settings.sheets.sanitizeTunBypassRuleSetTags
 import features.settings.sheets.sanitizeTunSharedNetworkInterfaces
-import features.settings.sheets.sanitizeExternalInterfaces
-import features.settings.sheets.sanitizeIgnoredInterfaceSelectors
-import features.settings.sheets.sanitizePrivateAddressCidrs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -127,49 +117,11 @@ internal fun SettingsBottomSheetsHost(
     LocalProxySettingsBottomSheet(
         show = sheetState.showLocalProxySettings,
         saving = validating,
-        showBpf2SocksBridgePort = appState.runMode == RunModeBpf2Socks,
-        showInboundProxyPort = appState.runMode == RunModeTproxy ||
-            appState.runMode == RunModeTun2Socks ||
-            appState.runMode == RunModeBpf2Socks,
-        useTun2SocksProxyPort = appState.runMode == RunModeTun2Socks,
-        useBpf2SocksProxyPort = appState.runMode == RunModeBpf2Socks,
-        lockInboundProxyPort = (appState.runMode == RunModeTproxy ||
-            appState.runMode == RunModeTun2Socks ||
-            appState.runMode == RunModeBpf2Socks) &&
-            appState.proxyRunning,
-        inboundProxyPort = when (appState.runMode) {
-            RunModeTun2Socks -> {
-                sheetState.localProxySettingsDraft.socks5ProxyPort
-            }
-            RunModeBpf2Socks -> {
-                sheetState.localProxySettingsDraft.socks5ProxyPort
-            }
-            else -> {
-                sheetState.localProxySettingsDraft.transparentProxyPort
-            }
-        },
-        bpf2SocksBridgePort = sheetState.localProxySettingsDraft.bpf2SocksBridgePort,
         port = sheetState.localProxySettingsDraft.port,
         enableDynamicPort = sheetState.localProxySettingsDraft.enableDynamicPort,
         listenAllInterfaces = sheetState.localProxySettingsDraft.listenAllInterfaces,
         username = sheetState.localProxySettingsDraft.username,
         password = sheetState.localProxySettingsDraft.password,
-        onInboundProxyPortChange = {
-            sheetState.localProxySettingsDraft = when (appState.runMode) {
-                RunModeTun2Socks -> {
-                    sheetState.localProxySettingsDraft.copy(socks5ProxyPort = it)
-                }
-                RunModeBpf2Socks -> {
-                    sheetState.localProxySettingsDraft.copy(socks5ProxyPort = it)
-                }
-                else -> {
-                    sheetState.localProxySettingsDraft.copy(transparentProxyPort = it)
-                }
-            }
-        },
-        onBpf2SocksBridgePortChange = {
-            sheetState.localProxySettingsDraft = sheetState.localProxySettingsDraft.copy(bpf2SocksBridgePort = it)
-        },
         onPortChange = {
             sheetState.localProxySettingsDraft = sheetState.localProxySettingsDraft.copy(
                 port = it,
@@ -188,31 +140,11 @@ internal fun SettingsBottomSheetsHost(
             sheetState.localProxySettingsDraft = sheetState.localProxySettingsDraft.copy(password = it)
         },
         onDismissRequest = { sheetState.showLocalProxySettings = false },
-        onSave = { inboundProxyPort, bpf2SocksBridgePort, port, enableDynamicPort, listenAllInterfaces, username, password ->
+        onSave = { port, enableDynamicPort, listenAllInterfaces, username, password ->
             validateAndCommit(
                 operation = "save_local_proxy_settings",
                 transform = { state ->
-                    val lockInboundProxyPort = (state.runMode == RunModeTproxy ||
-                        state.runMode == RunModeTun2Socks ||
-                        state.runMode == RunModeBpf2Socks) &&
-                        state.proxyRunning
                     state.copy(
-                        transparentProxyPort = when {
-                            lockInboundProxyPort -> state.transparentProxyPort
-                            state.runMode == RunModeTproxy -> inboundProxyPort
-                            else -> state.transparentProxyPort
-                        },
-                        socks5ProxyPort = when {
-                            lockInboundProxyPort -> state.socks5ProxyPort
-                            state.runMode == RunModeTun2Socks ||
-                                state.runMode == RunModeBpf2Socks -> inboundProxyPort
-                            else -> state.socks5ProxyPort
-                        },
-                        bpf2SocksBridgePort = when {
-                            lockInboundProxyPort -> state.bpf2SocksBridgePort
-                            state.runMode == RunModeBpf2Socks -> bpf2SocksBridgePort
-                            else -> state.bpf2SocksBridgePort
-                        },
                         localProxyPort = port,
                         enableDynamicLocalProxyPort = enableDynamicPort,
                         localProxyListenAllInterfaces = listenAllInterfaces,
@@ -231,7 +163,7 @@ internal fun SettingsBottomSheetsHost(
         vpnDns = sheetState.tunSettingsDraft.vpnDns,
         ipv4Cidr = sheetState.tunSettingsDraft.ipv4Cidr,
         ipv6Cidr = sheetState.tunSettingsDraft.ipv6Cidr,
-        showVpnDns = appState.runMode == RunModeVpnService,
+        showVpnDns = false,
         onMtuChange = {
             sheetState.tunSettingsDraft = sheetState.tunSettingsDraft.copy(mtu = it)
         },
@@ -245,7 +177,7 @@ internal fun SettingsBottomSheetsHost(
                 transform = { state ->
                     state.copy(
                         tunMtu = mtu,
-                        tunVpnDns = if (state.runMode == RunModeVpnService) vpnDns else state.tunVpnDns,
+                        tunVpnDns = state.tunVpnDns,
                         tunIpv4Cidr = ipv4Cidr,
                         tunIpv6Cidr = ipv6Cidr,
                     )
@@ -272,16 +204,6 @@ internal fun SettingsBottomSheetsHost(
                 },
                 close = { sheetState.showSnifferSettings = false },
             )
-        },
-    )
-    ExternalInterfacesBottomSheet(
-        show = sheetState.showExternalInterfaces,
-        selectedInterfaces = sheetState.externalInterfacesDraft,
-        onSelectedInterfacesChange = { sheetState.externalInterfacesDraft = it.sanitizeExternalInterfaces() },
-        onDismissRequest = { sheetState.showExternalInterfaces = false },
-        onSave = { interfaces ->
-            updateAppState { state -> state.copy(externalInterfaces = interfaces.sanitizeExternalInterfaces()) }
-            sheetState.showExternalInterfaces = false
         },
     )
     if (sheetState.showServiceControl) {
@@ -333,30 +255,6 @@ internal fun SettingsBottomSheetsHost(
                     }
                 }
             }
-        },
-    )
-    IgnoredInterfacesBottomSheet(
-        show = sheetState.showIgnoredInterfaces,
-        selectedInterfaces = sheetState.ignoredInterfacesDraft,
-        onSelectedInterfacesChange = {
-            sheetState.ignoredInterfacesDraft = it.sanitizeIgnoredInterfaceSelectors()
-        },
-        onDismissRequest = { sheetState.closeIgnoredInterfaces() },
-        onSave = { interfaces ->
-            updateAppState { state ->
-                state.copy(ignoredInterfaces = interfaces.sanitizeIgnoredInterfaceSelectors())
-            }
-            sheetState.closeIgnoredInterfaces()
-        },
-    )
-    PrivateAddressBottomSheet(
-        show = sheetState.showPrivateAddresses,
-        selectedCidrs = sheetState.privateAddressCidrsDraft,
-        onSelectedCidrsChange = { sheetState.privateAddressCidrsDraft = it.sanitizePrivateAddressCidrs() },
-        onDismissRequest = { sheetState.showPrivateAddresses = false },
-        onSave = { cidrs ->
-            updateAppState { state -> state.copy(privateAddressCidrs = cidrs.sanitizePrivateAddressCidrs()) }
-            sheetState.showPrivateAddresses = false
         },
     )
     TunBypassRuleSetBottomSheet(

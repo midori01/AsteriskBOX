@@ -13,7 +13,6 @@ internal object AsteriskdConfigValidator {
 
     fun validate(config: AsteriskdConfig) = with(config) {
         require(owner == AsteriskdOwner.AsteriskBox && coreType == AsteriskdCoreType.SingBox)
-        AsteriskdBoxConfigFactory.requireRunnableMode(mode)
         require(!(network.enableIpv6 && network.disableSystemIpv6))
         require(network.enableFakeDns == (network.fakeDnsIpv4Pool != null))
         require(network.appPolicy.uids == network.appPolicy.uids.distinct().sorted())
@@ -21,52 +20,24 @@ internal object AsteriskdConfigValidator {
         require((network.appPolicy.directCidrPathV4 == null) == (network.appPolicy.directCidrPathV6 == null))
         validateServiceControl(serviceControl)
         validateRuntimeEventReceiver(runtimeEventReceiver)
-        dnsEnhancement?.let { enhancement ->
-            require(enhancement.required && enhancement.consumerVersion == 2 && enhancement.coreDnsGeneration > 0)
-            require(network.enableLocalDns)
-            require(mode == AsteriskdMode.Tproxy || mode == AsteriskdMode.Tun2Socks || mode == AsteriskdMode.Bpf2Socks)
-        }
         when (mode) {
-            AsteriskdMode.Tproxy -> {
-                require(modeOptions.transparentPort != null && modeOptions.tunnelName == null)
-                require(helper == null)
-            }
-            AsteriskdMode.Tun2Socks -> {
-                require(modeOptions.transparentPort == null && modeOptions.tunnelName == null)
-                require(helper is AsteriskdHevSocks5TunnelHelper)
-            }
-            AsteriskdMode.Bpf2Socks -> {
-                require(modeOptions.transparentPort == null && modeOptions.tunnelName == null)
-                require(helper is AsteriskdBpf2SocksHelper && matcher == null)
-            }
-            AsteriskdMode.Tun -> {
-                require(modeOptions.transparentPort == null && !modeOptions.tunnelName.isNullOrBlank())
-                require(helper == null && matcher == null)
-            }
-            AsteriskdMode.Ebpf -> {
-                require(modeOptions.transparentPort == null && modeOptions.tunnelName == null)
-                require(helper == null && matcher == null)
+            AsteriskdMode.Tun -> require(!modeOptions.tunnelName.isNullOrBlank())
+            AsteriskdMode.Ebpf -> require(modeOptions.tunnelName == null)
+            AsteriskdMode.Tproxy, AsteriskdMode.Tun2Socks, AsteriskdMode.Bpf2Socks -> {
+                error("Unsupported mode: $mode")
             }
         }
-        if (mode == AsteriskdMode.Tun || mode == AsteriskdMode.Ebpf) {
-            require(!network.enableLocalDns && !network.enableFakeDns && network.fakeDnsIpv4Pool == null)
-            require(network.ignoredInterfaces.isEmpty())
-            require(network.virtualInterfaces.isEmpty())
-            if (mode == AsteriskdMode.Ebpf) require(network.hotspotInterfaces.isEmpty())
-            require(network.proxyPrivateCidrs.isEmpty() && network.bypassPrivateCidrs.isEmpty())
-            require(network.appPolicy == AsteriskdAppPolicy(
-                mode = AsteriskdAppPolicyMode.Global,
-                uids = emptyList(),
-                bypassUids = emptyList(),
-                directCidrPathV4 = null,
-                directCidrPathV6 = null,
-            ))
-        }
-        if (matcher != null) require(AsteriskdBoxConfigFactory.isMatcherAllowed(mode))
-        network.appPolicy.directCidrPathV4?.let { pathV4 ->
-            require(pathV4.isNotBlank() && !network.appPolicy.directCidrPathV6.isNullOrBlank())
-            require((matcher != null) xor (mode == AsteriskdMode.Bpf2Socks))
-        }
+        require(!network.enableLocalDns && !network.enableFakeDns && network.fakeDnsIpv4Pool == null)
+        require(network.virtualInterfaces.isEmpty())
+        if (mode == AsteriskdMode.Ebpf) require(network.hotspotInterfaces.isEmpty())
+        require(network.proxyPrivateCidrs.isEmpty() && network.bypassPrivateCidrs.isEmpty())
+        require(network.appPolicy == AsteriskdAppPolicy(
+            mode = AsteriskdAppPolicyMode.Global,
+            uids = emptyList(),
+            bypassUids = emptyList(),
+            directCidrPathV4 = null,
+            directCidrPathV6 = null,
+        ))
     }
 
     // Matches the asteriskd check: the value is the only argument of `cmd activity broadcast -n`.
@@ -98,13 +69,4 @@ internal object AsteriskdConfigValidator {
         require(value.bssids.size <= 64 && value.bssids == value.bssids.distinct())
         require(value.bssids.all { bssid -> normalizeBssidOrNull(bssid) == bssid })
     }
-}
-
-internal object AsteriskdBoxConfigFactory {
-    fun requireRunnableMode(mode: AsteriskdMode) {
-        require(mode in AsteriskdMode.entries)
-    }
-
-    fun isMatcherAllowed(mode: AsteriskdMode): Boolean =
-        mode == AsteriskdMode.Tproxy || mode == AsteriskdMode.Tun2Socks
 }

@@ -41,26 +41,20 @@ private fun JsonObject.encodeVlessShareUrl(remarks: String): String {
         "tls",
         "transport",
         "multiplex",
-        "encryption",
-        "xray_finalmask",
     )
     require(stringOrEmpty("network").isBlank()) { "VLESS network cannot be shared" }
     require(!get("multiplex").isMeaningfulShareValue()) { "VLESS multiplex cannot be shared" }
     val uuid = stringOrEmpty("uuid")
     require(uuid.isNotBlank()) { "VLESS UUID is required" }
-    // Xray extension fields use NG's link parameters; the rest is shared as before.
-    val xray = vlessXrayShareParameters()
-    val transportParameters = xray.transportParameters ?: xray.shareable.readV2RayShareTransport().parameters
-    val tls = xray.shareable.readShareTls(required = false)
+    val transport = readV2RayShareTransport()
+    val tls = readShareTls(required = false)
     val parameters = buildList {
-        add("encryption" to stringOrEmpty("encryption").ifBlank { "none" })
+        add("encryption" to "none")
         stringOrEmpty("flow").takeIf(String::isNotBlank)?.let { add("flow" to it) }
         val packetEncoding = stringOrNull("packet_encoding")?.ifEmpty { "none" }
         if (!packetEncoding.isNullOrBlank()) add("packetEncoding" to packetEncoding)
-        addAll(transportParameters)
-        xray.finalmask?.let { add("fm" to it) }
+        addAll(transport.parameters)
         addAll(tls.securityParameters())
-        if (tls.enabled) addAll(xray.tlsParameters)
     }
     return buildOutboundShareUri(
         scheme = "vless",

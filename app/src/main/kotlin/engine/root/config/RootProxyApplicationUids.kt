@@ -5,24 +5,11 @@ package engine.root.config
 
 import android.content.Context
 import android.os.Process
-import app.modes.ProxyAppListModeBlacklist
-import app.modes.ProxyAppListModeGlobal
-import app.modes.ProxyAppListModeWhitelist
 import features.proxy.app.model.toProxyAppSelectionKeyOrNull
 import system.ANDROID_USER_UID_RANGE
 import system.getApplicationInfoCompat
 import system.toAndroidAppId
 import system.toAndroidUserId
-
-internal fun Int.toRootProxyAppListMode(): Int {
-    return when (this) {
-        ProxyAppListModeBlacklist,
-        ProxyAppListModeWhitelist,
-        ProxyAppListModeGlobal -> this
-
-        else -> ProxyAppListModeGlobal
-    }
-}
 
 internal fun Context.resolveRootProxyApplicationUids(packageKeys: List<String>): List<Int> {
     val defaultUserId = Process.myUid().toAndroidUserId()
