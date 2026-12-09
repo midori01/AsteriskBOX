@@ -233,8 +233,19 @@ internal fun SingBoxProxyContent(
         hasProxyGroups = runtimeHasProxySnapshot,
         refreshing = runtimeState.proxiesRefreshing,
     )
+    val offlineProxies = remember(
+        appState.outboundGroups,
+        appState.outbounds,
+        appState.endpoints,
+        appState.selectors,
+        appState.selectorSelections,
+    ) {
+        buildOfflineSingBoxProxiesState(appState)
+    }
+    val offlineAvailable = contentState == SingBoxProxyContentState.ServiceStopped &&
+        offlineProxies.groups.isNotEmpty()
     val proxies = if (contentState == SingBoxProxyContentState.ServiceStopped) {
-        SingBoxProxiesState()
+        offlineProxies
     } else {
         runtimeProxies
     }
@@ -456,7 +467,17 @@ internal fun SingBoxProxyContent(
 
     fun selectProxy(group: SingBoxProxyGroup, node: SingBoxProxyNode) {
         if (!isSingBoxProxyGroupSelectable(group)) return
-        if (!requireRuntime()) return
+        if (!runtimeAvailable) {
+            if (offlineAvailable && isSingBoxProxySelectionPersistent(group)) {
+                if (group.now == node.name) return
+                updateAppState { state ->
+                    state.withSelectorSelection(group.name, node.name)
+                }
+            } else {
+                requireRuntime()
+            }
+            return
+        }
         val pendingProxyName = pendingSelections[group.name]
         if (pendingProxyName == node.name || (pendingProxyName == null && group.now == node.name)) return
         pendingSelections = pendingSelections + (group.name to node.name)
@@ -547,7 +568,7 @@ internal fun SingBoxProxyContent(
                     },
                     searchResetTrigger = searchResetTrigger,
                     placeholder = stringResource(R.string.sing_box_proxies_search),
-                    searchAvailable = contentState != SingBoxProxyContentState.ServiceStopped,
+                    searchAvailable = contentState != SingBoxProxyContentState.ServiceStopped || offlineAvailable,
                     title = { Text(stringResource(R.string.sing_box_proxies_title)) },
                     navigationIcon = navigationIcon,
                     beforeSearch = {
@@ -564,7 +585,7 @@ internal fun SingBoxProxyContent(
                     actions = {
                         extraActions()
                         AnimatedVisibility(
-                            visible = contentState != SingBoxProxyContentState.ServiceStopped,
+                            visible = contentState != SingBoxProxyContentState.ServiceStopped || offlineAvailable,
                             enter = AsteriskMotion.fadeEnter(contentEffectsMotion),
                             exit = AsteriskMotion.fadeExit(contentEffectsMotion),
                         ) {
@@ -591,7 +612,8 @@ internal fun SingBoxProxyContent(
                 )
                 AnimatedVisibility(
                     visible = groupLayout == SingBoxProxyGroupLayoutTabs &&
-                        contentState != SingBoxProxyContentState.ServiceStopped && visibleProxies.groups.size > 1,
+                        (contentState != SingBoxProxyContentState.ServiceStopped || offlineAvailable) &&
+                        visibleProxies.groups.size > 1,
                     enter = AsteriskMotion.contentEnter(),
                     exit = AsteriskMotion.contentExit(),
                 ) {
@@ -622,7 +644,7 @@ internal fun SingBoxProxyContent(
         val listPadding = pageListPadding(contentPadding, bottomExtra = if (floatingGroup == null) 12.dp else 104.dp)
 
         AnimatedContent(
-            targetState = contentState == SingBoxProxyContentState.ServiceStopped,
+            targetState = contentState == SingBoxProxyContentState.ServiceStopped && !offlineAvailable,
             modifier = Modifier.fillMaxSize(),
             transitionSpec = AsteriskMotion.fadeThrough(contentEffectsMotion),
             label = "proxy-service-availability",
@@ -762,7 +784,11 @@ internal fun SingBoxProxyContent(
                                     ) { _, nodeName ->
                                         val node = proxies.node(nodeName)
                                         val jumpTargetGroup = resolveJumpTargetProxyGroup(node.name, visibleGroupsByName)
-                                        val selectionBehavior = resolveSingBoxProxySelectionBehavior(group, runtimeAvailable)
+                                        val selectionBehavior = resolveSingBoxProxySelectionBehavior(
+                                            group = group,
+                                            runtimeAvailable = runtimeAvailable,
+                                            offlineSelectionAvailable = offlineAvailable,
+                                        )
                                         val onSelect: (() -> Unit)? = if (selectionBehavior.canSelect) {
                                             { selectProxy(group, node) }
                                         } else {
@@ -882,6 +908,7 @@ internal fun SingBoxProxyContent(
                                             resolveSingBoxProxySelectionBehavior(
                                                 group = group,
                                                 runtimeAvailable = runtimeAvailable,
+                                                offlineSelectionAvailable = offlineAvailable,
                                             )
                                         val onSelect: (() -> Unit)? =
                                             if (selectionBehavior.canSelect) {
