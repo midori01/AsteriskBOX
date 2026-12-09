@@ -19,6 +19,7 @@ import kotlinx.serialization.json.contentOrNull
 import utils.toTrimmedNonEmptyDistinctList
 
 internal const val SingBoxTunDevice = "asterisk0"
+internal const val SingBoxTunAutoRedirectOutputMark = 0x200000
 
 internal data class RootInboundUidPolicy(
     val includeUids: List<Int> = emptyList(),

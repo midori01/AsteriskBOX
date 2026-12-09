@@ -1,7 +1,8 @@
 use crate::{
     Run,
-    config::Config,
+    config::{Config, Rules},
     control::{self, Call, Event, Method, Reply},
+    cycle,
     log::Log,
     network::{self, Ipv6},
     notify,
@@ -20,6 +21,7 @@ use tokio::{
 
 type Response = oneshot::Sender<Reply>;
 type NetworkState = (HashSet<(u32, String)>, Vec<String>);
+type RuleWarnings = Vec<(&'static str, io::Error)>;
 
 enum Step {
     Ready { next: Instant, end: Instant },
@@ -61,6 +63,9 @@ struct Daemon<'a> {
     restarts: Restarts,
     recovering: bool,
     stop_failure: Option<Failure>,
+    finishing_stop: bool,
+    cycle_rules: Option<Rules>,
+    rules_work: Option<JoinHandle<RuleWarnings>>,
     start_after_stop: bool,
     start_waiters: Vec<Response>,
     stop_waiters: Vec<Response>,
@@ -117,6 +122,9 @@ pub async fn run(run: Run, config: Config, log: &mut Log) -> io::Result<()> {
         restarts: Restarts::default(),
         recovering: false,
         stop_failure: None,
+        finishing_stop: false,
+        cycle_rules: None,
+        rules_work: None,
         start_after_stop: false,
         start_waiters: Vec::new(),
         stop_waiters: Vec::new(),
@@ -163,7 +171,18 @@ pub async fn run(run: Run, config: Config, log: &mut Log) -> io::Result<()> {
             },
             Some(_) = peers.join_next(), if !peers.is_empty() => {},
             Some(call) = calls.recv() => daemon.dispatch(call),
-            tick = Core::wait(daemon.core.as_mut(), daemon.step.as_ref().map(Step::deadline)) => daemon.advance(tick),
+            tick = Core::wait(daemon.core.as_mut(), daemon.step.as_ref().map(Step::deadline)),
+                if !daemon.finishing_stop => daemon.advance(tick),
+            result = work(&mut daemon.rules_work) => {
+                daemon.rules_work = None;
+                match result {
+                    Ok(warnings) => for (event, error) in warnings {
+                        daemon.log.write("warn", "rules", event, &error.to_string());
+                    },
+                    Err(error) => daemon.log.write("warn", "rules", "shell-task-failed", &error.to_string()),
+                }
+                daemon.complete_stop();
+            }
             change = route.changed(), if !daemon.shutting_down => match change {
                 Ok(lost) => {
                     daemon.net_resync |= lost;
@@ -370,6 +389,7 @@ impl Daemon<'_> {
             Phase::Idle | Phase::Failed => {}
         }
         self.cycle_ended = false;
+        self.cycle_rules = self.config.rules.clone();
         self.recovering = false;
         self.snapshot.core_restarts = 0;
         self.restarts = Restarts::default();
@@ -409,8 +429,32 @@ impl Daemon<'_> {
         self.recovering = false;
         self.snapshot.error = None;
         self.phase(Phase::Running);
+        if let Some(rules) = &self.cycle_rules {
+            self.queue_rules("apply-failed", rules.apply.clone());
+        }
         self.net_deadline = Some(Instant::now());
         self.resolve_start(None);
+    }
+
+    fn queue_rules(&mut self, event: &'static str, commands: Vec<String>) {
+        if commands.is_empty() {
+            return;
+        }
+        let previous = self.rules_work.take();
+        let directory = self.config.core.working_directory.clone();
+        let output = self.config.log_directory.join("error.log");
+        self.rules_work = Some(tokio::spawn(async move {
+            let mut warnings = match previous {
+                Some(task) => task
+                    .await
+                    .unwrap_or_else(|error| vec![("shell-task-failed", io::Error::other(error))]),
+                None => Vec::new(),
+            };
+            if let Err(error) = cycle::rules(commands, &directory, &output).await {
+                warnings.push((event, error));
+            }
+            warnings
+        }));
     }
 
     fn restart(&mut self, mut failure: Failure) {
@@ -523,6 +567,21 @@ impl Daemon<'_> {
         self.step = None;
         self.running_since = None;
         self.recovering = false;
+        if let Some(rules) = self.cycle_rules.take() {
+            self.queue_rules("revert-failed", rules.revert);
+        }
+        self.finishing_stop = true;
+        if self.rules_work.is_some() && self.snapshot.phase != Phase::Stopping {
+            self.phase(Phase::Stopping);
+        }
+        self.complete_stop();
+    }
+
+    fn complete_stop(&mut self) {
+        if !self.finishing_stop || self.rules_work.is_some() {
+            return;
+        }
+        self.finishing_stop = false;
         if let Err(error) = self.ipv6.restore(self.log) {
             self.stop_failure = Some(Failure::new(
                 "stop_failed",
@@ -789,7 +848,8 @@ impl Daemon<'_> {
             && (config.mode != self.config.mode
                 || config.core != self.config.core
                 || config.tun != self.config.tun
-                || config.network != self.config.network);
+                || config.network != self.config.network
+                || config.rules != self.config.rules);
         let lock =
             if work_changed && config.core.working_directory != self.initial_working_directory {
                 Some(

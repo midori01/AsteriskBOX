@@ -24,6 +24,14 @@ pub struct Config {
     pub network: Network,
     pub automation: Automation,
     pub notify_receiver: Option<String>,
+    pub rules: Option<Rules>,
+}
+
+#[derive(Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Rules {
+    pub apply: Vec<String>,
+    pub revert: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -206,6 +214,18 @@ mod tests {
                 "wifi":{"enabled":true,"connectStart":rule,"connectStop":rule,"disconnectStart":rule,"disconnectStop":rule}
             }
         })
+    }
+
+    #[test]
+    fn accepts_optional_rules_and_validates_their_schema() {
+        let mut cfg = config();
+        cfg["rules"] = Value::Null;
+        let parsed = Config::parse(&serde_json::to_vec(&cfg).unwrap()).unwrap();
+        assert!(parsed.rules.is_none());
+        cfg["rules"] = json!({"apply":["true"], "revert":["true"]});
+        assert!(Config::parse(&serde_json::to_vec(&cfg).unwrap()).is_ok());
+        cfg["rules"]["extra"] = json!(true);
+        assert!(Config::parse(&serde_json::to_vec(&cfg).unwrap()).is_err());
     }
 
     #[test]
