@@ -147,11 +147,6 @@ internal fun settingsTopLevelSearchItems(
             stringResource(R.string.settings_root_ebpf_bypass_direct_cidrs),
             tunBypassRuleSetsSummary,
         ),
-        if (!enableIpv6) SettingsSearchItem(
-            SettingsSectionId.Tproxy,
-            stringResource(R.string.settings_root_ipv6_disabler),
-            stringResource(R.string.settings_root_ipv6_disabler_summary),
-        ) else null,
         SettingsSearchItem(
             SettingsSectionId.Tproxy,
             stringResource(R.string.settings_tun_shared_network),

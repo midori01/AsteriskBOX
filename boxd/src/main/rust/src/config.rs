@@ -1,4 +1,4 @@
-use crate::schedule::Cron;
+use crate::{log::Log, schedule::Cron};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -21,9 +21,17 @@ pub struct Config {
     pub core: Core,
     pub log_directory: PathBuf,
     pub tun: Option<Tun>,
-    pub network: Network,
+    network: Network,
     pub automation: Automation,
     pub notify_receiver: Option<String>,
+    pub rules: Option<Rules>,
+}
+
+#[derive(Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Rules {
+    pub apply: Vec<String>,
+    pub revert: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -49,10 +57,10 @@ pub struct Tun {
     pub shared_interfaces: Vec<String>,
 }
 
-#[derive(Clone, Deserialize, PartialEq)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Network {
-    pub disable_system_ipv6: bool,
+struct Network {
+    disable_system_ipv6: bool,
 }
 
 #[derive(Deserialize)]
@@ -114,6 +122,17 @@ impl Config {
         })?;
         cfg.validate()?;
         Ok(cfg)
+    }
+
+    pub fn warn_legacy_ipv6(&self, log: &mut Log) {
+        if self.network.disable_system_ipv6 {
+            log.write(
+                "warn",
+                "network",
+                "legacy-ipv6-ignored",
+                "System IPv6 disabling is ignored. Regenerate the configuration for leak protection.",
+            );
+        }
     }
 
     fn validate(&self) -> Result<(), &'static str> {
@@ -206,6 +225,18 @@ mod tests {
                 "wifi":{"enabled":true,"connectStart":rule,"connectStop":rule,"disconnectStart":rule,"disconnectStop":rule}
             }
         })
+    }
+
+    #[test]
+    fn accepts_optional_rules_and_validates_their_schema() {
+        let mut cfg = config();
+        cfg["rules"] = Value::Null;
+        let parsed = Config::parse(&serde_json::to_vec(&cfg).unwrap()).unwrap();
+        assert!(parsed.rules.is_none());
+        cfg["rules"] = json!({"apply":["true"], "revert":["true"]});
+        assert!(Config::parse(&serde_json::to_vec(&cfg).unwrap()).is_ok());
+        cfg["rules"]["extra"] = json!(true);
+        assert!(Config::parse(&serde_json::to_vec(&cfg).unwrap()).is_err());
     }
 
     #[test]

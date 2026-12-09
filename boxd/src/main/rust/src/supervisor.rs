@@ -10,6 +10,7 @@ use std::{
     future::pending,
     io::{self, Read},
     os::{fd::OwnedFd, unix::process::ExitStatusExt},
+    path::Path,
     process::{Command, ExitStatus, Stdio},
     time::Duration,
 };
@@ -130,6 +131,29 @@ impl Restarts {
     }
 }
 
+pub fn child_environment(command: &mut Command, path: &Path) {
+    command
+        .current_dir(path)
+        .env_clear()
+        .env("PATH", "/system/bin:/system/xbin:/vendor/bin")
+        .env("HOME", path)
+        .env("TMPDIR", path)
+        .stdin(Stdio::null());
+    for key in [
+        "ANDROID_ROOT",
+        "ANDROID_DATA",
+        "ANDROID_RUNTIME_ROOT",
+        "ANDROID_TZDATA_ROOT",
+        "ANDROID_ART_ROOT",
+        "ANDROID_I18N_ROOT",
+        "BOOTCLASSPATH",
+    ] {
+        if let Some(value) = env::var_os(key) {
+            command.env(key, value);
+        }
+    }
+}
+
 pub struct Core {
     child: Child,
     pidfd: Option<OwnedFd>,
@@ -164,28 +188,10 @@ impl Core {
             .arg(path)
             .arg("-c")
             .arg(&config.core.config)
-            .current_dir(path)
-            .env_clear()
-            .env("PATH", "/system/bin:/system/xbin:/vendor/bin")
-            .env("HOME", path)
-            .env("TMPDIR", path)
-            .stdin(Stdio::null())
             .stdout(output.try_clone()?)
             .stderr(output);
-        for key in [
-            "ANDROID_ROOT",
-            "ANDROID_DATA",
-            "ANDROID_RUNTIME_ROOT",
-            "ANDROID_TZDATA_ROOT",
-            "ANDROID_ART_ROOT",
-            "ANDROID_I18N_ROOT",
-            "BOOTCLASSPATH",
-        ] {
-            if let Some(value) = env::var_os(key) {
-                command.env(key, value);
-            }
-        }
-        sys::configure_child(&mut command, std::process::id(), write_warning);
+        child_environment(&mut command, path);
+        sys::configure_child(&mut command, std::process::id(), Some(write_warning));
         let spawned = Instant::now();
         let mut command = tokio::process::Command::from(command);
         let child = command.kill_on_drop(true).spawn();

@@ -31,6 +31,7 @@ import kotlinx.serialization.json.putJsonObject
 import utils.toTrimmedNonEmptyDistinctList
 
 internal const val SingBoxTunDevice = "asterisk0"
+internal const val SingBoxTunAutoRedirectOutputMark = 0x200000
 
 internal data class RootInboundUidPolicy(
     val includeUids: List<Int> = emptyList(),
@@ -95,6 +96,7 @@ private fun compileTunInbound(
         put("tag", APP_TUN_INBOUND)
         put("interface_name", SingBoxTunDevice)
         put("auto_redirect", true)
+        put("auto_redirect_output_mark", SingBoxTunAutoRedirectOutputMark)
         val sharedInterfaces = normalizeTunSharedNetworkInterfaces(appState.tunSharedNetworkInterfaces)
             .filterNot { it == "lo" }
         require(sharedInterfaces.all(::isSingBoxSharedNetworkInterface)) {
@@ -118,9 +120,8 @@ private fun compileTunInbound(
         put("mtu", options.mtu)
         putJsonArray("address") {
             add("${options.ipv4Address.address}/${options.ipv4Address.prefixLength}")
-            if (appState.enableIpv6) {
-                add("${options.ipv6Address.address}/${options.ipv6Address.prefixLength}")
-            }
+            // ROOT TUN also captures IPv6 when disabled so the reject rule can handle it.
+            add("${options.ipv6Address.address}/${options.ipv6Address.prefixLength}")
         }
         put("dns_mode", if (appState.enableLocalDns) "hijack" else "disabled")
     }
@@ -187,7 +188,7 @@ private fun compileEbpfInbound(
     }
 }
 
-private fun AppState.availableTunBypassRuleSetTags(
+internal fun AppState.availableTunBypassRuleSetTags(
     availableTags: Set<String>,
 ): List<String> =
     tunBypassRuleSetTags

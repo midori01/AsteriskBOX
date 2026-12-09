@@ -165,7 +165,11 @@ pub fn signal_group(pid: u32, pidfd: Option<&OwnedFd>, signal: libc::c_int) -> i
     }
 }
 
-pub fn configure_child(command: &mut Command, parent: u32, limit_warning: std::io::PipeWriter) {
+pub fn configure_child(
+    command: &mut Command,
+    parent: u32,
+    core_limit_warning: Option<std::io::PipeWriter>,
+) {
     let realtime = libc::SIGRTMIN()..=libc::SIGRTMAX();
     // After fork, use only signal-safe syscalls and report limit failure through the close-on-exec pipe.
     unsafe {
@@ -185,18 +189,20 @@ pub fn configure_child(command: &mut Command, parent: u32, limit_warning: std::i
                 &mask,
                 std::ptr::null_mut(),
             ))?;
-            let mut limit: libc::rlimit = std::mem::zeroed();
-            if libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) == -1 || {
-                let soft = limit.rlim_cur;
-                limit.rlim_cur = soft.max(1_048_576);
-                limit.rlim_max = limit.rlim_max.max(limit.rlim_cur);
-                limit.rlim_cur != soft && libc::setrlimit(libc::RLIMIT_NOFILE, &limit) == -1
-            } {
-                libc::write(limit_warning.as_raw_fd(), b"!".as_ptr().cast(), 1);
+            if let Some(limit_warning) = &core_limit_warning {
+                let mut limit: libc::rlimit = std::mem::zeroed();
+                if libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) == -1 || {
+                    let soft = limit.rlim_cur;
+                    limit.rlim_cur = soft.max(1_048_576);
+                    limit.rlim_max = limit.rlim_max.max(limit.rlim_cur);
+                    limit.rlim_cur != soft && libc::setrlimit(libc::RLIMIT_NOFILE, &limit) == -1
+                } {
+                    libc::write(limit_warning.as_raw_fd(), b"!".as_ptr().cast(), 1);
+                }
+                check(libc::setgroups(1, &3005))?;
+                check(libc::setgid(3005))?;
+                check(libc::setuid(0))?;
             }
-            check(libc::setgroups(1, &3005))?;
-            check(libc::setgid(3005))?;
-            check(libc::setuid(0))?;
             check(libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM, 0, 0, 0))?;
             if libc::getppid() as u32 != parent {
                 return Err(io::Error::from_raw_os_error(libc::ESRCH));

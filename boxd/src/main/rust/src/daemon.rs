@@ -1,15 +1,15 @@
 use crate::{
     Run,
-    config::Config,
+    config::{Config, Rules},
     control::{self, Call, Event, Method, Reply},
+    cycle,
     log::Log,
-    network::{self, Ipv6},
-    notify,
+    network, notify,
     schedule::{Action, Timer, wall_millis},
     supervisor::{Core, Failure, Phase, Restarts, Snapshot, Tick},
     sys, wifi,
 };
-use std::{collections::HashSet, fs::File, future::pending, io, path::PathBuf, time::Duration};
+use std::{fs::File, future::pending, io, path::PathBuf, time::Duration};
 use tokio::{
     net::TcpListener,
     signal::unix::{SignalKind, signal},
@@ -19,7 +19,7 @@ use tokio::{
 };
 
 type Response = oneshot::Sender<Reply>;
-type NetworkState = (HashSet<(u32, String)>, Vec<String>);
+type RuleWarnings = Vec<(&'static str, io::Error)>;
 
 enum Step {
     Ready { next: Instant, end: Instant },
@@ -61,6 +61,9 @@ struct Daemon<'a> {
     restarts: Restarts,
     recovering: bool,
     stop_failure: Option<Failure>,
+    finishing_stop: bool,
+    cycle_rules: Option<Rules>,
+    rules_work: Option<JoinHandle<RuleWarnings>>,
     start_after_stop: bool,
     start_waiters: Vec<Response>,
     stop_waiters: Vec<Response>,
@@ -71,10 +74,9 @@ struct Daemon<'a> {
     notices: JoinSet<io::Result<std::process::ExitStatus>>,
     timer: Option<Timer>,
     wifi: Option<wifi::Automation>,
-    ipv6: Ipv6,
     net_deadline: Option<Instant>,
     net_resync: bool,
-    net_work: Option<JoinHandle<io::Result<NetworkState>>>,
+    net_work: Option<JoinHandle<io::Result<Vec<String>>>>,
     reload_work: Option<JoinHandle<Result<Prepared, String>>>,
 }
 
@@ -87,6 +89,7 @@ pub async fn run(run: Run, config: Config, log: &mut Log) -> io::Result<()> {
     let (commands, mut calls) = mpsc::channel(8);
     let mut peers = JoinSet::new();
     let mut route = network::Monitor::open()?;
+    config.warn_legacy_ipv6(log);
     let timer = if config.automation.schedule.enabled {
         Some(Timer::new(&config.automation.schedule)?)
     } else {
@@ -117,6 +120,9 @@ pub async fn run(run: Run, config: Config, log: &mut Log) -> io::Result<()> {
         restarts: Restarts::default(),
         recovering: false,
         stop_failure: None,
+        finishing_stop: false,
+        cycle_rules: None,
+        rules_work: None,
         start_after_stop: false,
         start_waiters: Vec::new(),
         stop_waiters: Vec::new(),
@@ -127,7 +133,6 @@ pub async fn run(run: Run, config: Config, log: &mut Log) -> io::Result<()> {
         notices: JoinSet::new(),
         timer,
         wifi,
-        ipv6: Ipv6::default(),
         net_deadline: None,
         net_resync: false,
         net_work: None,
@@ -163,7 +168,18 @@ pub async fn run(run: Run, config: Config, log: &mut Log) -> io::Result<()> {
             },
             Some(_) = peers.join_next(), if !peers.is_empty() => {},
             Some(call) = calls.recv() => daemon.dispatch(call),
-            tick = Core::wait(daemon.core.as_mut(), daemon.step.as_ref().map(Step::deadline)) => daemon.advance(tick),
+            tick = Core::wait(daemon.core.as_mut(), daemon.step.as_ref().map(Step::deadline)),
+                if !daemon.finishing_stop => daemon.advance(tick),
+            result = work(&mut daemon.rules_work) => {
+                daemon.rules_work = None;
+                match result {
+                    Ok(warnings) => for (event, error) in warnings {
+                        daemon.log.write("warn", "rules", event, &error.to_string());
+                    },
+                    Err(error) => daemon.log.write("warn", "rules", "shell-task-failed", &error.to_string()),
+                }
+                daemon.complete_stop();
+            }
             change = route.changed(), if !daemon.shutting_down => match change {
                 Ok(lost) => {
                     daemon.net_resync |= lost;
@@ -370,6 +386,7 @@ impl Daemon<'_> {
             Phase::Idle | Phase::Failed => {}
         }
         self.cycle_ended = false;
+        self.cycle_rules = self.config.rules.clone();
         self.recovering = false;
         self.snapshot.core_restarts = 0;
         self.restarts = Restarts::default();
@@ -409,8 +426,32 @@ impl Daemon<'_> {
         self.recovering = false;
         self.snapshot.error = None;
         self.phase(Phase::Running);
+        if let Some(rules) = &self.cycle_rules {
+            self.queue_rules("apply-failed", rules.apply.clone());
+        }
         self.net_deadline = Some(Instant::now());
         self.resolve_start(None);
+    }
+
+    fn queue_rules(&mut self, event: &'static str, commands: Vec<String>) {
+        if commands.is_empty() {
+            return;
+        }
+        let previous = self.rules_work.take();
+        let directory = self.config.core.working_directory.clone();
+        let output = self.config.log_directory.join("error.log");
+        self.rules_work = Some(tokio::spawn(async move {
+            let mut warnings = match previous {
+                Some(task) => task
+                    .await
+                    .unwrap_or_else(|error| vec![("shell-task-failed", io::Error::other(error))]),
+                None => Vec::new(),
+            };
+            if let Err(error) = cycle::rules(commands, &directory, &output).await {
+                warnings.push((event, error));
+            }
+            warnings
+        }));
     }
 
     fn restart(&mut self, mut failure: Failure) {
@@ -523,12 +564,21 @@ impl Daemon<'_> {
         self.step = None;
         self.running_since = None;
         self.recovering = false;
-        if let Err(error) = self.ipv6.restore(self.log) {
-            self.stop_failure = Some(Failure::new(
-                "stop_failed",
-                format!("IPv6 restore failed ({error})"),
-            ));
+        if let Some(rules) = self.cycle_rules.take() {
+            self.queue_rules("revert-failed", rules.revert);
         }
+        self.finishing_stop = true;
+        if self.rules_work.is_some() && self.snapshot.phase != Phase::Stopping {
+            self.phase(Phase::Stopping);
+        }
+        self.complete_stop();
+    }
+
+    fn complete_stop(&mut self) {
+        if !self.finishing_stop || self.rules_work.is_some() {
+            return;
+        }
+        self.finishing_stop = false;
         let failure = self.stop_failure.take();
         let core_remains = self.core.is_some();
         if !core_remains {
@@ -673,7 +723,6 @@ impl Daemon<'_> {
         self.net_deadline = None;
         self.abort_network();
         let running = self.snapshot.phase == Phase::Running;
-        let ipv6 = running && self.config.network.disable_system_ipv6;
         let tun = self
             .config
             .tun
@@ -681,27 +730,18 @@ impl Daemon<'_> {
             .filter(|tun| running && !tun.shared_interfaces.is_empty())
             .cloned();
         let full = self.net_resync;
-        if ipv6 || tun.is_some() || full {
-            self.net_work = Some(tokio::spawn(network::inspect(ipv6, tun, full)));
+        if tun.is_some() || full {
+            self.net_work = Some(tokio::spawn(network::inspect(tun, full)));
         }
     }
 
-    fn network_result(&mut self, result: Result<io::Result<NetworkState>, tokio::task::JoinError>) {
+    fn network_result(&mut self, result: Result<io::Result<Vec<String>>, tokio::task::JoinError>) {
         match result {
-            Ok(Ok((guarded, warnings))) => {
+            Ok(Ok(warnings)) => {
                 self.net_resync = false;
                 for warning in warnings {
                     self.log
                         .write("warn", "network", "tether-offload-failed", &warning);
-                }
-                if self.snapshot.phase == Phase::Running
-                    && self.config.network.disable_system_ipv6
-                    && let Err(error) = self.ipv6.apply(&guarded, self.log)
-                {
-                    self.begin_stop(Some(Failure::new(
-                        "internal_error",
-                        format!("IPv6 guard failed ({error})"),
-                    )));
                 }
             }
             Ok(Err(error)) if error.raw_os_error() == Some(libc::ENOBUFS) => {
@@ -711,13 +751,7 @@ impl Daemon<'_> {
             Ok(Err(error)) => {
                 self.log
                     .write("warn", "network", "reconcile-failed", &error.to_string());
-                if self.snapshot.phase == Phase::Running && self.config.network.disable_system_ipv6
-                {
-                    self.begin_stop(Some(Failure::new(
-                        "internal_error",
-                        format!("IPv6 guard discovery failed ({error})"),
-                    )));
-                } else if self.net_resync {
+                if self.net_resync {
                     self.net_deadline = Some(Instant::now() + Duration::from_millis(1500));
                 }
             }
@@ -789,7 +823,7 @@ impl Daemon<'_> {
             && (config.mode != self.config.mode
                 || config.core != self.config.core
                 || config.tun != self.config.tun
-                || config.network != self.config.network);
+                || config.rules != self.config.rules);
         let lock =
             if work_changed && config.core.working_directory != self.initial_working_directory {
                 Some(
@@ -845,6 +879,7 @@ impl Daemon<'_> {
         self.snapshot.mode = config.mode;
         self.snapshot.automation.schedule = config.automation.schedule.enabled;
         self.snapshot.automation.wifi = config.automation.wifi.enabled;
+        config.warn_legacy_ipv6(self.log);
         self.config = config;
         Ok(restart)
     }
