@@ -7,7 +7,9 @@ import app.AppState
 import engine.singbox.runtime.SingBoxTrafficSample
 import engine.singbox.runtime.SingBoxTrafficState
 import engine.singbox.runtime.TrafficHistoryCapacity
+import features.monitoring.ConnectionMonitorStatus
 import features.monitoring.MonitoringState
+import features.monitoring.exitLocationCandidate
 import utils.toReadableBytes
 import java.util.Locale
 import androidx.compose.runtime.getValue
@@ -51,10 +53,16 @@ internal data class HomeMonitoringOverviewState(
     val serviceRunning: Boolean,
     val resourceCpuPercent: Double?,
     val resourceMemoryBytes: Long?,
+    val activeConnectionCount: Int?,
     val directConnectionCount: Int?,
     val proxyConnectionCount: Int?,
     val todayTrafficBytes: Long,
     val networkRows: List<HomeNetworkRow>,
+    val exitCountryCode: String? = null,
+    val exitCity: String? = null,
+    val exitLatitude: Double? = null,
+    val exitLongitude: Double? = null,
+    val proxyFlows: List<HomeProxyCountryFlow> = emptyList(),
 )
 
 internal fun buildHomeControllerState(
@@ -72,8 +80,9 @@ internal fun buildHomeNetworkActivityState(
 ): HomeNetworkActivityState {
     val trafficAvailable = appState.proxyRunning && traffic.connected
     return HomeNetworkActivityState(
-        accumulatedUploadBytes = traffic.totalUp.takeIf { appState.proxyRunning },
-        accumulatedDownloadBytes = traffic.totalDown.takeIf { appState.proxyRunning },
+        // Gate on a live traffic connection so a restart never shows the previous session's totals.
+        accumulatedUploadBytes = traffic.totalUp.takeIf { trafficAvailable },
+        accumulatedDownloadBytes = traffic.totalDown.takeIf { trafficAvailable },
         uploadBytesPerSecond = traffic.latest.up.takeIf { trafficAvailable },
         downloadBytesPerSecond = traffic.latest.down.takeIf { trafficAvailable },
         networkSamples = networkSamples.takeLast(HomeNetworkSampleLimit).takeIf { trafficAvailable }.orEmpty(),
@@ -82,18 +91,31 @@ internal fun buildHomeNetworkActivityState(
 
 internal fun buildHomeMonitoringOverviewState(
     monitoringState: MonitoringState,
-): HomeMonitoringOverviewState = HomeMonitoringOverviewState(
-    serviceRunning = monitoringState.serviceRunning,
-    resourceCpuPercent = monitoringState.resource.cpuPercent,
-    resourceMemoryBytes = monitoringState.resource.memoryBytes,
-    directConnectionCount = monitoringState.connections.directCount,
-    proxyConnectionCount = monitoringState.connections.proxyCount,
-    todayTrafficBytes = monitoringState.traffic.today.total,
-    networkRows = listOf(
-        HomeNetworkRow(HomeNetworkRowKind.Ipv4, monitoringState.network.local.ipv4Addresses.firstOrNull()),
-        HomeNetworkRow(HomeNetworkRowKind.Ipv6, monitoringState.network.local.ipv6Addresses.firstOrNull()),
-    ),
-)
+): HomeMonitoringOverviewState {
+    val exitLocation = monitoringState.network.publicProbe.exitLocationCandidate() ?: monitoringState.network.lastExitLocation
+    return HomeMonitoringOverviewState(
+        serviceRunning = monitoringState.serviceRunning,
+        resourceCpuPercent = monitoringState.resource.cpuPercent,
+        resourceMemoryBytes = monitoringState.resource.memoryBytes,
+        activeConnectionCount = monitoringState.connections.activeCount,
+        directConnectionCount = monitoringState.connections.directCount,
+        proxyConnectionCount = monitoringState.connections.proxyCount,
+        todayTrafficBytes = monitoringState.traffic.today.total,
+        networkRows = listOf(
+            HomeNetworkRow(HomeNetworkRowKind.Ipv4, monitoringState.network.local.ipv4Addresses.firstOrNull()),
+            HomeNetworkRow(HomeNetworkRowKind.Ipv6, monitoringState.network.local.ipv6Addresses.firstOrNull()),
+        ),
+        exitCountryCode = exitLocation?.countryCode?.trim()?.uppercase(Locale.ROOT),
+        exitCity = exitLocation?.city?.trim()?.takeIf { it.isNotEmpty() },
+        exitLatitude = exitLocation?.latitude,
+        exitLongitude = exitLocation?.longitude,
+        proxyFlows = if (monitoringState.connections.status == ConnectionMonitorStatus.Error) {
+            emptyList()
+        } else {
+            monitoringState.connections.proxyFlows
+        },
+    )
+}
 
 internal fun formatHomeRuntimeBytes(bytes: Long?): String {
     return bytes?.toReadableBytes(keepTrailingZero = false) ?: HomeUnavailableValue
@@ -110,15 +132,21 @@ internal enum class HomeServiceOperation { Idle, Starting, Stopping, Applying }
 internal class HomeServiceOperationState {
     var operation by mutableStateOf(HomeServiceOperation.Idle)
     var modeOperationInProgress by mutableStateOf(false)
+    var lastOperationFailed by mutableStateOf(false)
 }
 
-internal fun formatHomeServiceUptime(uptimeMillis: Long?): String? {
+internal data class HomeUptimeParts(val days: Long, val clock: String)
+
+internal fun homeServiceUptimeParts(uptimeMillis: Long?): HomeUptimeParts? {
     if (uptimeMillis == null || uptimeMillis < 0L) return null
     val seconds = uptimeMillis / 1_000L
-    val hours = (seconds / 3_600L).toString().padStart(2, '0')
-    val minutes = (seconds / 60L % 60L).toString().padStart(2, '0')
-    val remainingSeconds = (seconds % 60L).toString().padStart(2, '0')
-    return "$hours:$minutes:$remainingSeconds"
+    val days = seconds / 86_400L
+    val totalHours = seconds / 3_600L
+    val hours = if (days > 0L) totalHours % 24L else totalHours
+    val minutes = (seconds / 60L) % 60L
+    val remainingSeconds = seconds % 60L
+    val clock = "${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}"
+    return HomeUptimeParts(days, clock)
 }
 
 internal data class HomeCompactValue(val number: String, val unit: String)
@@ -145,3 +173,8 @@ internal fun formatHomeCompactBytes(bytes: Long?): HomeCompactValue? {
     }
     return HomeCompactValue(number, unit)
 }
+
+internal const val HomeSparklineMinScale = 2048L
+
+internal fun nextHomeSparklineScale(previous: Long, windowMax: Long): Long =
+    maxOf(windowMax, (previous * 0.85).toLong(), HomeSparklineMinScale)

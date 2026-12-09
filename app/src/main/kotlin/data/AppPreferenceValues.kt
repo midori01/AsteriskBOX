@@ -41,7 +41,6 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     int(KeySeedIndex, seedIndex)
     boolean(KeyAutoHideNavigationBar, autoHideNavigationBar)
     int(KeyNavigationBarStyle, navigationBarStyle)
-    int(KeyMainSwitchLocation, mainSwitchLocation)
     int(KeyQuickSettingsTileLongPress, quickSettingsTileLongPress)
     int(KeyOutboundListLayout, outboundListLayout)
     int(KeyOutboundListSort, outboundListSort)

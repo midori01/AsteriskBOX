@@ -35,14 +35,6 @@ fun normalizeNavigationBarStyle(value: Int): Int = when (value) {
     else -> NavigationBarStyleClassic
 }
 
-const val MainSwitchLocationNavigationBar = 0
-const val MainSwitchLocationHomeCard = 1
-
-fun normalizeMainSwitchLocation(value: Int): Int = when (value) {
-    MainSwitchLocationNavigationBar, MainSwitchLocationHomeCard -> value
-    else -> MainSwitchLocationNavigationBar
-}
-
 const val QuickSettingsTileLongPressOpenApp = 0
 const val QuickSettingsTileLongPressSwitchProxy = 1
 

@@ -55,7 +55,6 @@ internal data class AppBackupSettings(
     val networkActivityStyle: Int = BackupDefaults.networkActivityStyle,
     val autoHideNavigationBar: Boolean = BackupDefaults.autoHideNavigationBar,
     val navigationBarStyle: Int = BackupDefaults.navigationBarStyle,
-    val mainSwitchLocation: Int = BackupDefaults.mainSwitchLocation,
     val quickSettingsTileLongPress: Int = BackupDefaults.quickSettingsTileLongPress,
     val outboundListLayout: Int = BackupDefaults.outboundListLayout,
     val outboundListSort: Int = BackupDefaults.outboundListSort,

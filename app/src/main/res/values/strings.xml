@@ -87,23 +87,35 @@
     <string name="nav_proxies">Proxies</string>
 
     <!-- Home -->
-    <string name="home_accumulated_download">Downloaded</string>
-    <string name="home_accumulated_upload">Uploaded</string>
-    <string name="home_current_node_title">Current node</string>
-    <string name="home_current_outbound_none">No outbound selected</string>
+    <string name="home_active_outbound">Active node</string>
+    <string name="home_active_outbound_bypassed">Active node · Bypassed</string>
+    <string name="home_active_outbound_vpn_exit">Active node · System VPN</string>
+    <string name="home_connections_breakdown">Proxy %1$d · Direct %2$d</string>
+    <string name="home_hero_endpoint_bypass">VPN Bypass</string>
+    <string name="home_hero_vpn_exit">VPN Active</string>
+    <string name="home_hero_vpn_upstream">VPN Upstream</string>
+    <string name="home_hero_running">Running</string>
+    <string name="home_requests_sort_newest">Newest</string>
+    <string name="home_hero_start_failed">Failed to start</string>
+    <string name="home_hero_not_running">Not running</string>
+    <string name="home_stat_session_traffic">Traffic</string>
+    <string name="home_stat_traffic_breakdown">↓ %1$s · ↑ %2$s</string>
+    <string name="home_vpn_bypass">VPN Bypass</string>
+    <string name="home_vpn_bypass_standby">Standby: %1$s</string>
+    <string name="home_vpn_bypass_with_interface">VPN Bypass · %1$s</string>
+    <string name="home_vpn_exit">System VPN</string>
+    <string name="home_vpn_exit_with_interface">System VPN · %1$s</string>
+    <string name="home_vpn_exit_via">Via: %1$s</string>
+    <string name="home_vpn_upstream_tag">Via %1$s</string>
+    <plurals name="home_uptime_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
     <string name="home_mode_change_failed">Failed to change Clash mode</string>
     <string name="home_monitor_connections">Connections</string>
-    <string name="home_monitor_network">Network</string>
     <string name="home_monitor_resource">Resource</string>
-    <string name="home_monitor_traffic">Traffic</string>
     <string name="home_network_activity">Network activity</string>
-    <string name="home_no_network_activity">No activity yet</string>
-    <string name="home_waiting_for_network_samples">Waiting for traffic data</string>
-    <string name="home_run_mode_bpf2socks" translatable="false">BPF2SOCKS</string>
-    <string name="home_run_mode_ebpf" translatable="false">eBPF</string>
-    <string name="home_run_mode_tproxy" translatable="false">TPROXY</string>
-    <string name="home_run_mode_tun" translatable="false">TUN</string>
-    <string name="home_run_mode_tun2socks" translatable="false">TUN2SOCKS</string>
+    <string name="home_resource_summary">CPU %1$s · %2$s</string>
     <string name="home_service_disabled">Stopped</string>
     <string name="home_service_enabled">Running</string>
     <string name="home_service_start">Start service</string>
@@ -112,7 +124,6 @@
     <string name="home_service_stop">Stop service</string>
     <string name="home_service_stopping">Stopping…</string>
     <string name="home_service_uptime">Run time: %1$s</string>
-    <string name="home_traffic_today">Today</string>
     <string name="home_value_unavailable">—</string>
     <string name="sing_box_dashboard_network_detection_checking">Checking…</string>
     <string name="sing_box_dashboard_stop_failed">Failed to stop proxy</string>
@@ -193,7 +204,6 @@
     <string name="monitor_dns_answered">Answered</string>
     <string name="monitor_dns_failed">Failed</string>
     <string name="monitor_dns_view_connections">View related connections</string>
-    <string name="home_requests_sort_newest">Newest</string>
     <string name="monitor_dns_slowest">Longest delay</string>
     <string name="monitor_dns_filter">Filter</string>
     <string name="monitor_dns_filter_clear">Clear filters</string>
@@ -1603,9 +1613,6 @@
     <string name="settings_theme_color">Accent color</string>
     <string name="settings_network_activity_style">Network activity chart</string>
     <string name="settings_navigation_bar_style">Navigation bar style</string>
-    <string name="settings_main_switch_location">Main switch location</string>
-    <string name="option_main_switch_navigation_bar">Navigation bar</string>
-    <string name="option_main_switch_home_card">Home card</string>
     <string name="settings_quick_settings_tile_long_press">Quick settings tile long press</string>
     <string name="option_quick_settings_tile_open_app">Open app</string>
     <string name="option_quick_settings_tile_switch_proxy">Switch proxy</string>

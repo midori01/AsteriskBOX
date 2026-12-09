@@ -11,7 +11,6 @@ import engine.singbox.normalizedEbpfLocalDataPlane
 import app.withCompatibleProxyAppListMode
 import app.AppState
 import app.modes.normalizeNetworkActivityStyle
-import app.modes.normalizeMainSwitchLocation
 import app.modes.normalizeNavigationBarStyle
 import features.settings.withNormalizedConnectionTestSettings
 import features.resources.withInitializedBundledRuleSets
@@ -89,7 +88,6 @@ private fun AppState.toBackupSettings(): AppBackupSettings =
         networkActivityStyle = networkActivityStyle,
         autoHideNavigationBar = autoHideNavigationBar,
         navigationBarStyle = navigationBarStyle,
-        mainSwitchLocation = mainSwitchLocation,
         quickSettingsTileLongPress = quickSettingsTileLongPress,
         outboundListLayout = outboundListLayout,
         outboundListSort = outboundListSort,
@@ -299,7 +297,6 @@ private fun AppBackupData.toAppState(): AppState {
         networkActivityStyle = normalizeNetworkActivityStyle(settings.networkActivityStyle),
         autoHideNavigationBar = settings.autoHideNavigationBar,
         navigationBarStyle = normalizeNavigationBarStyle(settings.navigationBarStyle),
-        mainSwitchLocation = normalizeMainSwitchLocation(settings.mainSwitchLocation),
         quickSettingsTileLongPress = normalizeQuickSettingsTileLongPress(settings.quickSettingsTileLongPress),
         outboundGroups = restoredOutboundGroups,
         nextOutboundGroupId = nextId(
