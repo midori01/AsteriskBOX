@@ -90,6 +90,10 @@
     <string name="home_hero_vpn_upstream">VPN 前置</string>
     <string name="home_hero_running">运行中</string>
     <string name="home_requests_sort_newest">最新</string>
+    <string name="home_radar_summary">出口 %1$s。目的地国家和地区数：%2$d。%3$s</string>
+    <string name="home_radar_enter_hint">双击进入自由模式</string>
+    <string name="home_radar_exit_hint">再次双击退出自由模式</string>
+    <string name="home_radar_recenter">重新居中</string>
     <string name="home_hero_start_failed">启动失败</string>
     <string name="home_hero_not_running">未运行</string>
     <string name="home_stat_session_traffic">流量</string>

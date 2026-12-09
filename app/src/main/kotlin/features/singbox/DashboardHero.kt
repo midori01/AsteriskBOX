@@ -47,10 +47,12 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -70,11 +72,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -84,7 +88,9 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.positionInParent
@@ -309,8 +315,14 @@ internal fun HomePowerHero(
     onSelectMode: (Int) -> Unit = {},
     onOpenFailure: () -> Unit,
     radarVisible: Boolean,
+    onCapsuleWidth: (Float) -> Unit,
+    onClockWidth: (Float) -> Unit,
     onRadarGeometryChange: (Offset, Float, Float) -> Unit = { _, _, _ -> },
     radarGestureModifier: Modifier = Modifier,
+    radarHint: Int?,
+    onHintBounds: (Rect) -> Unit,
+    radarCamera: HomeRadarMapCameraController? = null,
+    radarCenterVisible: Boolean = false,
     radarDimFraction: () -> Float = { 0f },
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -406,6 +418,7 @@ internal fun HomePowerHero(
         }
         var lastNanos = System.nanoTime()
         var lastLocations: HomeRadarFlowLocations? = null
+        var lastWorldMap: HomeWorldMapData? = null
         while (true) {
             withFrameNanos { frameTimeNanos ->
                 if (frameTimeNanos > lastNanos) {
@@ -423,8 +436,10 @@ internal fun HomePowerHero(
                     speed += (targetSpeed - speed) * (1f - exp(-dt / 0.23f))
 
                     val locations = currentFlowLocations()
-                    if (locations !== lastLocations) {
+                    val worldMap = HomeWorldMapRepository.peekCached()
+                    if (locations !== lastLocations || worldMap !== lastWorldMap) {
                         lastLocations = locations
+                        lastWorldMap = worldMap
                         for (blip in flowBlips.values) blip.present = false
                         val exitLatitude = locations.exitLatitude
                         val exitLongitude = locations.exitLongitude
@@ -438,8 +453,9 @@ internal fun HomePowerHero(
                                 val key = flow.countryCode to flow.city
                                 val previous = flowBlips[key]
                                 if (previous?.present == true) continue
-                                val latitude = flow.latitude ?: continue
-                                val longitude = flow.longitude ?: continue
+                                val country = worldMap?.byIso?.get(flow.countryCode)
+                                val latitude = flow.latitude ?: country?.centerLat ?: continue
+                                val longitude = flow.longitude ?: country?.centerLon ?: continue
                                 val destLat = latitude * radiansPerDegree
                                 val deltaLon = (longitude - exitLongitude) * radiansPerDegree
                                 val destSin = sin(destLat)
@@ -904,6 +920,7 @@ internal fun HomePowerHero(
                     .clip(CircleShape)
                     .then(pillAction)
                     .padding(horizontal = 8.dp)
+                    .onSizeChanged { onCapsuleWidth(it.width.toFloat()) }
                     .animateContentSize(animationSpec = AsteriskMotion.contentSize()),
                 label = "heroHint",
             ) { (text, style) ->
@@ -1075,7 +1092,7 @@ internal fun HomePowerHero(
 
         Spacer(Modifier.height(4.dp))
 
-        HomeHeroClock(running, busy, radarVisible)
+        HomeHeroClock(running, busy, radarVisible, onClockWidth)
 
         Spacer(Modifier.height(8.dp))
 
@@ -1104,8 +1121,103 @@ internal fun HomePowerHero(
                     latestOnRadarGeometryChange(centerInRoot, computedOuter, hudBottomInRoot)
                 },
         ) {
+            val opacity = remember { Animatable(0f) }
+            var displayedHint by remember { mutableStateOf<Int?>(null) }
+            LaunchedEffect(radarHint, reduceMotion) {
+                if (radarHint != null) {
+                    displayedHint = radarHint
+                    opacity.animateTo(1f, if (reduceMotion) snap() else tween(200))
+                    delay(1500L)
+                }
+                if (displayedHint != null) {
+                    opacity.animateTo(0f, if (reduceMotion) snap() else tween(if (radarHint == null) 150 else 400))
+                    displayedHint = null
+                }
+            }
+            if (displayedHint != null || radarCamera != null) {
+                DisposableEffect(Unit) {
+                    onDispose { onHintBounds(Rect.Zero) }
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 8.dp)
+                        .onGloballyPositioned { onHintBounds(it.boundsInRoot()) },
+                ) {
+                    displayedHint?.let { hint ->
+                        Text(
+                            text = stringResource(hint),
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.60f),
+                            modifier = Modifier
+                                .graphicsLayer { alpha = opacity.value }
+                                .background(Color.Black.copy(alpha = 0.24f), CircleShape)
+                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
+                    radarCamera?.let { HomeRadarCenterReadout(it, radarCenterVisible && radarVisible, reduceMotion) }
+                }
+            }
         }
         if (stageBottomBias > 0.dp) Spacer(Modifier.height(stageBottomBias))
+    }
+}
+
+@Composable
+private fun HomeRadarCenterReadout(camera: HomeRadarMapCameraController, visible: Boolean, reduceMotion: Boolean) {
+    val text by remember(camera) {
+        derivedStateOf {
+            if (camera.useDragCenter) {
+                formatRadarCenter(camera.dragLat, camera.dragLon)
+            } else {
+                camera.animatedCenterProvider().let { (lat, lon) -> formatRadarCenter(lat, lon) }
+            }
+        }
+    }
+    val active = camera.isDragging || camera.exploring
+    // Brightens at once while the map is handled and dims only after the recentering spring has mostly settled.
+    val readoutAlpha by animateFloatAsState(
+        targetValue = when {
+            !visible -> 0f
+            active -> 0.92f
+            else -> 0.50f
+        },
+        animationSpec = when {
+            reduceMotion -> snap()
+            active -> tween(150)
+            visible -> tween(400, delayMillis = 600)
+            else -> tween(300)
+        },
+        label = "radarCenterReadoutAlpha",
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = Modifier.graphicsLayer { alpha = readoutAlpha },
+    ) {
+        Canvas(Modifier.size(11.dp)) {
+            val unit = size.width / 12f
+            drawCircle(Color.White, radius = 3.2f * unit, style = Stroke(1.2f * unit))
+            repeat(4) { quarter ->
+                rotate(90f * quarter) {
+                    drawLine(Color.White, Offset(center.x, 0.5f * unit), Offset(center.x, 2.5f * unit), 1.2f * unit)
+                }
+            }
+        }
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.4.sp,
+            maxLines = 1,
+            style = LocalTextStyle.current.copy(
+                fontFeatureSettings = "tnum",
+                shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), blurRadius = 6f),
+            ),
+        )
     }
 }
 
@@ -1185,7 +1297,7 @@ internal fun HomeHeroAboveControls(
 }
 
 @Composable
-private fun HomeHeroClock(running: Boolean, busy: Boolean, visible: Boolean) {
+private fun HomeHeroClock(running: Boolean, busy: Boolean, visible: Boolean, onClockWidth: (Float) -> Unit) {
     val services = LocalAppServices.current
     val serviceStartedAtMillis by remember(services.singBoxRuntime) {
         services.singBoxRuntime.state
@@ -1225,7 +1337,7 @@ private fun HomeHeroClock(running: Boolean, busy: Boolean, visible: Boolean) {
     Crossfade(
         targetState = clockState,
         animationSpec = if (LocalReduceMotion.current) snap() else tween(HeroStateTransitionMillis / 2),
-        modifier = Modifier.height(clockHeight),
+        modifier = Modifier.height(clockHeight).onSizeChanged { onClockWidth(it.width.toFloat()) },
         label = "heroClock",
     ) { state ->
         Box(modifier = Modifier.height(clockHeight), contentAlignment = Alignment.Center) {

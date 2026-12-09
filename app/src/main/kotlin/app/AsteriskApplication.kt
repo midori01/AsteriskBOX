@@ -61,6 +61,7 @@ import engine.proxy.ProxyServiceUseCase
 import features.home.HomeFlowCityGeoCache
 import features.home.HomeGeoIpCountryIndex
 import features.home.HomeServiceOperation
+import features.singbox.HomeWorldMapRepository
 import features.resources.ResourceFileUpdateResult
 import features.resources.isBusy
 import kotlinx.coroutines.flow.first
@@ -343,6 +344,7 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
         AndroidCoreLogRepository.initialize(applicationContext)
         AndroidBoxdLogRepository.initialize(applicationContext)
         appScope.launch(Dispatchers.IO) {
+            val _ = runCatching { HomeWorldMapRepository.load(applicationContext) }
             val _ = runCatching { HomeGeoIpCountryIndex.load(applicationContext) }
             val _ = runCatching { HomeFlowCityGeoCache.load(applicationContext) }
         }
