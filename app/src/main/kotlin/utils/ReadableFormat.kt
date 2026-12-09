@@ -12,10 +12,10 @@ internal enum class ReadableByteUnit(
     val label: String,
 ) {
     B("B"),
-    KiB("KiB"),
-    MiB("MiB"),
-    GiB("GiB"),
-    TiB("TiB"),
+    KiB("KB"),
+    MiB("MB"),
+    GiB("GB"),
+    TiB("TB"),
 }
 
 internal fun Long.toReadableBytes(

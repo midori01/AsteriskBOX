@@ -232,10 +232,14 @@ internal fun Modifier.floatingChrome(shape: Shape = CircleShape): Modifier =
 
 /** Apply behind action content so its icon and progress remain sharp. */
 @Composable
-internal fun Modifier.floatingActionChrome(selected: Boolean, shape: Shape = CircleShape): Modifier {
+internal fun Modifier.floatingActionChrome(
+    selected: Boolean,
+    shape: Shape = CircleShape,
+    selectedContainerColor: Color? = null,
+): Modifier {
     val colors = MaterialTheme.colorScheme
     val containerColor by animateColorAsState(
-        targetValue = if (selected) colors.primary else colors.surface,
+        targetValue = if (selected) (selectedContainerColor ?: colors.primary) else colors.surface,
         animationSpec = AsteriskMotion.effects(),
         label = "floating-action-container-color",
     )
@@ -256,9 +260,12 @@ internal fun Modifier.floatingActionChrome(selected: Boolean, shape: Shape = Cir
 }
 
 @Composable
-internal fun floatingActionContentColor(selected: Boolean): Color {
+internal fun floatingActionContentColor(
+    selected: Boolean,
+    selectedContentColor: Color? = null,
+): Color {
     val color by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) (selectedContentColor ?: MaterialTheme.colorScheme.onPrimary) else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = AsteriskMotion.effects(),
         label = "floating-action-content-color",
     )
@@ -285,9 +292,11 @@ internal fun AsteriskFloatingNavigationAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    selectedContainerColor: Color? = null,
+    selectedContentColor: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val contentColor = floatingActionContentColor(selected)
+    val contentColor = floatingActionContentColor(selected, selectedContentColor)
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
@@ -302,7 +311,7 @@ internal fun AsteriskFloatingNavigationAction(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.matchParentSize().floatingActionChrome(selected),
+            Modifier.matchParentSize().floatingActionChrome(selected, selectedContainerColor = selectedContainerColor),
         )
         Box(
             Modifier
