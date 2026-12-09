@@ -179,6 +179,7 @@
     <string name="monitor_connections_total">Total connections</string>
     <string name="monitor_connections_unknown_source">Unknown source</string>
     <string name="monitor_dns_cached">Cached</string>
+    <string name="monitor_dns_enable_info">No DNS lookups yet. Enable core logging and set its level to Info, Debug, or Trace.</string>
     <string name="monitor_dns_empty">No DNS lookups</string>
     <string name="monitor_dns_elapsed">%1$d ms</string>
     <string name="monitor_dns_answered">Answered</string>

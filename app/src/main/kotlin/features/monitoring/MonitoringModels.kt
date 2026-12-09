@@ -100,7 +100,6 @@ internal data class MonitoringNetworkSummary(
 internal data class MonitoringDnsSummary(
     val records: List<DnsRecord> = emptyList(),
     val status: ConnectionMonitorStatus = ConnectionMonitorStatus.ServiceStopped,
-    val unsupported: Boolean = false,
 )
 
 internal data class MonitoringState(

@@ -3,12 +3,9 @@
 
 package features.monitoring.dns
 
-import android.content.Context
 import engine.network.DnsEventUpdate
-import engine.network.DnsEventsUnavailable
 import features.logs.AndroidAppLogger
 import features.monitoring.ConnectionMonitorStatus
-import features.monitoring.MonitoringAppLookup
 import features.monitoring.MonitoringDnsSummary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,11 +26,8 @@ internal data class DnsMonitorTarget(
     val connected: Boolean,
 )
 
-private data class DnsEventKey(val sequence: Long, val time: Long)
-
-internal class DnsMonitorCollector(context: Context) {
+internal class DnsMonitorCollector {
     private val dispatcher = Dispatchers.IO.limitedParallelism(1)
-    private val applicationContext = context.applicationContext
     private val mutableState = MutableStateFlow(MonitoringDnsSummary())
     val state = mutableState.asStateFlow()
     private var session: Pair<Int, Long?>? = null
@@ -60,11 +54,7 @@ internal class DnsMonitorCollector(context: Context) {
             }
             if (current == null || !current.connected) return@targetChanged
 
-            val appLookup = MonitoringAppLookup(applicationContext, cacheLimit = MaxRecords)
-            val records = ArrayDeque<DnsRecord>(MaxRecords).apply {
-                addAll(mutableState.value.records)
-            }
-            val recordKeys = records.mapTo(HashSet(MaxRecords)) { DnsEventKey(it.event.seq, it.event.time) }
+            val records = LinkedHashMap<Long, DnsRecord>(MaxRecords)
             while (true) {
                 var unpublished = false
                 try {
@@ -72,41 +62,26 @@ internal class DnsMonitorCollector(context: Context) {
                         var pendingPublish: Job? = null
                         events().collect { update ->
                             when (update) {
-                                DnsEventUpdate.Ready -> mutableState.update {
-                                    it.copy(status = ConnectionMonitorStatus.Available, unsupported = false)
+                                DnsEventUpdate.Reset -> {
+                                    pendingPublish?.cancel()
+                                    pendingPublish = null
+                                    records.clear()
+                                    unpublished = false
+                                    mutableState.value = MonitoringDnsSummary(status = ConnectionMonitorStatus.Available)
                                 }
 
                                 is DnsEventUpdate.Received -> {
                                     val event = update.event
-                                    val eventKey = DnsEventKey(event.seq, event.time)
-                                    if (!recordKeys.add(eventKey)) return@collect
-                                    var index = records.size
-                                    if (event.seq < (records.lastOrNull()?.event?.seq ?: event.seq)) {
-                                        // Reconnect may fill gaps behind records already delivered.
-                                        val position = records.binarySearchBy(event.seq) { it.event.seq }
-                                        index = if (position < 0) -position - 1 else position
-                                    }
-                                    if (records.size == MaxRecords) {
-                                        if (index == 0) {
-                                            recordKeys.remove(eventKey)
-                                            return@collect
-                                        }
-                                        val oldest = records.removeFirst().event
-                                        recordKeys.remove(DnsEventKey(oldest.seq, oldest.time))
-                                        index--
-                                    }
-                                    val packageName = event.uid?.let { uid ->
-                                        appLookup.packagesForUid(uid).singleOrNull()
-                                    }
-                                    val app = packageName?.let(appLookup::labelForPackage) ?: packageName.orEmpty()
-                                    records.add(index, DnsRecord(nextId++, event, app, packageName.orEmpty()))
+                                    val id = records[event.seq]?.id ?: nextId++
+                                    records[event.seq] = DnsRecord(id, event)
+                                    if (records.size > MaxRecords) records.remove(records.keys.first())
                                     unpublished = true
                                     if (pendingPublish == null) {
                                         pendingPublish = launch {
                                             delay(PublishIntervalMillis)
                                             mutableState.value = MonitoringDnsSummary(
                                                 status = ConnectionMonitorStatus.Available,
-                                                records = records.toList(),
+                                                records = records.values.toList(),
                                             )
                                             unpublished = false
                                             pendingPublish = null
@@ -118,23 +93,15 @@ internal class DnsMonitorCollector(context: Context) {
                     }
                 } catch (error: CancellationException) {
                     throw error
-                } catch (_: DnsEventsUnavailable) {
-                    mutableState.update {
-                        it.copy(status = ConnectionMonitorStatus.Error, unsupported = true)
-                    }
-                    return@targetChanged
                 } catch (error: Exception) {
                     if (mutableState.value.status != ConnectionMonitorStatus.Error) {
                         AndroidAppLogger.warn(LogTag, "DNS event stream failed (${error.javaClass.simpleName})")
                     }
                 } finally {
-                    if (unpublished) mutableState.update { it.copy(records = records.toList()) }
+                    if (unpublished) mutableState.update { it.copy(records = records.values.toList()) }
                 }
                 mutableState.update {
-                    it.copy(
-                        status = ConnectionMonitorStatus.Error,
-                        unsupported = false,
-                    )
+                    it.copy(status = ConnectionMonitorStatus.Error)
                 }
                 delay(ReconnectDelayMillis)
             }

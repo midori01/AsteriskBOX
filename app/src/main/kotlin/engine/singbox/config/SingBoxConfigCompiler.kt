@@ -49,7 +49,6 @@ import features.resources.SingBoxRuleSetFileFormat
 import features.resources.resourceAutoUpdateIntervalMillis
 import features.resources.runtime.singBoxHostsFiles
 import features.resources.runtime.singBoxRuleSetFiles
-import features.resources.runtime.skipsBundledCoreConfigCheck
 import features.resources.singBoxRuleSetFormatOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -101,9 +100,8 @@ internal object SingBoxConfigCompiler {
         }
         val includeFlowMetadata = exposePorts && appState.usesFlowMetadata(runMode)
         val runtime = if (includeFlowMetadata) root.withFlowMetadata(context) else root
-        val encoded = if (includeFlowMetadata) runtime.toString() else encodeSingBoxJson(runtime)
-        if (!context.skipsBundledCoreConfigCheck(runMode)) SingBoxConfigChecker.check(runtime, encoded)
-        return encoded
+        SingBoxConfigChecker.check(runtime)
+        return if (includeFlowMetadata) runtime.toString() else encodeSingBoxJson(runtime)
     }
 
     internal fun generate(

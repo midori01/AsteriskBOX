@@ -5,8 +5,14 @@ package engine.singbox.config
 
 import android.content.Context
 import app.AppState
-import features.resources.runtime.skipsBundledCoreConfigCheck
+import app.modes.isRootRunMode
+import engine.root.boxd.BoxdClient
+import engine.root.boxd.BoxdToken
+import features.resources.runtime.singBoxResourceFilesDir
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 
 internal fun validateSingBoxRuntimeConfiguration(
     context: Context,
@@ -23,6 +29,23 @@ internal fun validateSingBoxRuntimeConfiguration(
         exposePorts = false,
         customResourceFileOverrides = customResourceFileOverrides,
     )
-    if (context.skipsBundledCoreConfigCheck(state.runMode)) return
-    SingBoxConfigChecker.check(encodeSingBoxJson(generated))
+    SingBoxConfigChecker.check(generated)
+    if (!state.runMode.isRootRunMode()) return
+
+    val candidate = try {
+        Files.createTempFile(
+            context.singBoxResourceFilesDir().toPath(),
+            "config-check-",
+            ".json",
+            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")),
+        ).toFile()
+    } catch (_: IOException) {
+        return
+    }
+    try {
+        candidate.writeText(encodeSingBoxJson(generated))
+        BoxdClient { BoxdToken.readOrCreate(context) }.check(candidate.absolutePath)?.let { error(it) }
+    } finally {
+        candidate.delete()
+    }
 }

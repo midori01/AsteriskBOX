@@ -69,7 +69,6 @@ import features.monitoring.ConnectionMonitorStatus
 import features.monitoring.ConnectionSort
 import features.monitoring.MonitoringConnectionsFocusState
 import features.monitoring.overlay.ConnectionOverlayToggle
-import features.monitoring.MonitoringDnsSummary
 import features.monitoring.MonitoringIntent
 import features.monitoring.MonitoringScaffold
 import features.monitoring.MonitoringMenuGroupHeader
@@ -82,9 +81,6 @@ import features.monitoring.ObserveMonitoring
 import features.monitoring.buildMonitoringConnectionsFocusState
 import features.monitoring.clearDisplayedConnections
 import features.monitoring.discardDisplayedConnection
-import features.monitoring.dns.DnsRecord
-import features.monitoring.dns.DnsRecordFilter
-import features.monitoring.dns.filterDnsRecords
 import features.monitoring.reduceConnections
 import features.monitoring.resolveDisplayedConnections
 import features.proxy.app.model.ProxyAppIconRequest
@@ -130,9 +126,6 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
     val iconSizePx = with(LocalDensity.current) { ANDROID_APP_ICON_SIZE_DP.dp.roundToPx() }
     var query by rememberSaveable { mutableStateOf("") }
     var dnsQuery by rememberSaveable { mutableStateOf("") }
-    var dnsFilter by rememberSaveable { mutableStateOf<DnsRecordFilter?>(null) }
-    var selectedDnsUpstream by rememberSaveable { mutableStateOf<String?>(null) }
-    val dnsListState = rememberLazyListState()
     val dnsAvailable by services.monitoring.dnsAvailable.collectAsState(initial = null)
     val tabs = remember(dnsAvailable) {
         ConnectionMonitorTab.entries.filter { it != ConnectionMonitorTab.Dns || dnsAvailable == true }
@@ -152,7 +145,6 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
     var showCloseAllConfirmation by rememberSaveable { mutableStateOf(false) }
     var operationInProgress by rememberSaveable { mutableStateOf(false) }
     var paused by remember { mutableStateOf(false) }
-    var frozenDns by remember { mutableStateOf<MonitoringDnsSummary?>(null) }
     var frozenConnections by remember { mutableStateOf(connections) }
     val history = remember { ConnectionPageHistory(SingBoxConnection::id) }
     var pageSnapshot by remember { mutableStateOf(ConnectionPageSnapshot<SingBoxConnection>()) }
@@ -172,7 +164,6 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
         if (restarted || !appState.proxyRunning) {
             showCloseAllConfirmation = false
             paused = false
-            frozenDns = null
             selectedId = null
             frozenPageSnapshot = pageSnapshot
             frozenConnections = connections
@@ -197,29 +188,7 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
             directLabel = directLabel,
         )
     }
-    ObserveMonitoring(if (showDns) MonitoringIntent.Dns else MonitoringIntent.Connections)
-    val dnsState = if (showDns && appState.proxyRunning) {
-        val dns = frozenDns ?: services.monitoring.dns.collectAsState().value
-        if (dns.status == ConnectionMonitorStatus.ServiceStopped) {
-            MonitoringDnsSummary(status = ConnectionMonitorStatus.Loading)
-        } else dns
-    } else MonitoringDnsSummary()
-    val filteredDnsRecords = when {
-        !showDns -> emptyList()
-        dnsFilter == null && dnsQuery.isBlank() && selectedDnsUpstream == null -> dnsState.records
-        else -> {
-            val filter = dnsFilter
-            val query = dnsQuery
-            val upstream = selectedDnsUpstream
-            val records = dnsState.records
-            key(filter, query, upstream) {
-                val filtered by produceState<List<DnsRecord>?>(null, records) {
-                    value = withContext(Dispatchers.Default) { filterDnsRecords(records, filter, query, upstream) }
-                }
-                filtered
-            }
-        }
-    }
+    if (!showDns) ObserveMonitoring(MonitoringIntent.Connections)
 
     val displayedConnections = resolveDisplayedConnections(
         latest = connections,
@@ -320,22 +289,7 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
         },
     ) { contentPadding ->
         if (showDns) {
-            DnsMonitorContent(
-                status = dnsState.status,
-                records = dnsState.records,
-                filteredRecords = filteredDnsRecords,
-                paused = frozenDns != null,
-                onTogglePaused = { frozenDns = dnsState.takeIf { frozenDns == null } },
-                error = if (dnsState.unsupported) stringResource(R.string.monitor_dns_unsupported) else "",
-                hasActiveFilter = dnsFilter != null || dnsQuery.isNotBlank() || selectedDnsUpstream != null,
-                filter = dnsFilter,
-                onFilterChange = { dnsFilter = it },
-                selectedUpstream = selectedDnsUpstream,
-                onUpstreamSelect = { selectedDnsUpstream = it },
-                iconSizePx = iconSizePx,
-                listState = dnsListState,
-                contentPadding = contentPadding,
-            )
+            DnsMonitorContent(contentPadding = contentPadding, query = dnsQuery)
             return@MonitoringScaffold
         }
         val selectedConnection = selectedId?.let { id -> visibleConnections.firstOrNull { it.id == id } }

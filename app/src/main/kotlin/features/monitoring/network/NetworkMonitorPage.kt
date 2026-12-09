@@ -94,11 +94,8 @@ internal fun NetworkMonitorPage(padding: PaddingValues) {
     val sessionKey = listOf(
         appState.runMode, appState.proxyRunning, runtime.running, runtime.control, rootGeneration, serviceEpoch,
     )
-    var bundledCore by remember(sessionKey) { mutableStateOf(false) }
-    LaunchedEffect(sessionKey) {
-        bundledCore = appState.proxyRunning && runtime.running && services.singBoxRuntime.usesBundledCore(appState.runMode)
-    }
-    val showGroupPicker = bundledCore && groups.isNotEmpty()
+    // The bundled core's command API has no proxy IP probe, so only the current network is measured.
+    val showGroupPicker = false
     var selectedGroup by remember(sessionKey) { mutableStateOf<String?>(null) }
     val target = if (showGroupPicker) groups.firstOrNull { it.tag == selectedGroup } else null
     val selectedOutbound = runtime.proxies.groups.firstOrNull { it.name == target?.tag }?.now

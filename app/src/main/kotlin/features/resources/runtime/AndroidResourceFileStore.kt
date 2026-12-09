@@ -397,10 +397,7 @@ internal fun Context.singBoxResourceFilePaths(): SingBoxResourceFilePaths {
     return AndroidResourceFileStore(this).currentPaths()
 }
 
-/**
- * A ROOT run with a user-supplied core skips checks made by the bundled core, which may reject
- * fields that only the custom core understands. That core reports its own errors when it starts.
- */
+/** Identifies custom ROOT cores for outbound formatting and bundled-core runtime features. */
 internal fun Context.skipsBundledCoreConfigCheck(runMode: Int): Boolean =
     runMode.isRootRunMode() && AndroidResourceFileStore(this).hasCustomSingBoxCore()
 
