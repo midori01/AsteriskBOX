@@ -28,8 +28,8 @@ AsteriskBOX is now available for testing on Google Play. [Join the test group](h
 
 ### boxd
 
-- Supervises sing-box, prepares Android tethering offload for TUN, and applies the optional system IPv6 disabler.
-- Runs schedule and Wi-Fi automation and restores system IPv6 settings when the service stops.
+- Supervises sing-box, prepares Android tethering offload for TUN, and applies IPv6 leak protection for proxied apps.
+- Runs schedule and Wi-Fi automation and removes the routing rules when the service stops.
 
 ## Resource Files
 

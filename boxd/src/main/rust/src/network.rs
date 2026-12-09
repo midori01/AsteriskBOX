@@ -1,21 +1,11 @@
 use crate::{
     config::{Tun, interface_name},
-    log::Log,
     netlink::{self, ACK, DUMP, Packet, Socket, attribute, u32_at},
     sys,
 };
-use std::{
-    collections::{HashMap, HashSet},
-    fs::{File, OpenOptions},
-    io,
-    os::unix::fs::{FileExt, OpenOptionsExt},
-};
+use std::{collections::HashSet, io};
 
-const GROUPS: u32 = 1 | (1 << 4) | (1 << 8) | (1 << 18); // Link, IPv4/IPv6 addresses, IPv6 rules.
-const NETD_TABLE_OFFSET: u32 = 1000;
-const NETD_EXPLICIT: u32 = 0x10000;
-const NETD_NET_ID: u32 = 0xffff;
-const NETD_PERMISSION: u32 = 0xc0000;
+const GROUPS: u32 = 1 | (1 << 4) | (1 << 8); // Link and IPv4/IPv6 addresses.
 const CLSACT_INGRESS: u32 = 0xffff_fff2;
 const TETHER_PROGRAM: &[u8] = b"prog_offload_schedcls_tether_";
 
@@ -47,9 +37,7 @@ impl Monitor {
                                     libc::RTM_NEWLINK
                                     | libc::RTM_DELLINK
                                     | libc::RTM_NEWADDR
-                                    | libc::RTM_DELADDR
-                                    | libc::RTM_NEWRULE
-                                    | libc::RTM_DELRULE,
+                                    | libc::RTM_DELADDR,
                                 ..
                             }) => changed = true,
                             _ => {}
@@ -66,11 +54,7 @@ impl Monitor {
     }
 }
 
-pub async fn inspect(
-    ipv6: bool,
-    tun: Option<Tun>,
-    full: bool,
-) -> io::Result<(HashSet<Link>, Vec<String>)> {
+pub async fn inspect(tun: Option<Tun>, full: bool) -> io::Result<Vec<String>> {
     let mut socket = Socket::open(libc::NETLINK_ROUTE, 0)?;
     let mut links = HashSet::new();
     socket
@@ -83,31 +67,6 @@ pub async fn inspect(
         })
         .await?;
 
-    let mut guarded = HashSet::new();
-    if ipv6 || full {
-        let mut output = HashSet::new();
-        let mut unrestricted = HashSet::new();
-        let mut rule = [0; 12];
-        rule[0] = libc::AF_INET6 as u8;
-        socket
-            .request(libc::RTM_GETRULE, DUMP, &rule, |packet| {
-                if packet.kind == libc::RTM_NEWRULE {
-                    data_rule(packet.body, &mut output, &mut unrestricted);
-                }
-            })
-            .await?;
-        if ipv6 {
-            guarded = output
-                .into_iter()
-                .filter(|link| {
-                    link.1 != "lo"
-                        && !link.1.starts_with("ipsec")
-                        && unrestricted.contains(&(link.0 + NETD_TABLE_OFFSET))
-                        && links.contains(link)
-                })
-                .collect();
-        }
-    }
     if full {
         socket
             .request(libc::RTM_GETADDR, DUMP, &[0; 8], |_| {})
@@ -132,39 +91,13 @@ pub async fn inspect(
             }
         }
     }
-    Ok((guarded, warnings))
+    Ok(warnings)
 }
 
 fn parse_link(body: &[u8]) -> Option<Link> {
     let index = u32_at(body, 4)?;
     let name = netlink::string(attribute(body.get(16..)?, 3)?)?;
     (index != 0 && interface_name(name)).then(|| (index, name.to_owned()))
-}
-
-fn data_rule(body: &[u8], output: &mut HashSet<Link>, unrestricted: &mut HashSet<u32>) {
-    let [family, _, _, _, table, _, _, action, ..] = body else {
-        return;
-    };
-    if i32::from(*family) != libc::AF_INET6 || *action != 1 {
-        return;
-    }
-    let Some(attrs) = body.get(12..) else { return };
-    let value = |kind| attribute(attrs, kind).and_then(|bytes| u32_at(bytes, 0));
-    let table = value(15).unwrap_or(u32::from(*table)); // FRA_TABLE
-    if !(NETD_TABLE_OFFSET + 1..1_000_000_000).contains(&table) {
-        return;
-    }
-    if let Some(name) = attribute(attrs, 17).and_then(netlink::string) {
-        // FRA_OIFNAME
-        output.insert((table - NETD_TABLE_OFFSET, name.to_owned()));
-    } else if let (Some(mark), Some(mask)) = (value(10), value(16)) // FRA_FWMARK, FRA_FWMASK
-        && attribute(attrs, 20).is_none() // FRA_UID_RANGE
-        && mask & (NETD_EXPLICIT | NETD_NET_ID) == NETD_EXPLICIT | NETD_NET_ID
-        && mark & NETD_EXPLICIT != 0 && mark & NETD_NET_ID != 0
-        && mark & mask & NETD_PERMISSION == 0
-    {
-        unrestricted.insert(table);
-    }
 }
 
 async fn remove_offload(
@@ -209,79 +142,4 @@ async fn remove_offload(
             .await?;
     }
     Ok(())
-}
-
-#[derive(Default)]
-pub struct Ipv6 {
-    original: HashMap<Link, u8>,
-}
-
-impl Ipv6 {
-    pub fn apply(&mut self, selected: &HashSet<Link>, log: &mut Log) -> io::Result<()> {
-        let _ = self.restore_except(selected, log);
-        for link in selected {
-            if let Some(file) = ipv6_file(link)? {
-                let mut current = [0; 1];
-                file.read_exact_at(&mut current, 0)?;
-                if current != *b"1" {
-                    file.write_all_at(b"1\n", 0)?;
-                }
-                self.original.entry(link.clone()).or_insert(current[0]);
-            } else {
-                self.original.remove(link);
-            }
-        }
-        Ok(())
-    }
-
-    pub fn restore(&mut self, log: &mut Log) -> io::Result<()> {
-        self.restore_except(&HashSet::new(), log)
-    }
-
-    fn restore_except(&mut self, selected: &HashSet<Link>, log: &mut Log) -> io::Result<()> {
-        let mut result = Ok(());
-        self.original.retain(|link, original| {
-            if selected.contains(link) {
-                return true;
-            }
-            let restored = ipv6_file(link).and_then(|file| {
-                if let Some(file) = file {
-                    file.write_all_at(&[*original, b'\n'], 0)?;
-                }
-                Ok(())
-            });
-            if let Err(error) = restored {
-                log.write(
-                    "warn",
-                    "network",
-                    "ipv6-restore-failed",
-                    &format!("IPv6 restore on {} failed ({error})", link.1),
-                );
-                result = Err(error);
-                return true;
-            }
-            false
-        });
-        result
-    }
-}
-
-fn ipv6_file((index, name): &Link) -> io::Result<Option<File>> {
-    if sys::interface_index(name)? != Some(*index) {
-        return Ok(None);
-    }
-    let path = format!("/proc/sys/net/ipv6/conf/{name}/disable_ipv6");
-    let result = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .custom_flags(libc::O_NOFOLLOW)
-        .open(path);
-    if sys::interface_index(name)? != Some(*index) {
-        Ok(None)
-    } else {
-        match result {
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-            result => result.map(Some),
-        }
-    }
 }

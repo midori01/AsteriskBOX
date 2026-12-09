@@ -1202,8 +1202,6 @@
     <string name="settings_root_boot_script_failed">Failed to update start on boot</string>
     <string name="settings_root_boot_script_summary">Generate service.d startup script</string>
     <string name="settings_root_ebpf_bypass_direct_cidrs">Bypass direct addresses</string>
-    <string name="settings_root_ipv6_disabler">Disable system IPv6</string>
-    <string name="settings_root_ipv6_disabler_summary">Prevent WebRTC IPv6 address leaks</string>
     <string name="root_gate_title">ROOT access required</string>
     <string name="root_gate_message">MidoriBOX works only on rooted devices. Both TUN and eBPF run as root under boxd. Grant MidoriBOX root access in your root manager (Magisk, KernelSU or APatch), then retry.</string>
     <string name="settings_root_required">No ROOT access detected!</string>
