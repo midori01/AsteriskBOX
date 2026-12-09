@@ -266,6 +266,8 @@ internal class PublicNetworkProbeClient(
                                         asn = parsed.asn,
                                         colo = parsed.colo,
                                         warp = parsed.warp,
+                                        latitude = parsed.latitude,
+                                        longitude = parsed.longitude,
                                     )
                                 }
 

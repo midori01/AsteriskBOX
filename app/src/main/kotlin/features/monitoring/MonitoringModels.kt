@@ -6,10 +6,12 @@ package features.monitoring
 import engine.singbox.runtime.SingBoxConnectionsState
 import engine.singbox.runtime.SingBoxTrafficSample
 import engine.singbox.runtime.connectionCounts
+import features.home.HomeProxyCountryFlow
 import features.monitoring.dns.DnsRecord
 import features.monitoring.resource.ProcessStatsSample
 import features.monitoring.resource.ProcessStatsSourceKind
 import features.monitoring.network.LocalNetworkSnapshot
+import features.monitoring.network.PublicAddressProbeResult
 import features.monitoring.network.PublicNetworkProbeState
 import features.monitoring.traffic.TrafficBytes
 
@@ -49,6 +51,7 @@ internal data class MonitoringConnectionsSummary(
     val activeCount: Int? = null,
     val directCount: Int? = null,
     val proxyCount: Int? = null,
+    val proxyFlows: List<HomeProxyCountryFlow> = emptyList(),
     val uploadBytesPerSecond: Long? = null,
     val downloadBytesPerSecond: Long? = null,
     val sessionUploadBytes: Long? = null,
@@ -95,7 +98,12 @@ internal data class MonitoringNetworkSummary(
     val proxyConnected: Boolean = false,
     val local: LocalNetworkSnapshot = LocalNetworkSnapshot(),
     val publicProbe: PublicNetworkProbeState = PublicNetworkProbeState(),
+    val lastExitLocation: PublicAddressProbeResult? = null,
 )
+
+internal fun PublicNetworkProbeState.exitLocationCandidate(): PublicAddressProbeResult? =
+    listOf(ipv4, ipv6, cloudflareIpv4, cloudflareIpv6)
+        .firstOrNull { it.countryCode.trim().length == 2 }
 
 internal data class MonitoringDnsSummary(
     val records: List<DnsRecord> = emptyList(),
