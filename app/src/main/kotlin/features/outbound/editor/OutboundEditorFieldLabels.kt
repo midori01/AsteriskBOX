@@ -11,22 +11,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "0-RTT handshake" -> R.string.outbound_field_zero_rtt_handshake
     "Allow insecure" -> R.string.outbound_field_allow_insecure
     "ALPN" -> R.string.outbound_field_alpn
-    "GSO" -> R.string.outbound_field_gso
-    "MTU" -> R.string.outbound_field_mtu
-    "Mieru transport" -> R.string.outbound_field_mieru_transport
-    "Multiplexing level" -> R.string.outbound_field_multiplexing_level
-    "Traffic pattern (JSON)" -> R.string.outbound_field_traffic_pattern
-    "Initial MTU" -> R.string.outbound_field_initial_mtu
-    "Blackhole detection" -> R.string.outbound_field_blackhole_detection
-    "Certificates" -> R.string.outbound_field_certificates
-    "Extra paths" -> R.string.outbound_field_extra_paths
-    "Keep-alive interval" -> R.string.outbound_field_keep_alive_interval
-    "Max paths" -> R.string.outbound_field_max_paths
-    "Min MTU" -> R.string.outbound_field_min_mtu
-    "MTU discovery" -> R.string.outbound_field_mtu_discovery
-    "Pinned certificate SHA-256" -> R.string.outbound_field_pinned_cert_sha256
-    "Sub-protocol" -> R.string.outbound_field_sub_protocol
-    "Zero-RTT" -> R.string.outbound_field_zero_rtt
     "Alter ID" -> R.string.outbound_field_alter_id
     "Authenticated length" -> R.string.outbound_field_authenticated_length
     "Authentication bytes" -> R.string.outbound_field_authentication_bytes
@@ -53,11 +37,9 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Connection receive window" -> R.string.outbound_field_connection_receive_window
     "Connection reuse" -> R.string.outbound_field_connection_reuse
     "Curve preferences" -> R.string.outbound_field_curve_preferences
-    "Custom tables" -> R.string.outbound_field_custom_tables
     "Detour outbound" -> R.string.outbound_field_detour_outbound
     "Disable Chrome QUIC fingerprint parroting" ->
         R.string.outbound_field_disable_chrome_quic_fingerprint_parroting
-    "Disable HTTP mask" -> R.string.outbound_field_disable_http_mask
     "Disable path MTU discovery" -> R.string.outbound_field_disable_path_mtu_discovery
     "Disable SNI" -> R.string.outbound_field_disable_sni
     "Disable TCP keep-alive" -> R.string.outbound_field_disable_tcp_keep_alive
@@ -76,29 +58,11 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Flow" -> R.string.outbound_field_flow
     "Global padding" -> R.string.outbound_field_global_padding
     "gRPC service name" -> R.string.outbound_field_grpc_service_name
-    "gRPC authority" -> R.string.outbound_field_grpc_authority
-    "gRPC multi mode" -> R.string.outbound_field_grpc_multi_mode
-    "Header type" -> R.string.outbound_field_header_type
-    "Pinned peer certificate SHA-256" -> R.string.outbound_field_pinned_peer_cert_sha256
-    "Reality ML-DSA-65 verify" -> R.string.outbound_field_reality_mldsa65_verify
-    "Reality spider X" -> R.string.outbound_field_reality_spider_x
-    "TTI" -> R.string.outbound_field_tti
-    "VLESS Encryption" -> R.string.outbound_field_vless_encryption
-    "XDRIVE extra (JSON)" -> R.string.outbound_field_xdrive_extra
-    "XHTTP extra (JSON)" -> R.string.outbound_field_xhttp_extra
-    "Storage service" -> R.string.outbound_field_storage_service
-    "Remote folder" -> R.string.outbound_field_remote_folder
-    "Storage secrets" -> R.string.outbound_field_storage_secrets
-    "XHTTP mode" -> R.string.outbound_field_xhttp_mode
-    "Xray finalmask (JSON)" -> R.string.outbound_field_xray_finalmask
-    "Xray stream settings (JSON)" -> R.string.outbound_field_xray_stream_settings
     "Headers" -> R.string.outbound_field_headers
     "Heartbeat interval" -> R.string.outbound_field_heartbeat_interval
     "Host" -> R.string.outbound_field_host
     "Host key algorithms" -> R.string.outbound_field_host_key_algorithms
     "Host keys" -> R.string.outbound_field_host_keys
-    "HTTP mask mode" -> R.string.outbound_field_http_mask_mode
-    "HTTP mask TLS" -> R.string.outbound_field_http_mask_tls
     "HTTP method" -> R.string.outbound_field_http_method
     "HTTP version" -> R.string.outbound_field_http_version
     "Disable HTTP version fallback" -> R.string.outbound_field_http_disable_version_fallback
@@ -109,7 +73,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Insecure concurrency" -> R.string.outbound_field_insecure_concurrency
     "IPv4 bind address" -> R.string.outbound_field_ipv4_bind_address
     "IPv6 bind address" -> R.string.outbound_field_ipv6_bind_address
-    "Key" -> R.string.outbound_field_key
     "Keep-alive period" -> R.string.outbound_field_keep_alive_period
     "Key exchange algorithms" -> R.string.outbound_field_key_exchange_algorithms
     "MAC algorithms" -> R.string.outbound_field_mac_algorithms
@@ -117,17 +80,14 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Maximum concurrent streams" -> R.string.outbound_field_maximum_concurrent_streams
     "Maximum early data" -> R.string.outbound_field_maximum_early_data
     "Maximum packet size" -> R.string.outbound_field_maximum_packet_size
-    "Maximum padding (%)" -> R.string.outbound_field_maximum_padding
     "Maximum port hopping interval" -> R.string.outbound_field_maximum_port_hopping_interval
     "Maximum streams" -> R.string.outbound_field_maximum_streams
     "Maximum TLS version" -> R.string.outbound_field_maximum_tls_version
     "Minimum idle sessions" -> R.string.outbound_field_minimum_idle_sessions
     "Minimum packet size" -> R.string.outbound_field_minimum_packet_size
-    "Minimum padding (%)" -> R.string.outbound_field_minimum_padding
     "Minimum streams" -> R.string.outbound_field_minimum_streams
     "Minimum TLS version" -> R.string.outbound_field_minimum_tls_version
     "Multiplex" -> R.string.outbound_field_multiplex
-    "Multiplex mode" -> R.string.outbound_field_multiplex_mode
     "Multiplex protocol" -> R.string.outbound_field_multiplex_protocol
     "Network" -> R.string.outbound_field_network
     "Network strategy" -> R.string.outbound_field_network_strategy
@@ -149,7 +109,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Private key" -> R.string.outbound_field_private_key
     "Private key passphrase" -> R.string.outbound_field_private_key_passphrase
     "Private key path" -> R.string.outbound_field_private_key_path
-    "Pure downlink" -> R.string.outbound_field_pure_downlink
     "QUIC congestion control" -> R.string.outbound_field_quic_congestion_control
     "QUIC keep-alive period" -> R.string.outbound_field_quic_keep_alive_period
     "QUIC session receive window" -> R.string.outbound_field_quic_session_receive_window
@@ -168,7 +127,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Snell version" -> R.string.outbound_field_snell_version
     "SOCKS version" -> R.string.outbound_field_socks_version
     "Stream receive window" -> R.string.outbound_field_stream_receive_window
-    "Table mode" -> R.string.outbound_field_table_mode
     "TCP Fast Open" -> R.string.outbound_field_tcp_fast_open
     "TCP keep-alive" -> R.string.outbound_field_tcp_keep_alive
     "TCP keep-alive interval" -> R.string.outbound_field_tcp_keep_alive_interval
@@ -190,8 +148,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "User" -> R.string.outbound_field_user
     "User key" -> R.string.outbound_field_user_key
     "Username" -> R.string.outbound_field_username
-    "uTLS" -> R.string.outbound_field_utls
-    "uTLS fingerprint" -> R.string.outbound_field_utls_fingerprint
     "UUID" -> R.string.outbound_field_uuid
     else -> error("Missing outbound field string resource: $label")
 }

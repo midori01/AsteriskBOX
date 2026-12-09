@@ -115,7 +115,7 @@ internal fun SingBoxOverrideScriptPage(padding: PaddingValues) {
                                     result = try {
                                         withContext(Dispatchers.Default) {
                                             debugSingBoxConfigOverride(
-                                                SingBoxConfigCompiler.generate(context, snapshot), script, snapshot.pluginProtocols,
+                                                SingBoxConfigCompiler.generate(context, snapshot), script,
                                             )
                                         }
                                     } catch (cancelled: CancellationException) {

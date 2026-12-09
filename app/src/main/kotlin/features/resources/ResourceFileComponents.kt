@@ -11,7 +11,6 @@ import ui.components.AsteriskDropdownMenuItem
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,10 +21,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -207,110 +204,18 @@ internal fun ResourceOverviewCard(
 }
 
 @Composable
-internal fun CustomResourceSourceEditorSheet(
-    show: Boolean,
-    directCidrIpv4UrlState: TextFieldState,
-    directCidrIpv6UrlState: TextFieldState,
-    onDismissRequest: () -> Unit,
-    onSave: () -> Unit,
-) {
-    val sourceUrlStates = listOf(
-        directCidrIpv4UrlState,
-        directCidrIpv6UrlState,
-    )
-    val sourceUrlsValid = sourceUrlStates.all { state ->
-        state.text.toString().trim().let { url ->
-            url.isBlank() || url.isValidHttpResourceUrl()
-        }
-    }
-    val invalidSourceUrlMessage = stringResource(
-        R.string.settings_resource_files_custom_url_invalid,
-    )
-    AsteriskModalBottomSheet(
-        show = show,
-        onDismissRequest = onDismissRequest,
-        title = stringResource(R.string.settings_resource_files_source_custom_title),
-        startAction = {
-            AsteriskCancelButton(
-                onClick = onDismissRequest,
-            )
-        },
-        endAction = {
-            AsteriskSaveButton(
-                enabled = sourceUrlsValid,
-                onClick = onSave,
-            )
-        },
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 280.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ResourceUrlField(
-                    directCidrIpv4UrlState,
-                    ResourceFileDirectCidrIpv4Name,
-                    invalidSourceUrlMessage,
-                )
-                ResourceUrlField(
-                    directCidrIpv6UrlState,
-                    ResourceFileDirectCidrIpv6Name,
-                    invalidSourceUrlMessage,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResourceUrlField(
-    state: TextFieldState,
-    label: String,
-    invalidUrlMessage: String,
-) {
-    val value = state.text.toString().trim()
-    val invalid = value.isNotBlank() && !value.isValidHttpResourceUrl()
-    OutlinedTextField(
-        state = state,
-        label = { Text(label) },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        isError = invalid,
-        supportingText = if (invalid) {
-            { Text(invalidUrlMessage) }
-        } else {
-            null
-        },
-        shape = AsteriskShapeTokens.InnerContainer,
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
 internal fun ResourceFileCard(
     fileName: String,
     status: ResourceFileStatus,
     onReplace: () -> Unit,
     modifier: Modifier = Modifier,
-    updateState: ResourceFileUpdateDisplayState = ResourceFileUpdateDisplayState.Idle,
-    onUpdate: (() -> Unit)? = null,
     onRestore: (() -> Unit)? = null,
-    onModify: (() -> Unit)? = null,
     description: String? = null,
     actionsEnabled: Boolean = true,
     inGrid: Boolean = false,
 ) {
     val actions = buildList {
-        onUpdate?.let { add(ResourceMenuEntry(ResourceDisplayAction.Update, it)) }
         add(ResourceMenuEntry(ResourceDisplayAction.Replace, onReplace))
-        onModify?.let { add(ResourceMenuEntry(ResourceDisplayAction.Modify, it)) }
         onRestore?.let { add(ResourceMenuEntry(ResourceDisplayAction.Restore, it)) }
     }
     ResourceFileCardSurface(
@@ -319,7 +224,7 @@ internal fun ResourceFileCard(
         status = status,
         modifier = modifier,
         description = description,
-        updateState = updateState,
+        updateState = ResourceFileUpdateDisplayState.Idle,
         actionsEnabled = actionsEnabled,
         inGrid = inGrid,
         actions = actions,
@@ -540,7 +445,6 @@ private fun ResourceVisualKind.icon(): ImageVector {
     return when (this) {
         ResourceVisualKind.Core -> Icons.Rounded.Memory
         ResourceVisualKind.RuleSet -> Icons.Rounded.Policy
-        ResourceVisualKind.Cidr -> Icons.Rounded.Route
         ResourceVisualKind.Custom -> Icons.Rounded.Description
     }
 }

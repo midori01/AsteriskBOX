@@ -33,14 +33,12 @@ import app.collectAppChromeState
 import app.collectAppState
 import app.effects.SingBoxRuntimeSynchronizer
 import app.effects.ProxyStatusSynchronizer
-import app.observeScreenshotProtection
 import data.AppSettingsPreferences
 import features.quicksettings.ProxyQuickSettingsTileService
 import features.settings.locale.ProvideAppLanguage
 import features.settings.locale.localizedAppContext
 import system.AndroidLauncherIcon
 import system.currentSystemUiSnapshot
-import system.setRecentTasksHidden
 import ui.AppTheme
 import ui.components.AsteriskModalBottomSheet
 import ui.feedback.AndroidToastTipNotifier
@@ -61,9 +59,7 @@ class ProxySelectionActivity : ComponentActivity() {
             openMain()
             return
         }
-        setRecentTasksHidden(true)
         enableEdgeToEdge()
-        observeScreenshotProtection()
         setContent {
             ProxySelectionSheet(
                 application = application as AsteriskApplication,

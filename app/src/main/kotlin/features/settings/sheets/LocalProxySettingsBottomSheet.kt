@@ -3,13 +3,9 @@
 
 package features.settings.sheets
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.R
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskSaveButton
@@ -20,38 +16,19 @@ import ui.icons.AsteriskIcons as Icons
 internal fun LocalProxySettingsBottomSheet(
     show: Boolean,
     saving: Boolean,
-    showBpf2SocksBridgePort: Boolean,
-    showInboundProxyPort: Boolean,
-    useTun2SocksProxyPort: Boolean,
-    useBpf2SocksProxyPort: Boolean,
-    lockInboundProxyPort: Boolean,
-    inboundProxyPort: String,
-    bpf2SocksBridgePort: String,
     port: String,
     enableDynamicPort: Boolean,
     listenAllInterfaces: Boolean,
     username: String,
     password: String,
-    onInboundProxyPortChange: (String) -> Unit,
-    onBpf2SocksBridgePortChange: (String) -> Unit,
     onPortChange: (String) -> Unit,
     onEnableDynamicPortChange: (Boolean) -> Unit,
     onListenAllInterfacesChange: (Boolean) -> Unit,
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onDismissRequest: () -> Unit,
-    onSave: (String, String, String, Boolean, Boolean, String, String) -> Unit,
+    onSave: (String, Boolean, Boolean, String, String) -> Unit,
 ) {
-    val bridgePortError = if (showBpf2SocksBridgePort && !lockInboundProxyPort && !isPort(bpf2SocksBridgePort)) {
-        stringResource(R.string.settings_local_proxy_port_invalid)
-    } else {
-        null
-    }
-    val inboundProxyPortError = if (showInboundProxyPort && !lockInboundProxyPort && !isPort(inboundProxyPort)) {
-        stringResource(R.string.settings_local_proxy_port_invalid)
-    } else {
-        null
-    }
     val portError = if (isPort(port)) null else stringResource(R.string.settings_local_proxy_port_invalid)
 
     SettingsModalBottomSheet(
@@ -65,15 +42,10 @@ internal fun LocalProxySettingsBottomSheet(
         },
         endAction = {
             AsteriskSaveButton(
-                enabled = !saving &&
-                    portError == null &&
-                    inboundProxyPortError == null &&
-                    bridgePortError == null,
+                enabled = !saving && portError == null,
                 onClick = {
-                    if (portError == null && inboundProxyPortError == null && bridgePortError == null) {
+                    if (portError == null) {
                         onSave(
-                            inboundProxyPort.trim(),
-                            bpf2SocksBridgePort.trim(),
                             port.trim(),
                             enableDynamicPort,
                             listenAllInterfaces,
@@ -86,38 +58,8 @@ internal fun LocalProxySettingsBottomSheet(
         },
         onDismissRequest = onDismissRequest,
     ) {
-        key(
-            show,
-            showBpf2SocksBridgePort,
-            showInboundProxyPort,
-            useTun2SocksProxyPort,
-            useBpf2SocksProxyPort,
-        ) {
+        key(show) {
             SettingsSheetContent {
-                if (showBpf2SocksBridgePort) {
-                    InboundProxyPortTextField(
-                        value = bpf2SocksBridgePort,
-                        onValueChange = onBpf2SocksBridgePortChange,
-                        label = stringResource(R.string.settings_bpf2socks_bridge_port),
-                        errorText = bridgePortError,
-                        enabled = !lockInboundProxyPort,
-                    )
-                }
-                if (showInboundProxyPort) {
-                    InboundProxyPortTextField(
-                        value = inboundProxyPort,
-                        onValueChange = onInboundProxyPortChange,
-                        label = stringResource(
-                            when {
-                                useBpf2SocksProxyPort -> R.string.settings_bpf2socks_socks5_port
-                                useTun2SocksProxyPort -> R.string.settings_tun2socks_socks5_port
-                                else -> R.string.settings_transparent_proxy_port
-                            },
-                        ),
-                        errorText = inboundProxyPortError,
-                        enabled = !lockInboundProxyPort,
-                    )
-                }
                 SettingsTextField(
                     value = port,
                     onValueChange = onPortChange,
@@ -154,37 +96,5 @@ internal fun LocalProxySettingsBottomSheet(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun InboundProxyPortTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    errorText: String?,
-    enabled: Boolean,
-) {
-    if (enabled) {
-        SettingsTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = label,
-            errorText = errorText,
-            keyboardOptions = fiveDigitKeyboardOptions(),
-            sanitizeInput = ::sanitizeFiveDigitInput,
-        )
-    } else {
-        SheetTextField(
-            value = value,
-            onValueChange = {},
-            label = label,
-            enabled = false,
-            keyboardOptions = fiveDigitKeyboardOptions(),
-            sanitizeInput = ::sanitizeFiveDigitInput,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
-        )
     }
 }

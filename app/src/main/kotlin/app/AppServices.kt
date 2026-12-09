@@ -8,7 +8,6 @@ import android.net.Uri
 import data.backup.AppBackupUseCase
 import engine.proxy.AndroidProxyEngine
 import engine.proxy.ProxyServiceUseCase
-import engine.proxy.VpnPermissionRequester
 import engine.singbox.runtime.SingBoxRuntimeRepository
 import features.logs.CoreLogRepository
 import features.monitoring.MonitoringRepository
@@ -20,9 +19,7 @@ import features.resources.ResourceFileUpdateCoordinator
 import features.resources.ResourceFileUseCase
 import features.settings.usecase.SwitchRunModeUseCase
 import features.settings.usecase.ApplyServiceControlUseCase
-import features.enhancement.EnhancementModuleCoordinator
 import features.settings.usecase.RootBootScriptUseCase
-import features.settings.usecase.RootEbpfProbeUseCase
 import features.subscription.usecase.OutboundSubscriptionUpdater
 import features.subscription.usecase.SubscriptionInstallConfigUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -53,13 +50,10 @@ internal data class AppServices(
     val monitoring: MonitoringRepository,
     val connectionMonitorOverlay: ConnectionMonitorOverlay,
     val proxyServiceUseCase: ProxyServiceUseCase,
-    val requestVpnPermission: VpnPermissionRequester,
     val requestConnectionOverlayPermission: () -> Boolean,
     val switchRunModeUseCase: SwitchRunModeUseCase,
     val applyServiceControlUseCase: ApplyServiceControlUseCase,
-    val enhancementModuleCoordinator: EnhancementModuleCoordinator,
     val rootBootScriptUseCase: RootBootScriptUseCase,
-    val rootEbpfProbeUseCase: RootEbpfProbeUseCase,
     val tipNotifier: AndroidToastTipNotifier,
     val logFileCreator: suspend (String) -> Uri?,
     /** Creates the text document a group's share links are exported to. */

@@ -5,7 +5,7 @@ package features.proxy.app.model
 
 /**
  * One stored proxy app selection: `<userId>:<packageName>`, or a bare package name that
- * belongs to the current user. The selection list, the clipboard codec, the VPN policy and
+ * belongs to the current user. The selection list, the clipboard codec and
  * the ROOT UID resolver all parse keys here so they agree on which entries are valid.
  */
 internal data class ProxyAppSelectionKey(

@@ -19,8 +19,6 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Cable
 import androidx.compose.material.icons.rounded.CellTower
@@ -46,7 +44,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.FilterAlt
@@ -97,9 +94,7 @@ import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.UTurnLeft
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.ViewModule
@@ -126,8 +121,6 @@ internal object AsteriskIcons {
         val ArrowUpward: ImageVector = MaterialIcons.Rounded.ArrowUpward
         val AutoAwesome: ImageVector = MaterialIcons.Rounded.AutoAwesome
         val AutoFixHigh: ImageVector = MaterialIcons.Rounded.AutoFixHigh
-        val Block: ImageVector = MaterialIcons.Rounded.Block
-        val Bluetooth: ImageVector = MaterialIcons.Rounded.Bluetooth
         val BugReport: ImageVector = MaterialIcons.Rounded.BugReport
         val Cable: ImageVector = MaterialIcons.Rounded.Cable
         val CellTower: ImageVector = MaterialIcons.Rounded.CellTower
@@ -155,7 +148,6 @@ internal object AsteriskIcons {
         val EditNote: ImageVector = MaterialIcons.Rounded.EditNote
         val ErrorOutline: ImageVector = MaterialIcons.Rounded.ErrorOutline
         val ExpandMore: ImageVector = MaterialIcons.Rounded.ExpandMore
-        val Extension: ImageVector = MaterialIcons.Rounded.Extension
         val FileDownload: ImageVector = MaterialIcons.Rounded.FileDownload
         val FileUpload: ImageVector = MaterialIcons.Rounded.FileUpload
         val FilterAlt: ImageVector = MaterialIcons.Rounded.FilterAlt
@@ -218,9 +210,7 @@ internal object AsteriskIcons {
         val Timer: ImageVector = MaterialIcons.Rounded.Timer
         val TravelExplore: ImageVector = MaterialIcons.Rounded.TravelExplore
         val Tune: ImageVector = MaterialIcons.Rounded.Tune
-        val UTurnLeft: ImageVector = MaterialIcons.Rounded.UTurnLeft
         val Upload: ImageVector = MaterialIcons.Rounded.Upload
-        val Usb: ImageVector = MaterialIcons.Rounded.Usb
         val ViewAgenda: ImageVector = MaterialIcons.Rounded.ViewAgenda
         val ViewColumn: ImageVector = MaterialIcons.Rounded.ViewColumn
         val ViewModule: ImageVector = MaterialIcons.Rounded.ViewModule

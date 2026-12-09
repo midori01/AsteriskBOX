@@ -5,12 +5,9 @@ package features.outbound.editor
 
 import engine.singbox.config.SingBoxDeprecatedConfigValidator
 import engine.singbox.config.SingBoxJson
-import engine.singbox.plugin.normalizedVlessTransport
 import features.outbound.model.HYSTERIA2_DISABLE_CHROME_PARROT
 import features.outbound.model.ImportedSingBoxOutbound
 import features.outbound.model.encodeHysteriaPortRange
-import features.outbound.model.isMieruCredential
-import features.outbound.model.isMieruMtu
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -19,7 +16,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
-import utils.normalizeCertificateFingerprint
 
 internal data class OutboundEditorValidationError(
     val path: String,
@@ -146,7 +142,7 @@ internal data class OutboundEditorDocument(
                 else -> result
             }
         }
-        return result.normalizedVlessTransport()
+        return result
     }
 
     fun setText(path: String, text: String): OutboundEditorDocument {
@@ -175,13 +171,6 @@ internal data class OutboundEditorDocument(
         }
         if (path == "tls.fragment") {
             return copy(value = value.setPath("tls.record_fragment", null).setPath(path, element))
-        }
-        if (type == "vless" && path == "tls.pinned_peer_cert_sha256") {
-            // A single pin is native. Only multiple pins need the Xray extension.
-            val single = ',' !in normalized
-            val updated = value.setPath("tls.certificate_pin_sha256", element.takeIf { single })
-                .setPath(path, element.takeUnless { single })
-            return copy(value = updated)
         }
         return copy(value = value.setPath(path, element))
     }
@@ -258,28 +247,10 @@ internal data class OutboundEditorDocument(
             if (boolean("tls.enabled") && boolean("tls.reality.enabled") && boolean("tls.ech.enabled")) {
                 add(OutboundEditorValidationError("tls.ech.enabled", OutboundEditorValidationReason.REALITY_ECH_CONFLICT))
             }
-            if (type == "vless" && boolean("tls.enabled")) {
-                val pins = text("tls.pinned_peer_cert_sha256")
-                if (pins.isNotBlank() && (boolean("tls.insecure") || boolean("tls.reality.enabled") ||
-                        runCatching { pins.split(',').forEach(::normalizeCertificateFingerprint) }.isFailure)
-                ) {
-                    add(OutboundEditorValidationError("tls.pinned_peer_cert_sha256", OutboundEditorValidationReason.INVALID_VALUE))
-                }
-            }
             if (type == "snell") {
                 schema.fields.filter { it.path in setOf("network", "obfs_mode") && isVisible(it) }.forEach { field ->
                     if (text(field.path) !in selectOptions(field)) {
                         add(OutboundEditorValidationError(field.path, OutboundEditorValidationReason.INVALID_VALUE))
-                    }
-                }
-            }
-            if (type == "mieru") {
-                if (text("mtu").isNotBlank() && text("mtu").toIntOrNull()?.isMieruMtu() != true) {
-                    add(OutboundEditorValidationError("mtu", OutboundEditorValidationReason.INVALID_VALUE))
-                }
-                for (field in listOf("username", "password")) {
-                    if (!text(field).isMieruCredential()) {
-                        add(OutboundEditorValidationError(field, OutboundEditorValidationReason.INVALID_VALUE))
                     }
                 }
             }

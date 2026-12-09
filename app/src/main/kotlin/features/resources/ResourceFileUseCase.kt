@@ -8,7 +8,6 @@ import android.net.Uri
 import app.AppState
 import app.CustomResourceFileState
 import app.ResourceFileKind
-import app.ResourceFileUpdateSource
 import app.ResourceFilesStatus
 import features.resources.runtime.AndroidResourceFileRepository
 import features.resources.runtime.AndroidResourceCatalogRepository
@@ -39,33 +38,15 @@ class ResourceFileUseCase(
         return repository.status(customResourceFiles)
     }
 
-    suspend fun hasCustomSingBoxCore(): Boolean = repository.hasCustomSingBoxCore()
-
-    internal suspend fun readCidrText(kind: ResourceFileKind): String =
-        repository.readCidrText(kind)
-
-    internal suspend fun saveCidrText(kind: ResourceFileKind, original: String, content: String) =
-        repository.saveCidrText(kind, original, content)
-
     suspend fun restoreBundledDefaults(resourceFileSource: Int): ResourceFilesStatus {
         return repository.restoreBundledDefaults(resourceFileSource)
     }
 
     suspend fun update(
-        source: ResourceFileUpdateSource,
         options: ResourceFileUpdateOptions = ResourceFileUpdateOptions(),
         customResourceFiles: List<CustomResourceFileState> = emptyList(),
     ): ResourceFilesStatus {
-        return repository.update(source, options, customResourceFiles)
-    }
-
-    suspend fun update(
-        kind: ResourceFileKind,
-        source: ResourceFileUpdateSource,
-        options: ResourceFileUpdateOptions = ResourceFileUpdateOptions(),
-        customResourceFiles: List<CustomResourceFileState> = emptyList(),
-    ): ResourceFilesStatus {
-        return repository.update(kind, source, options, customResourceFiles)
+        return repository.update(options, customResourceFiles)
     }
 
     suspend fun updateCustom(
@@ -99,11 +80,6 @@ class ResourceFileUseCase(
         val uri = resourceFilePicker() ?: return null
         return repository.replace(kind, uri, customResourceFiles)
     }
-
-    internal suspend fun replaceSingBoxCore(
-        uri: Uri,
-        customResourceFiles: List<CustomResourceFileState>,
-    ): ResourceFilesStatus = repository.replace(ResourceFileKind.SingBoxCore, uri, customResourceFiles)
 
     suspend fun replaceCustom(
         customFile: CustomResourceFileState,

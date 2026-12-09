@@ -35,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.R
-import engine.singbox.plugin.xrayOnlyVlessTransportFeatures
 import features.settings.SettingsDropdownRow
 import features.settings.SettingsSectionCard
 import features.settings.SettingsSectionTitle
@@ -451,7 +450,7 @@ internal fun OutboundEditorSection.localizedTitle(httpVersion: Int?): String = w
     OutboundEditorSection.DIAL -> stringResource(R.string.outbound_editor_section_dial)
 }
 
-internal fun OutboundEditorSection.summaryRes(document: OutboundEditorDocument, httpVersion: Int?): Int = when (this) {
+internal fun OutboundEditorSection.summaryRes(httpVersion: Int?): Int = when (this) {
     OutboundEditorSection.SERVER -> R.string.outbound_editor_section_server_summary
     OutboundEditorSection.PROTOCOL -> R.string.outbound_editor_section_protocol_summary
     OutboundEditorSection.HTTP_VERSION_OPTIONS -> if (httpVersion == 3) {
@@ -460,14 +459,7 @@ internal fun OutboundEditorSection.summaryRes(document: OutboundEditorDocument, 
         R.string.outbound_editor_section_http2_summary
     }
     OutboundEditorSection.TLS -> R.string.outbound_editor_section_tls_summary
-    OutboundEditorSection.TRANSPORT -> when {
-        document.type != "vless" -> R.string.outbound_editor_section_transport_summary
-        document.text("transport.type").equals("xdrive", ignoreCase = true) ->
-            R.string.outbound_editor_section_xdrive_summary
-        document.value.xrayOnlyVlessTransportFeatures().isNotEmpty() ->
-            R.string.outbound_editor_section_transport_plugin_summary
-        else -> R.string.outbound_editor_section_transport_summary
-    }
+    OutboundEditorSection.TRANSPORT -> R.string.outbound_editor_section_transport_summary
     OutboundEditorSection.MULTIPLEX -> R.string.outbound_editor_section_multiplex_summary
     OutboundEditorSection.QUIC -> R.string.outbound_editor_section_quic_summary
     OutboundEditorSection.DIAL -> R.string.outbound_editor_section_dial_summary

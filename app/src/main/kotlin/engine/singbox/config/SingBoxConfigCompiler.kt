@@ -14,18 +14,10 @@ import app.ManagedRootInboundTag
 import app.ManagedTunInboundTag
 import app.effectiveFakeIpEnabled
 import app.managedRuleSetChoices
-import app.modes.RunModeEbpf
-import app.modes.RunModeTun
-import app.modes.isRootRunMode
 import app.withCanonicalManagedTagReferences
 import app.withPrunedDnsServerReferences
 import app.withResolvedSelectorRegexMembers
 import app.withUnavailableManagedRuleSetsDisabled
-import engine.proxy.usesFlowMetadata
-import engine.singbox.plugin.PluginOutboundPlan
-import engine.singbox.plugin.PluginTarget
-import engine.singbox.plugin.compilePluginOutbounds
-import engine.singbox.plugin.pluginTarget
 import engine.singbox.singBoxControlConfig
 import features.resources.resourceAutoUpdateIntervalMillis
 import features.resources.runtime.singBoxHostsFiles
@@ -52,43 +44,15 @@ internal object SingBoxConfigCompiler {
         runMode: Int = appState.runMode,
         exposePorts: Boolean = true,
         customResourceFileOverrides: Map<Int, File> = emptyMap(),
-    ): String = compileForRuntime(context, appState, runMode, exposePorts, customResourceFileOverrides).config
-
-    internal data class CompiledSingBoxConfig(
-        val config: String,
-        /** Plugin processes the config's plugin outbounds hand off to; empty without any. */
-        val pluginPlans: List<PluginOutboundPlan>,
-        val pluginTarget: PluginTarget,
-    )
-
-    /**
-     * Compiles the config together with its plugin processes: their ports are
-     * allocated by this compilation, so a start or reload publishes both.
-     */
-    fun compileForRuntime(
-        context: Context,
-        appState: AppState,
-        runMode: Int = appState.runMode,
-        exposePorts: Boolean = true,
-        customResourceFileOverrides: Map<Int, File> = emptyMap(),
-    ): CompiledSingBoxConfig {
+    ): String {
         val generated = generate(context, appState, runMode, exposePorts, customResourceFileOverrides)
         val overridden = applySingBoxConfigOverride(
             generated, appState.enableConfigOverrideScript, appState.configOverrideScript,
         )
-        val root = if (runMode == RunModeTun || runMode == RunModeEbpf) {
-            overridden.withRootInboundSelfBypass(Process.myUid())
-        } else {
-            overridden
-        }
-        // Plugin outbounds are compiled after the script so it can add them like any other outbound.
-        val pluginTarget = context.pluginTarget(runMode)
-        val compiled = compilePluginOutbounds(root, appState.pluginProtocols, pluginTarget)
-        val includeFlowMetadata = exposePorts && appState.usesFlowMetadata(runMode)
-        val runtime = if (includeFlowMetadata) compiled.root.withFlowMetadata(context) else compiled.root
-        val encoded = if (includeFlowMetadata) runtime.toString() else encodeSingBoxJson(runtime)
-        if (!context.skipsBundledCoreConfigCheck(runMode)) SingBoxConfigChecker.check(runtime, encoded)
-        return CompiledSingBoxConfig(encoded, compiled.plans, pluginTarget)
+        val runtime = overridden.withRootInboundSelfBypass(Process.myUid())
+        val encoded = encodeSingBoxJson(runtime)
+        if (!context.skipsBundledCoreConfigCheck()) SingBoxConfigChecker.check(runtime, encoded)
+        return encoded
     }
 
     internal fun generate(
@@ -152,11 +116,7 @@ internal object SingBoxConfigCompiler {
             exposePorts = exposePorts,
             managedRuleSets = managedRuleSets,
             hostsResourcePaths = hostsResourcePaths,
-            rootUidPolicy = if (runMode == RunModeEbpf || runMode == RunModeTun) {
-                context.resolveRootInboundUidPolicy(runtimeState)
-            } else {
-                RootInboundUidPolicy()
-            },
+            rootUidPolicy = context.resolveRootInboundUidPolicy(runtimeState),
         )
     }
 
@@ -194,14 +154,14 @@ internal object SingBoxConfigCompiler {
             put("inbounds", inbounds)
             put("endpoints", outboundResult.endpoints)
             put("outbounds", outboundResult.outbounds)
-            if (exposePorts && runMode.isRootRunMode()) {
+            if (exposePorts) {
                 putJsonArray("services") {
                     add(compileApiService(appState))
                 }
             }
             dnsResult?.let { put("dns", it.dns) }
             if (!routeFirst) put("route", route)
-            compileExperimental(appState)?.let { put("experimental", it) }
+            put("experimental", compileExperimental(appState))
         }
         SingBoxDeprecatedConfigValidator.validate(runtime)
         return runtime
@@ -221,13 +181,10 @@ private fun compileApiService(appState: AppState): JsonObject {
     }
 }
 
-private fun compileExperimental(appState: AppState): JsonObject? {
+private fun compileExperimental(appState: AppState): JsonObject {
     // The FakeIP store only matters while the managed FakeIP server is compiled.
     val storeFakeIp = appState.storeFakeIp && appState.effectiveFakeIpEnabled
     // The cache also retains the ROOT mode and downloaded remote rule sets across restarts.
-    val useCacheFile = appState.runMode.isRootRunMode() || storeFakeIp ||
-        appState.storeDns || appState.enableResourceCoreAutoUpdate
-    if (!useCacheFile) return null
     return buildJsonObject {
         putJsonObject("cache_file") {
             put("enabled", true)

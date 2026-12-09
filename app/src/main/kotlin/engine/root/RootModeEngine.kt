@@ -10,19 +10,14 @@ import engine.proxy.ProxyEngineStartRequest
 import engine.proxy.ProxyEngineStatus
 import engine.proxy.ProxyStartRequirementException
 import engine.proxy.ReportedProxyStartException
-import engine.proxy.mode.AndroidModeProxyEngine
 import engine.root.config.prepareRootConfigBuildContext
 import engine.root.config.RootModeStartConfig
-import engine.root.config.RootBpf2SocksDefaultBridgePort as ConfigRootBpf2SocksDefaultBridgePort
 import engine.root.mode.RootModeCatalog
 import engine.root.mode.RootModeDefinition
-import engine.root.mode.DefaultTproxyPort as ModeDefaultTproxyPort
-import engine.root.mode.DefaultTun2SocksProxyPort as ModeDefaultTun2SocksProxyPort
 import engine.root.publication.rootRuntimeLayout
 import engine.root.runtime.RootEbpfFailureAnalyzer
 import engine.root.runtime.RootFailureReport
 import engine.root.runtime.RootFailureWatcher
-import engine.root.runtime.RootPrivateDnsException
 import engine.root.runtime.RootRuntimeBusyException
 import engine.root.runtime.RootRuntimeConflictException
 import engine.root.runtime.RootSupervisorController
@@ -41,16 +36,16 @@ internal class RootModeEngine(
     private val context: Context,
     private val rootAccess: RootShellGateway,
     private val definition: RootModeDefinition,
-) : AndroidModeProxyEngine {
+) {
     private val controller = RootSupervisorController(context, rootAccess)
 
     internal val daemonMode: engine.root.daemon.config.AsteriskdMode
         get() = definition.daemonMode
 
-    override val runMode: Int
+    val runMode: Int
         get() = definition.runMode
 
-    override suspend fun start(request: ProxyEngineStartRequest): ProxyEngineStatus {
+    suspend fun start(request: ProxyEngineStartRequest): ProxyEngineStatus {
         return start(request, explicitRestart = false, resumeAlreadyChecked = false)
     }
 
@@ -109,10 +104,6 @@ internal class RootModeEngine(
             // example the launcher script refusing to run). Failures that happen after the
             // supervisor already reached `running` are picked up by RootFailureWatcher.
             val attempt = RootFailureWatcher.currentAttempt()
-            if (error is RootPrivateDnsException) {
-                if (RootFailureWatcher.claimTip(attempt)) throw error
-                throw ReportedProxyStartException(error.message.orEmpty(), error)
-            }
             // Preserve the original cause even when diagnostic collection fails.
             val occurredAt = System.currentTimeMillis()
             val report = RootFailureReport.build(
@@ -144,7 +135,7 @@ internal class RootModeEngine(
             .buildConfig(context.prepareRootConfigBuildContext(request))
             .localProxyOptions
 
-    override suspend fun stop(): ProxyEngineStatus {
+    suspend fun stop(): ProxyEngineStatus {
         controller.stopOwn()
         LocalProxyRuntime.clear()
         return status()
@@ -193,7 +184,7 @@ internal class RootModeEngine(
         return controller.proxyStatus(snapshot, runMode, definition.daemonMode)
     }
 
-    override suspend fun status(): ProxyEngineStatus {
+    suspend fun status(): ProxyEngineStatus {
         return controller.proxyStatus(runMode, definition.daemonMode)
     }
 
@@ -204,9 +195,6 @@ internal class RootModeEngine(
         .distinctUntilChanged()
 
     companion object {
-        const val DefaultTproxyPort = ModeDefaultTproxyPort
-        const val DefaultTun2SocksProxyPort = ModeDefaultTun2SocksProxyPort
-        const val DefaultBpf2SocksBridgePort = ConfigRootBpf2SocksDefaultBridgePort
 
         fun createAll(context: Context, rootAccess: RootShellGateway): List<RootModeEngine> =
             RootModeCatalog.definitions.map { definition -> RootModeEngine(context, rootAccess, definition) }

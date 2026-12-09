@@ -1,5 +1,3 @@
-English | [简体中文](README_zh_CN.md)
-
 # AsteriskBOX
 
 Android sing-box GUI client.
@@ -8,48 +6,26 @@ Android sing-box GUI client.
 
 [Asterisk4Magisk](https://t.me/Asterisk4Magisk)
 
+> [!IMPORTANT]
+> MidoriBOX requires ROOT. There is no non-root or VPN mode.
+
 ## Run Modes
 
-### VPN Service
+### TUN
 
-- Works without root permission.
-- Uses Android `VpnService`.
+- Runs sing-box under asteriskd.
+- Uses the sing-box TUN inbound to capture traffic.
 
-### TPROXY(ROOT)
-
-- Runs the local sing-box executable directly with libsu.
-- Uses iptables and policy routing for transparent proxy traffic.
-
-### TUN(ROOT)
-
-- Runs the local sing-box executable directly with libsu.
-- Uses `auto_route` and `auto_redirect` in the sing-box TUN inbound to manage routing.
-
-### eBPF(ROOT)
+### eBPF
 
 - Runs the local sing-box executable directly with libsu.
 - Uses the sing-box eBPF inbound to capture traffic.
 - Availability depends on eBPF support in the device kernel.
 
-### TUN2SOCKS(ROOT)
-
-- Runs the local sing-box executable directly with libsu.
-- Uses `hev-socks5-tunnel` to create a TUN device and send traffic to the sing-box SOCKS5 inbound.
-
-### BPF2SOCKS(ROOT)
-
-- Runs the local sing-box executable directly with libsu.
-- Uses `bpf2socks` to capture traffic and send it to the sing-box SOCKS5 inbound.
-- Availability depends on eBPF support in the device kernel.
-
 ### asteriskd
 
-- Watches local IPv4/IPv6 addresses and tethering interfaces, then refreshes the relevant iptables rules or BPF maps.
+- Supervises sing-box, prepares Android tethering offload for TUN, and applies the optional system IPv6 disabler.
 - Cleans up networking rules owned by the active ROOT mode when the service stops.
-
-## Enhancement Module
-
-[AsteriskEnhance](https://github.com/Asterisk4Magisk/AsteriskEnhance) is an optional module that routes system DNS according to the application list and isolates resolver caches. It requires ROOT and Zygisk Next and supports TPROXY, TUN2SOCKS, and BPF2SOCKS. Enable **Application list enhancement** in settings and follow the installation prompts; reboot after installation or updates.
 
 ## Resource Files
 
@@ -113,7 +89,6 @@ The Android NDK version is pinned by `ProjectConfig.NDK_VERSION` in [`buildSrc/s
 - [@SagerNet/sing-box](https://github.com/SagerNet/sing-box)
 - [@reF1nd/sing-box-releases](https://github.com/reF1nd/sing-box-releases)
 - [@Asterisk4Magisk/AndroidLibBoxLite](https://github.com/Asterisk4Magisk/AndroidLibBoxLite)
-- [@heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)
 - [@topjohnwu/libsu](https://github.com/topjohnwu/libsu)
 - [@android/material3](https://developer.android.com/develop/ui/compose/designsystems/material3)
 - [@mayaxcn/china-ip-list](https://github.com/mayaxcn/china-ip-list)

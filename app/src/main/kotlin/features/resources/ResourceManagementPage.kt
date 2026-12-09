@@ -44,7 +44,6 @@ import app.collectAppState
 import app.customResourceReferenceCounts
 import app.navigation.Route
 import app.nextAvailableCustomResourceFileId
-import app.resourceFileUpdateSource
 import app.statusOf
 import app.withRemovedManagedResourceFiles
 import features.resources.runtime.ResourceFileBatchDownloadFailedException
@@ -76,8 +75,7 @@ fun ResourceManagementPage(
 ) {
     val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
-    val stateStore = LocalAppStateStore.current
-    val appState by stateStore.collectAppState()
+    val appState by LocalAppStateStore.current.collectAppState()
     val updateAppState = LocalUpdateAppState.current
     val services = LocalAppServices.current
     val resourceFileUseCase = services.resourceFileUseCase
@@ -104,10 +102,7 @@ fun ResourceManagementPage(
     val customResourceFileUrlState = rememberTextFieldState()
     val editCustomResourceFileNameState = rememberTextFieldState()
     val editCustomResourceFileUrlState = rememberTextFieldState()
-    var showCustomSourceEditor by remember { mutableStateOf(false) }
     var showResourceAutoUpdateSheet by remember { mutableStateOf(false) }
-    val sourceDirectCidrIpv4UrlState = rememberTextFieldState()
-    val sourceDirectCidrIpv6UrlState = rememberTextFieldState()
     val updatedMessage = stringResource(R.string.settings_resource_files_updated)
     val updatedOneMessage = stringResource(R.string.settings_resource_file_updated)
     val replacedMessage = stringResource(R.string.settings_resource_files_replaced)
@@ -154,17 +149,6 @@ fun ResourceManagementPage(
                 resourceActionRunning = false
             }
         }
-    }
-
-    fun updateResourceFile(kind: ResourceFileKind) {
-        resourceFileUpdateCoordinator.enqueue(
-            ResourceFileUpdateRequest.BuiltIn(
-                kind = kind,
-                source = appState.resourceFileUpdateSource(),
-                options = appState.resourceFileUpdateOptions(),
-                customResourceFiles = appState.customResourceFiles.toList(),
-            ),
-        )
     }
 
     fun updateCustomResourceFile(file: CustomResourceFileState) {
@@ -334,17 +318,6 @@ fun ResourceManagementPage(
         return true
     }
 
-    fun openCustomSourceEditor() {
-        val source = appState.resourceFileUpdateSource()
-        sourceDirectCidrIpv4UrlState.setTextAndPlaceCursorAtEnd(
-            appState.customResourceFileDirectCidrIpv4Url.ifBlank { source.directCidrIpv4Url },
-        )
-        sourceDirectCidrIpv6UrlState.setTextAndPlaceCursorAtEnd(
-            appState.customResourceFileDirectCidrIpv6Url.ifBlank { source.directCidrIpv6Url },
-        )
-        showCustomSourceEditor = true
-    }
-
     LaunchedEffect(appState.customResourceFiles, updateQueueState.completionRevision, resourceActionRunning) {
         if (resourceActionRunning) return@LaunchedEffect
         val registered = appState.customResourceFiles
@@ -388,9 +361,6 @@ fun ResourceManagementPage(
                     val request = result.request
                     val message = when (request) {
                         is ResourceFileUpdateRequest.All -> updatedMessage
-                        is ResourceFileUpdateRequest.BuiltIn -> updatedOneMessage.formatTemplate(
-                            "name" to request.kind.displayName,
-                        )
                         is ResourceFileUpdateRequest.Custom -> updatedOneMessage.formatTemplate(
                             "name" to request.file.name,
                         )
@@ -476,7 +446,6 @@ fun ResourceManagementPage(
         )
         val listPadding = pageListPadding(contentPadding)
         val useResourceGrid = useWideResourceLayout()
-        val builtInFiles = ResourceFileKind.entries.filter { useResourceGrid || it != ResourceFileKind.SingBoxCore }
         val customFiles = appState.customResourceFiles
         val reorderEnabled = customFiles.size > 1 && !resourceActionRunning
         val preview = rememberReorderPreview(
@@ -501,7 +470,7 @@ fun ResourceManagementPage(
                 lazyGridState = gridState,
                 itemCount = preview.items.size,
                 // Overview and both section titles precede the custom cards.
-                indexOffset = 3 + builtInFiles.size,
+                indexOffset = 4,
                 scrollThresholdPadding = verticalReorderScrollThresholdPadding(listPadding),
                 onMove = preview.onMove,
             )
@@ -515,71 +484,21 @@ fun ResourceManagementPage(
                 lazyListState = listState,
                 itemCount = preview.items.size,
                 // Overview, three titles, and the core card precede the resource files.
-                indexOffset = 5 + builtInFiles.size,
+                indexOffset = 5,
                 scrollThresholdPadding = verticalReorderScrollThresholdPadding(listPadding),
                 onMove = preview.onMove,
             )
         }
 
         @Composable
-        fun CoreFileCard(modifier: Modifier = Modifier) {
+        fun CoreFileCard() {
             val kind = ResourceFileKind.SingBoxCore
             ResourceFileCard(
-                modifier = modifier,
                 inGrid = useResourceGrid,
                 fileName = kind.displayName,
                 status = status.statusOf(kind),
-                updateState = updateQueueState.displayStateOf(
-                    ResourceFileUpdateTarget.BuiltIn(kind),
-                ),
                 actionsEnabled = !resourceActionRunning,
                 description = stringResource(R.string.settings_resource_files_root_only),
-                onReplace = {
-                    runResourceFileAction(
-                        action = {
-                            services.replaceSingBoxCore(
-                                currentState = { stateStore.state.value },
-                                onRootStopped = { updateAppState { it.copy(proxyRunning = false) } },
-                            )
-                        },
-                        successMessage = replacedMessage.formatTemplate("name" to kind.displayName),
-                    )
-                },
-                onRestore = {
-                    runResourceFileAction(
-                        action = {
-                            services.restoreSharedSingBoxCore(
-                                state = appState,
-                                onRootStopped = { updateAppState { it.copy(proxyRunning = false) } },
-                            )
-                        },
-                        successMessage = restoredMessage.formatTemplate("name" to kind.displayName),
-                    )
-                },
-            )
-        }
-
-        @Composable
-        fun BuiltInFileCard(kind: ResourceFileKind, modifier: Modifier = Modifier) {
-            if (kind == ResourceFileKind.SingBoxCore) {
-                CoreFileCard(modifier)
-                return
-            }
-            ResourceFileCard(
-                modifier = modifier,
-                inGrid = useResourceGrid,
-                fileName = kind.displayName,
-                status = status.statusOf(kind),
-                updateState = updateQueueState.displayStateOf(
-                    ResourceFileUpdateTarget.BuiltIn(kind),
-                ),
-                actionsEnabled = !resourceActionRunning,
-                onModify = if (kind.isDirectCidrResource() && status.statusOf(kind).exists) {
-                    { navigator.push(Route.ResourceCidrEdit(kind)) }
-                } else {
-                    null
-                },
-                onUpdate = { updateResourceFile(kind) },
                 onReplace = {
                     runResourceFileAction(
                         action = { resourceFileUseCase.replace(kind, appState.customResourceFiles) },
@@ -658,16 +577,11 @@ fun ResourceManagementPage(
                 updating = updateQueueState.isBusy,
                 actionsEnabled = !resourceActionRunning,
                 onSourceChange = { index ->
-                    if (index == ResourceFileSourceCustom) {
-                        openCustomSourceEditor()
-                    } else {
-                        updateAppState { state -> state.copy(resourceFileSource = index) }
-                    }
+                    updateAppState { state -> state.copy(resourceFileSource = index) }
                 },
                 onUpdate = {
                     resourceFileUpdateCoordinator.enqueue(
                         ResourceFileUpdateRequest.All(
-                            source = appState.resourceFileUpdateSource(),
                             options = appState.resourceFileUpdateOptions(),
                             customResourceFiles = appState.customResourceFiles.toList(),
                         ),
@@ -688,9 +602,7 @@ fun ResourceManagementPage(
                 resourceGridHeader("resource_rules_section") {
                     ResourceSectionTitle(stringResource(R.string.settings_resource_files_files))
                 }
-                items(builtInFiles.size, key = { builtInFiles[it].fileName }) { index ->
-                    BuiltInFileCard(builtInFiles[index])
-                }
+                item(key = ResourceFileKind.SingBoxCore.fileName) { CoreFileCard() }
                 if (gridReorderState != null && preview.items.isNotEmpty()) {
                     resourceGridHeader("resource_custom_section") {
                         ResourceSectionTitle(stringResource(R.string.settings_resource_files_custom_section))
@@ -734,9 +646,6 @@ fun ResourceManagementPage(
                 item(key = ResourceFileKind.SingBoxCore.fileName) { CoreFileCard() }
                 sectionTitleItem(key = "resource_rules_section") {
                     ResourceSectionTitle(stringResource(R.string.settings_resource_files_files))
-                }
-                builtInFiles.forEach { kind ->
-                    item(key = kind.fileName) { BuiltInFileCard(kind) }
                 }
                 if (customFiles.isNotEmpty()) {
                     sectionTitleItem(key = "resource_custom_section") {
@@ -862,22 +771,6 @@ fun ResourceManagementPage(
             onDismissRequest = { editingCustomResourceFile = null },
             onSave = { name, url ->
                 editingCustomResourceFile?.let { file -> editCustomResourceFile(file, name, url) } ?: false
-            },
-        )
-        CustomResourceSourceEditorSheet(
-            show = showCustomSourceEditor,
-            directCidrIpv4UrlState = sourceDirectCidrIpv4UrlState,
-            directCidrIpv6UrlState = sourceDirectCidrIpv6UrlState,
-            onDismissRequest = { showCustomSourceEditor = false },
-            onSave = {
-                updateAppState { state ->
-                    state.copy(
-                        resourceFileSource = ResourceFileSourceCustom,
-                        customResourceFileDirectCidrIpv4Url = sourceDirectCidrIpv4UrlState.text.toString().trim(),
-                        customResourceFileDirectCidrIpv6Url = sourceDirectCidrIpv6UrlState.text.toString().trim(),
-                    )
-                }
-                showCustomSourceEditor = false
             },
         )
     }

@@ -3,7 +3,6 @@
 
 package features.settings
 
-import android.net.VpnService
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -44,28 +43,19 @@ import app.ProjectInfo
 import app.R
 import app.collectAppState
 import app.managedRuleSetChoices
-import app.modes.RunModeBpf2Socks
 import app.modes.RunModeEbpf
-import app.modes.RunModeTproxy
 import app.modes.RunModeTun
-import app.modes.RunModeTun2Socks
-import app.modes.RunModeVpnService
-import app.modes.isRootRunMode
 import app.navigation.Route
 import app.withPrunedManagedInboundReferences
 import data.backup.AppBackupRestorePreview
 import engine.proxy.ProxyServiceResult
 import engine.proxy.withResolvedDynamicLocalProxyPort
 import features.resources.runtime.singBoxRuleSetFiles
-import features.settings.sheets.externalInterfacesSummary
-import features.settings.sheets.ignoredInterfacesSummary
-import features.settings.sheets.privateAddressCidrsSummary
 import features.settings.sheets.snifferSettingsSummary
 import features.settings.sheets.tunBypassRuleSetSummary
 import features.settings.sheets.tunSettingsSummary
 import features.settings.sheets.tunSharedNetworkInterfacesSummary
 import features.settings.usecase.RootBootScriptResult
-import features.settings.usecase.RootEbpfProbeResult
 import features.settings.usecase.SwitchRunModeResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -148,7 +138,6 @@ private fun SettingsContent(
     val services = LocalAppServices.current
     val switchRunModeUseCase = services.switchRunModeUseCase
     val rootBootScriptUseCase = services.rootBootScriptUseCase
-    val rootEbpfProbeUseCase = services.rootEbpfProbeUseCase
     val appBackupUseCase = services.appBackupUseCase
     val proxyServiceUseCase = services.proxyServiceUseCase
     val tipNotifier = services.tipNotifier
@@ -164,7 +153,6 @@ private fun SettingsContent(
     var showConfigPreview by remember { mutableStateOf(false) }
     var runModeSwitchInProgress by rememberSaveable { mutableStateOf(false) }
     var rootBootScriptSwitchInProgress by rememberSaveable { mutableStateOf(false) }
-    var rootEbpfSwitchInProgress by rememberSaveable { mutableStateOf(false) }
     var backupRestoreOperation by remember {
         mutableStateOf<SettingsBackupRestoreOperation?>(null)
     }
@@ -194,12 +182,8 @@ private fun SettingsContent(
         stringResource(R.string.option_simplified_chinese),
     )
     val runModeItems = listOf(
-        RunModeVpnService to stringResource(R.string.settings_run_mode_vpn_service),
-        RunModeTproxy to stringResource(R.string.settings_run_mode_tproxy),
-        RunModeTun to stringResource(R.string.settings_run_mode_tun),
         RunModeEbpf to stringResource(R.string.settings_run_mode_ebpf),
-        RunModeTun2Socks to stringResource(R.string.settings_run_mode_tun2socks),
-        RunModeBpf2Socks to stringResource(R.string.settings_run_mode_bpf2socks),
+        RunModeTun to stringResource(R.string.settings_run_mode_tun),
     )
     val runModeOptions = runModeItems.map { item -> item.second }
     val selectedRunModeIndex = runModeItems
@@ -218,7 +202,6 @@ private fun SettingsContent(
         stringResource(R.string.theme_color_coffee),
     ).take(KeyColors.size + 1)
     val rootRequiredMessage = stringResource(R.string.settings_root_required)
-    val vpnPermissionDeniedMessage = stringResource(R.string.error_vpn_permission_denied)
     val rootBootScriptFailedMessage = stringResource(R.string.settings_root_boot_script_failed)
     val serviceStoppedMessage = stringResource(R.string.proxy_service_stopped)
     val logLevelFailedMessage = stringResource(R.string.settings_log_level)
@@ -278,12 +261,8 @@ private fun SettingsContent(
         )
     }
     val localProxySettingsSummary = localProxySettingsSummary(
-        runMode = appState.runMode,
         port = appState.localProxyPort,
         listenAllInterfaces = appState.localProxyListenAllInterfaces,
-        transparentProxyPort = appState.transparentProxyPort,
-        bpf2SocksBridgePort = appState.bpf2SocksBridgePort,
-        socks5ProxyPort = appState.socks5ProxyPort,
     )
     val tunBypassRuleSetChoices = remember(appState.customResourceFiles) {
         appState.managedRuleSetChoices(
@@ -294,13 +273,7 @@ private fun SettingsContent(
         selectedTags = appState.tunBypassRuleSetTags,
         choices = tunBypassRuleSetChoices,
     )
-    val externalInterfacesSummary = if (appState.runMode == RunModeEbpf || appState.runMode == RunModeTun) {
-        tunSharedNetworkInterfacesSummary(appState.tunSharedNetworkInterfaces)
-    } else {
-        externalInterfacesSummary(appState.externalInterfaces)
-    }
-    val ignoredInterfacesSummary = ignoredInterfacesSummary(appState.ignoredInterfaces)
-    val privateAddressCidrsSummary = privateAddressCidrsSummary(appState.privateAddressCidrs)
+    val tunSharedNetworkSummary = tunSharedNetworkInterfacesSummary(appState.tunSharedNetworkInterfaces)
     val snifferSummary = snifferSettingsSummary(
         enableSniffer = appState.enableSniffer,
         snifferProtocols = appState.snifferProtocols,
@@ -308,40 +281,30 @@ private fun SettingsContent(
     )
     val tunSettingsSummary = tunSettingsSummary(
         mtu = appState.tunMtu,
-        vpnDns = appState.tunVpnDns,
         ipv4Cidr = appState.tunIpv4Cidr,
         ipv6Cidr = appState.tunIpv6Cidr,
-        showVpnDns = appState.runMode == RunModeVpnService,
     )
     val ebpfLocalDataPlane = appState.ebpfLocalDataPlane
     val ebpfLocalDnsMode = appState.ebpfLocalDnsMode
-    val sheetState = rememberSettingsSheetState(updateAppState)
+    val sheetState = rememberSettingsSheetState()
     val nestedSearchEntries = settingsNestedSearchEntries(
         showEbpfOptions = appState.runMode == RunModeEbpf,
-        useTunSharedNetwork = (appState.runMode == RunModeEbpf || appState.runMode == RunModeTun),
+        showTunOptions = appState.runMode == RunModeTun,
         onOpenDns = {
             navigator.push(Route.DnsManagement(openSettings = true))
         },
         onOpenSniffer = { sheetState.openSnifferSettings(appState) },
         onOpenLocalProxy = { sheetState.openLocalProxySettings(appState) },
         onOpenTun = { sheetState.openTunSettings(appState) },
-        onOpenExternalInterfaces = {
-            if (appState.runMode == RunModeEbpf || appState.runMode == RunModeTun) {
-                sheetState.openTunSharedNetwork(appState)
-            } else {
-                sheetState.openExternalInterfaces(appState)
-            }
-        },
+        onOpenTunSharedNetwork = { sheetState.openTunSharedNetwork(appState) },
         onOpenServiceControl = { sheetState.openServiceControl(appState) },
-        onOpenIgnoredInterfaces = { sheetState.openIgnoredInterfaces(appState) },
-        onOpenPrivateAddresses = { sheetState.openPrivateAddresses(appState) },
     )
     val topLevelSearchItems = settingsTopLevelSearchItems(
         showEbpfOptions = appState.runMode == RunModeEbpf,
+        showTunOptions = appState.runMode == RunModeTun,
         ebpfLocalDataPlane = ebpfLocalDataPlane,
         ebpfLocalDnsMode = ebpfLocalDnsMode,
         enableLocalDns = appState.enableLocalDns,
-        useTunSharedNetwork = (appState.runMode == RunModeEbpf || appState.runMode == RunModeTun),
         colorModeOptions = colorModeOptions,
         keyColorOptions = keyColorOptions,
         chartStyleOptions = chartStyleOptions,
@@ -354,9 +317,7 @@ private fun SettingsContent(
         localProxySummary = localProxySettingsSummary,
         tunSummary = tunSettingsSummary,
         tunBypassRuleSetsSummary = tunBypassRuleSetsSummary,
-        externalInterfacesSummary = externalInterfacesSummary,
-        ignoredInterfacesSummary = ignoredInterfacesSummary,
-        privateAddressesSummary = privateAddressCidrsSummary,
+        tunSharedNetworkSummary = tunSharedNetworkSummary,
     )
     val searchMatchCount = if (searchQuery.isBlank()) {
         0
@@ -423,7 +384,6 @@ private fun SettingsContent(
                     enableBroadcastControl = appState.enableBroadcastControl,
                     enableIpv6 = appState.enableIpv6,
                     enableIpv6Prefer = appState.enableIpv6Prefer,
-                    onOpenPlugins = { navigator.push(Route.Plugins) },
                     onOpenConfigOverrideScript = { navigator.push(Route.ConfigOverrideScript) },
                     runModeOptions = runModeOptions,
                     selectedRunModeIndex = selectedRunModeIndex,
@@ -437,7 +397,7 @@ private fun SettingsContent(
                         updateAppState { state -> state.copy(enableIpv6Prefer = enabled) }
                     },
                     onRunModeChange = { index ->
-                        val targetRunMode = runModeItems.getOrNull(index)?.first ?: RunModeVpnService
+                        val targetRunMode = runModeItems.getOrNull(index)?.first ?: RunModeEbpf
                         if (targetRunMode != appState.runMode && !runModeSwitchInProgress) {
                             runModeSwitchInProgress = true
                             val stateSnapshot = appState
@@ -448,7 +408,6 @@ private fun SettingsContent(
                                             state.copy(
                                                 runMode = result.runMode,
                                                 proxyRunning = result.proxyRunning,
-                                                enableRootBootScript = state.enableRootBootScript && result.runMode.isRootRunMode(),
                                             ).withPrunedManagedInboundReferences()
                                         }
                                     }
@@ -481,67 +440,19 @@ private fun SettingsContent(
                     ebpfLocalDataPlane = ebpfLocalDataPlane,
                     ebpfLocalDnsMode = ebpfLocalDnsMode,
                     enableLocalDns = appState.enableLocalDns,
-                    enableTrafficStatsNotification = appState.enableTrafficStatsNotification,
-                    enableVpnPrivateAddressBypass = appState.enableVpnPrivateAddressBypass,
-                    enableVpnAppendHttpProxy = appState.enableVpnAppendHttpProxy,
-                    enableVpnHevTun = appState.enableVpnHevTun,
-                    enableAutoConnect = appState.enableAutoConnect,
                     tunSettingsSummary = tunSettingsSummary,
                     enableRootBootScript = appState.enableRootBootScript,
-                    enableRootEbpfRules = appState.enableRootEbpfRules,
-                    enableRootEbpfDirectCidrBypass = appState.enableRootEbpfDirectCidrBypass,
-                    enableRootEbpfPrivateAddressBypass = appState.enableRootEbpfPrivateAddressBypass,
                     tunBypassRuleSetsSummary = tunBypassRuleSetsSummary,
                     enableIpv6 = appState.enableIpv6,
-                    enableRootFakeIcmp = appState.enableRootFakeIcmp,
                     enableRootIpv6Disabler = appState.enableRootIpv6Disabler,
-                    externalInterfacesSummary = externalInterfacesSummary,
-                    ignoredInterfacesSummary = ignoredInterfacesSummary,
-                    privateAddressCidrsSummary = privateAddressCidrsSummary,
+                    enableTrafficStatsNotification = appState.enableTrafficStatsNotification,
+                    tunSharedNetworkSummary = tunSharedNetworkSummary,
                     onOpenLocalProxySettings = { sheetState.openLocalProxySettings(appState) },
                     onEbpfLocalDataPlaneChange = { value ->
                         updateAppState { state -> state.copy(ebpfLocalDataPlane = value) }
                     },
                     onEbpfLocalDnsModeChange = { value ->
                         updateAppState { state -> state.copy(ebpfLocalDnsMode = value) }
-                    },
-                    onEnableTrafficStatsNotificationChange = { enabled ->
-                        updateAppState { state -> state.copy(enableTrafficStatsNotification = enabled) }
-                    },
-                    onEnableVpnPrivateAddressBypassChange = { enabled ->
-                        updateAppState { state -> state.copy(enableVpnPrivateAddressBypass = enabled) }
-                    },
-                    onEnableVpnAppendHttpProxyChange = { enabled ->
-                        updateAppState { state -> state.copy(enableVpnAppendHttpProxy = enabled) }
-                    },
-                    onEnableVpnHevTunChange = { enabled ->
-                        updateAppState { state ->
-                            state.copy(enableVpnHevTun = enabled)
-                                .withPrunedManagedInboundReferences()
-                        }
-                    },
-                    onEnableAutoConnectChange = { enabled ->
-                        if (!enabled) {
-                            updateAppState { state -> state.copy(enableAutoConnect = false) }
-                        } else {
-                            // A boot start cannot ask for the consent, so it is collected here.
-                            scope.launch {
-                                val consent = VpnService.prepare(context)
-                                val granted = try {
-                                    consent == null || services.requestVpnPermission(consent)
-                                } catch (error: CancellationException) {
-                                    throw error
-                                } catch (error: Throwable) {
-                                    tipNotifier.showError(error, vpnPermissionDeniedMessage)
-                                    return@launch
-                                }
-                                if (granted) {
-                                    updateAppState { state -> state.copy(enableAutoConnect = true) }
-                                } else {
-                                    tipNotifier.show(vpnPermissionDeniedMessage)
-                                }
-                            }
-                        }
                     },
                     onOpenTunSettings = { sheetState.openTunSettings(appState) },
                     onEnableRootBootScriptChange = { enabled ->
@@ -582,69 +493,17 @@ private fun SettingsContent(
                             }
                         }
                     },
-                    onEnableRootEbpfRulesChange = { enabled ->
-                        if (!enabled) {
-                            updateAppState { state -> state.copy(enableRootEbpfRules = false) }
-                            return@SettingsProxyModeSections
-                        }
-                        if (!rootEbpfSwitchInProgress) {
-                            rootEbpfSwitchInProgress = true
-                            val stateSnapshot = appState
-                            val probeJob = services.appScope.launch {
-                                when (rootEbpfProbeUseCase.probe(stateSnapshot)) {
-                                    is RootEbpfProbeResult.Success -> {
-                                        updateAppState { state -> state.copy(enableRootEbpfRules = true) }
-                                    }
-
-                                    RootEbpfProbeResult.RootUnavailable -> {
-                                        tipNotifier.show(rootRequiredMessage)
-                                    }
-                                }
-                            }
-                            scope.launch {
-                                try {
-                                    probeJob.join()
-                                } finally {
-                                    rootEbpfSwitchInProgress = false
-                                }
-                            }
-                        }
-                    },
-                    onEnableRootEbpfDirectCidrBypassChange = { enabled ->
-                        updateAppState { state -> state.copy(enableRootEbpfDirectCidrBypass = enabled) }
-                    },
-                    onEnableRootEbpfPrivateAddressBypassChange = { enabled ->
-                        updateAppState { state -> state.copy(enableRootEbpfPrivateAddressBypass = enabled) }
-                    },
                     onOpenTunBypassRuleSets = {
                         sheetState.openTunBypassRuleSets(appState)
-                    },
-                    onEnableRootFakeIcmpChange = { enabled ->
-                        updateAppState { state -> state.copy(enableRootFakeIcmp = enabled) }
                     },
                     onEnableRootIpv6DisablerChange = { enabled ->
                         updateAppState { state -> state.copy(enableRootIpv6Disabler = enabled) }
                     },
-                    onOpenExternalInterfaces = {
-                        if (appState.runMode == RunModeEbpf || appState.runMode == RunModeTun) {
-                            sheetState.openTunSharedNetwork(appState)
-                        } else {
-                            sheetState.openExternalInterfaces(appState)
-                        }
+                    onEnableTrafficStatsNotificationChange = { enabled ->
+                        updateAppState { state -> state.copy(enableTrafficStatsNotification = enabled) }
                     },
+                    onOpenTunSharedNetwork = { sheetState.openTunSharedNetwork(appState) },
                     onOpenServiceControl = { sheetState.openServiceControl(appState) },
-                    onOpenIgnoredInterfaces = { sheetState.openIgnoredInterfaces(appState) },
-                    onOpenPrivateAddresses = { sheetState.openPrivateAddresses(appState) },
-                )
-            }
-            settingsSection("settings_privacy") {
-                SettingsPrivacySection(
-                    hideRecentTasks = appState.hideRecentTasks,
-                    onHideRecentTasksChange = { hidden -> updateAppState { it.copy(hideRecentTasks = hidden) } },
-                    allowScreenshots = appState.allowScreenshots,
-                    onAllowScreenshotsChange = { allowed -> updateAppState { it.copy(allowScreenshots = allowed) } },
-                    hideLauncherIcon = appState.hideLauncherIcon,
-                    onHideLauncherIconChange = { hidden -> updateAppState { it.copy(hideLauncherIcon = hidden) } },
                 )
             }
             settingsSection("settings_app") {

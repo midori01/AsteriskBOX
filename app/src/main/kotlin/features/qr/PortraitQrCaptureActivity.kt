@@ -35,7 +35,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowLayoutInfo
 import app.R
-import app.observeScreenshotProtection
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.CaptureManager
@@ -90,7 +89,6 @@ class PortraitQrCaptureActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        observeScreenshotProtection()
         cameraPermissionPending = savedInstanceState?.getBoolean(CameraPermissionPendingKey) ?: false
         cameraPermissionRequested = cameraPermissionPending
         barcodeView = initializeContent()

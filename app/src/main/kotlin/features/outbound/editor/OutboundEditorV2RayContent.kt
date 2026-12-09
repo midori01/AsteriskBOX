@@ -31,8 +31,4 @@ internal fun vlessOutboundFields() = listOf(
     outboundSelect("flow", "Flow", listOf("", "xtls-rprx-vision", "xtls-rprx-vision-udp443")),
     outboundNetworkField(),
     packetEncodingField(),
-    // Read by the VLESS (Xray) plugin only.
-    outboundField("encryption", "VLESS Encryption"),
-    outboundField("xray_finalmask", "Xray finalmask (JSON)", OutboundFieldKind.MULTILINE),
-    outboundField("xray_stream_settings", "Xray stream settings (JSON)", OutboundFieldKind.MULTILINE),
 )

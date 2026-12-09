@@ -12,7 +12,9 @@ interface RootShellGateway {
         onStdoutLine: (String) -> Unit,
     ): ShellExecResult
 
-    suspend fun hasRootAccess(): Boolean
+    suspend fun rootAccessStatus(): Boolean?
+
+    suspend fun hasRootAccess(): Boolean = rootAccessStatus() == true
 
 }
 
@@ -33,7 +35,7 @@ class AndroidRootShellGateway : RootShellGateway {
         return AndroidRootShell.execStreaming(command, options, onStdoutLine)
     }
 
-    override suspend fun hasRootAccess(): Boolean {
+    override suspend fun rootAccessStatus(): Boolean? {
         return AndroidRootShell.hasRootAccess()
     }
 }

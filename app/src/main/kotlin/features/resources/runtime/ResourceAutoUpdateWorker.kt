@@ -10,13 +10,11 @@ import androidx.work.WorkerParameters
 import app.AsteriskApplication
 import app.effects.synchronizeProxyStatus
 import app.ResourceFileKind
-import app.resourceFileUpdateSource
 import features.logs.AndroidAppLogger
 import features.resources.ResourceAutoUpdateOutcome
 import features.resources.ResourceAutoUpdateRunner
 import features.resources.ResourceFileUpdateRequest
 import features.resources.ResourceFileUpdateResult
-import features.resources.ResourceFileUpdateTarget
 import features.resources.isTransientResourceUpdateFailure
 import features.resources.resourceAutoUpdateIntervalMillis
 import features.resources.resourceFileUpdateOptions
@@ -49,28 +47,19 @@ internal class ResourceAutoUpdateWorker(context: Context, parameters: WorkerPara
             updateAppState = application.stateStore::update,
         )
         val state = application.stateStore.state.value
-        // Core urlFor() is null; reserved names are excluded from custom downloads too.
+        // Reserved names are excluded from custom downloads.
         val all = ResourceFileUpdateRequest.All(
-            state.resourceFileUpdateSource(), state.resourceFileUpdateOptions(),
+            state.resourceFileUpdateOptions(),
             state.customResourceFiles.filter { file ->
                 ResourceFileKind.entries.none { it.fileName.equals(file.name, ignoreCase = true) }
             },
         )
         val requests = all.targets.associate { target ->
-            val request = when (target) {
-                is ResourceFileUpdateTarget.BuiltIn -> ResourceFileUpdateRequest.BuiltIn(
-                    target.kind, all.source, all.options, all.customResourceFiles,
-                )
-                is ResourceFileUpdateTarget.Custom -> ResourceFileUpdateRequest.Custom(
-                    all.customResourceFiles.first { it.id == target.id }, all.options, all.customResourceFiles,
-                )
-            }
+            val request = ResourceFileUpdateRequest.Custom(
+                all.customResourceFiles.first { it.id == target.id }, all.options, all.customResourceFiles,
+            )
             // A changed URL/name must be fetched even when the previous target completed before a retry.
-            val identity = when (request) {
-                is ResourceFileUpdateRequest.BuiltIn -> "$target|${all.source}"
-                is ResourceFileUpdateRequest.Custom -> "$target|${request.file}"
-                else -> error("Unexpected automatic resource request")
-            }
+            val identity = "$target|${request.file}"
             identity.sha256Hex() to request
         }
         val runner = ResourceAutoUpdateRunner(
@@ -85,11 +74,7 @@ internal class ResourceAutoUpdateWorker(context: Context, parameters: WorkerPara
                 val result = withTimeoutOrNull((2 * 60 * 1000L).milliseconds) {
                     application.resourceFileUpdateCoordinator.enqueueAndAwait(request) {
                         val current = application.stateStore.state.value
-                        enabled() && when (request) {
-                            is ResourceFileUpdateRequest.BuiltIn -> current.resourceFileUpdateSource() == all.source
-                            is ResourceFileUpdateRequest.Custom -> request.file in current.customResourceFiles
-                            else -> false
-                        }
+                        enabled() && request.file in current.customResourceFiles
                     }
                 }
                 when (result) {

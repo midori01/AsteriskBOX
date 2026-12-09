@@ -6,7 +6,6 @@ package ui.feedback
 import android.content.Context
 import androidx.annotation.StringRes
 import app.R
-import app.modes.RunModeVpnService
 import engine.proxy.DiagnosticRedaction
 import engine.proxy.ProxyErrorBus
 import engine.proxy.ProxyErrorExplanation
@@ -29,18 +28,12 @@ internal fun Context.reportProxyStartFailure(
     if (error is ReportedProxyStartException) return null
 
     val localized = applicationContext.localizedFromSavedLanguage()
-    if (runMode != RunModeVpnService) {
-        error.rootOperationTipMessageOrNull(localized)?.let { return it }
-    }
+    error.rootOperationTipMessageOrNull(localized)?.let { return it }
     if (error is ProxyStartRequirementException) {
         return localized.getString(error.messageId, *error.arguments)
     }
 
-    val mode = if (runMode == RunModeVpnService) {
-        "vpn"
-    } else {
-        RootModeCatalog.find(runMode)?.daemonMode?.wireValue ?: "unknown"
-    }
+    val mode = RootModeCatalog.find(runMode)?.daemonMode?.wireValue ?: "unknown"
     ProxyErrorBus.publish(
         ProxyErrorExplanation(
             titleRes = titleRes,
@@ -57,7 +50,7 @@ internal fun Context.reportProxyStartFailure(
 internal fun Context.proxyToggleFailureMessage(error: Throwable, runMode: Int, shouldRun: Boolean): String {
     if (error is CancellationException) throw error
     if (!shouldRun) {
-        if (runMode != RunModeVpnService) error.rootOperationTipMessageOrNull(this)?.let { return it }
+        error.rootOperationTipMessageOrNull(this)?.let { return it }
         return getString(R.string.quick_settings_tile_toggle_failed)
     }
     return reportProxyStartFailure(error, runMode) ?: getString(R.string.proxy_start_failed_open_app)

@@ -6,7 +6,6 @@ package app.effects
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.AppState
-import app.modes.isRootRunMode
 import data.AndroidAppStateStore
 import engine.proxy.withResolvedDynamicLocalProxyPort
 import features.logs.AndroidAppLogger
@@ -34,14 +33,13 @@ internal fun RootBootScriptSynchronizer(
                     }
                     return@collect
                 }
-                if (!state.enableRootBootScript || !state.runMode.isRootRunMode()) {
+                if (!state.enableRootBootScript) {
                     return@collect
                 }
                 when (
                     val result = rootBootScriptUseCase.refresh(state) {
                         val currentState = stateStore.state.value
                         currentState.enableRootBootScript &&
-                            currentState.runMode.isRootRunMode() &&
                             currentState.toRootBootScriptRefresh().signature == refresh.signature
                     }
                 ) {
