@@ -139,10 +139,15 @@ internal object AndroidRootShell {
         }
     }
 
-    suspend fun hasRootAccess(): Boolean = withContext(Dispatchers.IO) {
-        runCatching { Shell.getShell().isRoot }
+    suspend fun hasRootAccess(): Boolean? = withContext(Dispatchers.IO) {
+        runCatching {
+            val shell = Shell.getShell()
+            val granted = shell.isRoot
+            if (!granted) shell.close()
+            granted
+        }
             .onFailure { error -> AndroidAppLogger.warn(LogTag, "Failed to check ROOT access", error) }
-            .getOrDefault(false)
+            .getOrNull()
     }
 
     private fun terminateStreamingProcess(processId: Long) {

@@ -3,28 +3,19 @@
 
 package features.settings.usecase
 
-import android.content.Context
 import app.AppState
-import app.modes.RunModeTun2Socks
-import app.modes.isRootRunMode
 import app.modes.normalizeRunMode
-import engine.hevtun.deleteHevSocks5TunnelLogFile
 import engine.root.runtime.RootFailureWatcher
 import engine.proxy.AndroidProxyEngine
-import features.logs.AndroidAppLogger
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import system.AndroidRootShellGateway
 
 internal class SwitchRunModeUseCase(
-    context: Context,
     private val proxyEngine: AndroidProxyEngine,
     private val rootAccess: AndroidRootShellGateway,
-    private val rootBootScriptUseCase: RootBootScriptUseCase,
 ) {
-    private val appContext = context.applicationContext
-
     suspend fun switchRunMode(
         currentState: AppState,
         targetRunMode: Int,
@@ -44,23 +35,13 @@ internal class SwitchRunModeUseCase(
             )
         }
 
-        val targetRequiresRoot = normalizedTargetMode.isRootRunMode()
-        val currentRootRequiresShutdown = currentState.runMode.isRootRunMode() &&
-            (currentState.proxyRunning || currentState.serviceControl.enabled)
-        if (targetRequiresRoot && !rootAccess.hasRootAccess()) {
+        if (!rootAccess.hasRootAccess()) {
             return SwitchRunModeResult.RootUnavailable(proxyRunning = currentState.proxyRunning)
         }
 
-        val stoppedRunning = if (!targetRequiresRoot) {
-            leaveRootForVpn(currentState, currentRootRequiresShutdown)
-            false
-        } else if (currentState.proxyRunning || currentRootRequiresShutdown) {
+        val stoppedRunning = if (currentState.proxyRunning || currentState.serviceControl.enabled) {
             runCatching {
-                if (currentState.runMode.isRootRunMode()) {
-                    proxyEngine.shutdownCurrentRunMode(currentState.runMode)
-                } else {
-                    proxyEngine.stopCurrentRunMode(currentState.runMode)
-                }
+                proxyEngine.shutdownCurrentRunMode(currentState.runMode)
             }
                 .getOrElse { error ->
                     if (error is CancellationException) throw error
@@ -71,48 +52,11 @@ internal class SwitchRunModeUseCase(
             false
         }
 
-        if (normalizedTargetMode != RunModeTun2Socks) {
-            deleteHevSocks5TunnelLog()
-        }
-
-        // Stop diagnostics before leaving ROOT, including failed/inactive cycles.
-        if (currentState.runMode.isRootRunMode()) {
-            RootFailureWatcher.stop()
-        }
-
+        RootFailureWatcher.stop()
         return SwitchRunModeResult.Success(
             runMode = normalizedTargetMode,
             proxyRunning = stoppedRunning,
         )
-    }
-
-    private suspend fun leaveRootForVpn(state: AppState, shouldShutdown: Boolean) {
-        val needsRoot = shouldShutdown || state.enableRootBootScript
-        val hasRoot = !needsRoot || rootAccess.hasRootAccess()
-        if (!hasRoot) {
-            AndroidAppLogger.warn(LogTag, "Skipping ROOT cleanup before VPN because ROOT access is unavailable")
-        }
-
-        tryRootCleanup("shut down the ROOT service") {
-            proxyEngine.leaveRootForVpn(state.runMode, shutdown = hasRoot && shouldShutdown)
-        }
-        if (hasRoot && state.enableRootBootScript) {
-            tryRootCleanup("remove the ROOT boot script") { rootBootScriptUseCase.uninstallForVpnSwitch() }
-        }
-    }
-
-    private inline fun tryRootCleanup(operation: String, action: () -> Unit) {
-        try {
-            action()
-        } catch (error: Throwable) {
-            if (error is CancellationException) throw error
-            AndroidAppLogger.warn(LogTag, "Failed to $operation while switching to VPN", error)
-        }
-    }
-
-    private fun deleteHevSocks5TunnelLog() {
-        runCatching { appContext.deleteHevSocks5TunnelLogFile() }
-            .onFailure { error -> AndroidAppLogger.warn(LogTag, "Failed to delete tun2socks log", error) }
     }
 
 }
@@ -131,5 +75,3 @@ internal sealed interface SwitchRunModeResult {
         val error: Throwable,
     ) : SwitchRunModeResult
 }
-
-private const val LogTag = "SwitchRunMode"

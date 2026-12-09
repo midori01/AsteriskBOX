@@ -5,8 +5,6 @@ package features.outbound.editor
 
 import androidx.annotation.StringRes
 import app.SingBoxRouteNetworkTypes
-import engine.singbox.TlsFingerprints
-import features.outbound.model.XhttpModes
 
 internal enum class OutboundFieldKind {
     TEXT,
@@ -67,22 +65,17 @@ internal object OutboundEditorRegistry {
     val descriptors: List<OutboundEditorDescriptor> = listOf(
         OutboundEditorDescriptor("socks", "SOCKS"),
         OutboundEditorDescriptor("http", "HTTP"),
-        OutboundEditorDescriptor("naive", "NaiveProxy"),
         OutboundEditorDescriptor("shadowsocks", "Shadowsocks"),
-        OutboundEditorDescriptor("vmess", "VMess"),
-        OutboundEditorDescriptor("trojan", "Trojan"),
-        OutboundEditorDescriptor("hysteria", "Hysteria"),
-        OutboundEditorDescriptor("vless", "VLESS"),
         OutboundEditorDescriptor("shadowtls", "ShadowTLS"),
+        OutboundEditorDescriptor("trojan", "Trojan"),
+        OutboundEditorDescriptor("vmess", "VMess"),
+        OutboundEditorDescriptor("vless", "VLESS"),
         OutboundEditorDescriptor("tuic", "TUIC"),
-        OutboundEditorDescriptor("hysteria2", "Hysteria 2"),
+        OutboundEditorDescriptor("hysteria", "Hysteria"),
+        OutboundEditorDescriptor("hysteria2", "Hysteria2"),
         OutboundEditorDescriptor("anytls", "AnyTLS"),
         OutboundEditorDescriptor("snell", "Snell"),
         OutboundEditorDescriptor("ssh", "SSH"),
-        OutboundEditorDescriptor("mieru", "Mieru"),
-        OutboundEditorDescriptor("shadowquic", "ShadowQUIC"),
-        OutboundEditorDescriptor("juicity", "Juicity"),
-        OutboundEditorDescriptor("sudoku", "Sudoku"),
     )
     private val schemaCache = mutableMapOf<String, OutboundEditorSchema>()
 
@@ -97,13 +90,6 @@ internal object OutboundEditorRegistry {
     private fun createSchema(type: String): OutboundEditorSchema = when (type) {
         "socks" -> schema(type, descriptor(type).title, socksOutboundFields())
         "http" -> schema(type, descriptor(type).title, httpOutboundFields(), tls = true)
-        "naive" -> schema(
-            type,
-            descriptor(type).title,
-            naiveOutboundFields(),
-            tls = true,
-            tlsFieldSpecs = naiveTlsFields(),
-        )
         "shadowsocks" -> schema(
             type,
             descriptor(type).title,
@@ -140,8 +126,6 @@ internal object OutboundEditorRegistry {
             tls = true,
             transport = true,
             multiplex = true,
-            tlsFieldSpecs = tlsFields() + vlessXrayTlsFields(),
-            transportFieldSpecs = vlessTransportFields(),
         )
         "shadowtls" -> schema(type, descriptor(type).title, shadowTlsOutboundFields(), tls = true)
         "tuic" -> schema(
@@ -161,10 +145,6 @@ internal object OutboundEditorRegistry {
         )
         "anytls" -> schema(type, descriptor(type).title, anyTlsOutboundFields(), tls = true)
         "snell" -> schema(type, descriptor(type).title, snellOutboundFields())
-        "mieru" -> schema(type, descriptor(type).title, mieruOutboundFields())
-        "shadowquic" -> schema(type, descriptor(type).title, shadowQuicOutboundFields())
-        "juicity" -> schema(type, descriptor(type).title, juicityOutboundFields())
-        "sudoku" -> schema(type, descriptor(type).title, sudokuOutboundFields())
         "ssh" -> schema(type, descriptor(type).title, sshOutboundFields())
         else -> throw IllegalArgumentException("Unsupported outbound type: $type")
     }
@@ -177,8 +157,6 @@ internal object OutboundEditorRegistry {
         transport: Boolean = false,
         multiplex: Boolean = false,
         quic: Boolean = false,
-        tlsFieldSpecs: List<OutboundFieldSpec>? = null,
-        transportFieldSpecs: List<OutboundFieldSpec>? = null,
         additionalQuicFields: List<OutboundFieldSpec> = emptyList(),
     ): OutboundEditorSchema = OutboundEditorSchema(
         title = title,
@@ -192,12 +170,12 @@ internal object OutboundEditorRegistry {
                 add(
                     OutboundSectionSpec(
                         OutboundEditorSection.TLS,
-                        tlsFieldSpecs ?: tlsFields(),
+                        tlsFields(),
                     ),
                 )
             }
             if (transport) {
-                add(OutboundSectionSpec(OutboundEditorSection.TRANSPORT, transportFieldSpecs ?: transportFields()))
+                add(OutboundSectionSpec(OutboundEditorSection.TRANSPORT, transportFields()))
             }
             if (multiplex) add(OutboundSectionSpec(OutboundEditorSection.MULTIPLEX, multiplexFields()))
             if (quic) {
@@ -317,16 +295,6 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.ech.enabled"),
             ),
         ),
-        outboundField("tls.utls.enabled", "uTLS", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
-        outboundSelect(
-            "tls.utls.fingerprint",
-            "uTLS fingerprint",
-            listOf("") + TlsFingerprints,
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.utls.enabled"),
-            ),
-        ),
         outboundField("tls.reality.enabled", "Reality", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
         outboundField(
             "tls.reality.public_key",
@@ -346,96 +314,11 @@ internal object OutboundEditorRegistry {
         ),
     )
 
-    /** vless only: the shared transports plus the ones the VLESS (Xray) plugin adds. */
-    private fun vlessTransportFields(): List<OutboundFieldSpec> {
-        fun onType(vararg types: String) = listOf(OutboundFieldCondition("transport.type", types.toSet()))
-        val shared = transportFields(xray = true)
-        val hostIndex = shared.indexOfFirst { it.path == "transport.host" }
-        val grpcIndex = shared.indexOfFirst { it.path == "transport.service_name" }
-        return shared.take(hostIndex) +
-            listOf(
-                outboundSelect(
-                    "transport.header_type",
-                    "Header type",
-                    listOf("", "none", "http"),
-                    conditions = onType("raw"),
-                ),
-                outboundSelect(
-                    "transport.mode",
-                    "XHTTP mode",
-                    XhttpModes,
-                    conditions = onType("xhttp"),
-                ),
-            ) +
-            shared.subList(hostIndex, grpcIndex) +
-            listOf(
-                outboundField("transport.multi_mode", "gRPC multi mode", OutboundFieldKind.BOOLEAN, conditions = onType("grpc")),
-                shared[grpcIndex],
-                outboundField("transport.authority", "gRPC authority", conditions = onType("grpc")),
-            ) +
-            shared.drop(grpcIndex + 1) +
-            listOf(
-                outboundField(
-                    "transport.extra",
-                    "XHTTP extra (JSON)",
-                    OutboundFieldKind.MULTILINE,
-                    conditions = onType("xhttp"),
-                ),
-                outboundSelect(
-                    "transport.service",
-                    "Storage service",
-                    listOf("", "google-drive", "s3", "db", "template", "local"),
-                    conditions = onType("xdrive"),
-                ),
-                outboundField("transport.endpoint", "Storage endpoint", conditions = onType("xdrive")),
-                outboundField(
-                    "transport.secrets",
-                    "Storage secrets",
-                    OutboundFieldKind.TEXT_LIST,
-                    conditions = onType("xdrive"),
-                ),
-                outboundField(
-                    "transport.extra",
-                    "XDRIVE extra (JSON)",
-                    OutboundFieldKind.MULTILINE,
-                    conditions = onType("xdrive"),
-                ),
-                outboundField("transport.mtu", "MTU", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
-                outboundField("transport.tti", "TTI", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
-            )
-    }
-
-    /** vless only: TLS and REALITY options the VLESS (Xray) plugin adds. */
-    private fun vlessXrayTlsFields() = listOf(
-        outboundField(
-            "tls.pinned_peer_cert_sha256",
-            "Pinned peer certificate SHA-256",
-            conditions = on("tls.enabled"),
-        ),
-        outboundField(
-            "tls.reality.spider_x",
-            "Reality spider X",
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.reality.enabled"),
-            ),
-        ),
-        outboundField(
-            "tls.reality.mldsa65_verify",
-            "Reality ML-DSA-65 verify",
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.reality.enabled"),
-            ),
-        ),
-    )
-
-    private fun transportFields(xray: Boolean = false) = listOf(
+    private fun transportFields() = listOf(
         outboundSelect(
             "transport.type",
             "Transport",
-            listOf("", "http", "ws", "quic", "grpc", "httpupgrade") +
-                if (xray) listOf("xhttp", "mkcp", "raw", "xdrive") else emptyList(),
+            listOf("", "http", "ws", "quic", "grpc", "httpupgrade"),
         ),
         outboundField(
             "transport.host",
@@ -443,7 +326,7 @@ internal object OutboundEditorRegistry {
             conditions = listOf(
                 OutboundFieldCondition(
                     "transport.type",
-                    setOf("http", "httpupgrade") + if (xray) setOf("xhttp", "raw") else emptySet(),
+                    setOf("http", "httpupgrade"),
                 ),
             ),
         ),
@@ -453,7 +336,7 @@ internal object OutboundEditorRegistry {
             conditions = listOf(
                 OutboundFieldCondition(
                     "transport.type",
-                    setOf("http", "ws", "httpupgrade") + if (xray) setOf("xhttp", "raw") else emptySet(),
+                    setOf("http", "ws", "httpupgrade"),
                 ),
             ),
         ),
@@ -679,7 +562,6 @@ private val SingBoxTlsCipherSuites = listOf(
 )
 
 internal val MandatoryTlsOutboundTypes = setOf(
-    "naive",
     "hysteria",
     "shadowtls",
     "tuic",

@@ -12,5 +12,3 @@ internal class RootRuntimeConflictException(
 internal class RootRuntimeBusyException(
     val snapshot: AsteriskdSnapshot,
 ) : IllegalStateException("AsteriskBOX ROOT runtime is ${snapshot.phase.wireValue} in ${snapshot.mode.wireValue} mode")
-
-internal class RootPrivateDnsException(reason: String) : IllegalStateException(reason)

@@ -35,7 +35,6 @@ internal class ConnectionOverlayWindowGeometry(
     type: Int,
     title: String,
     buttonTitle: String,
-    allowScreenshots: Boolean,
     savedButtonPosition: Offset?,
 ) {
     private var overviewHeight = 0
@@ -58,23 +57,23 @@ internal class ConnectionOverlayWindowGeometry(
     var panelHeightLimit by mutableStateOf((automaticHeightLimit(fittedViewport.safeBounds.height) / density).dp)
         private set
 
-    val layout = windowLayout(type, title, allowScreenshots)
-    val buttonLayout = windowLayout(type, buttonTitle, allowScreenshots)
+    val layout = windowLayout(type, title)
+    val buttonLayout = windowLayout(type, buttonTitle)
 
     init {
-        fit(allowScreenshots, fittedViewport)
+        fit(fittedViewport)
     }
 
-    fun toggleMinimized(allowScreenshots: Boolean): Boolean {
+    fun toggleMinimized(): Boolean {
         if (minimized) panelVisible = true else alignFoldedButtonToPanel = true
         minimized = !minimized
         // Visibility changes reuse the geometry that positioned the visible close button.
-        return fit(allowScreenshots, fittedViewport)
+        return fit(fittedViewport)
     }
 
-    fun finishMinimizing(allowScreenshots: Boolean): Boolean {
+    fun finishMinimizing(): Boolean {
         if (minimized) panelVisible = false
-        return fit(allowScreenshots, fittedViewport)
+        return fit(fittedViewport)
     }
 
     fun updateCloseSide(onRight: Boolean): Boolean {
@@ -84,12 +83,12 @@ internal class ConnectionOverlayWindowGeometry(
         return true
     }
 
-    fun fit(allowScreenshots: Boolean): Boolean {
+    fun fit(): Boolean {
         fittedViewport = viewport()
-        return fit(allowScreenshots, fittedViewport)
+        return fit(fittedViewport)
     }
 
-    private fun fit(allowScreenshots: Boolean, viewport: OverlayViewport): Boolean {
+    private fun fit(viewport: OverlayViewport): Boolean {
         val width = viewport.safeBounds.width
         val height = viewport.safeBounds.height
         val anchorSize = buttonAnchorSize(width, height)
@@ -115,7 +114,7 @@ internal class ConnectionOverlayWindowGeometry(
         val panelHeight = if (requestedSize == null) WindowManager.LayoutParams.WRAP_CONTENT else maximumHeight
         // Keep the transparent panel laid out so the first expanding frame is ready immediately.
         val panelChanged = layout.updateFrame(
-            panel, panelWidth, panelHeight, windowFlags(allowScreenshots, panelVisible),
+            panel, panelWidth, panelHeight, windowFlags(panelVisible),
             alpha = if (panelVisible) 1f else 0f,
         )
         val floatingSize = minOf(anchorSize, dp(FloatingIconSizeDp))
@@ -125,7 +124,7 @@ internal class ConnectionOverlayWindowGeometry(
         } else button
         val buttonFrame = pane.clampOrigin(restingButton + inset, floatingSize, floatingSize)
         val buttonChanged = buttonLayout.updateFrame(
-            buttonFrame, floatingSize, floatingSize, windowFlags(allowScreenshots, !panelVisible),
+            buttonFrame, floatingSize, floatingSize, windowFlags(!panelVisible),
         )
         updateButtonOffset(buttonFrame - inset, anchorSize)
         return panelChanged || buttonChanged
@@ -302,11 +301,11 @@ internal class ConnectionOverlayWindowGeometry(
         .coerceIn(dp(350), dp(500))
         .coerceAtMost(availableSpace(height))
 
-    private fun windowLayout(type: Int, title: String, allowScreenshots: Boolean) = WindowManager.LayoutParams(
+    private fun windowLayout(type: Int, title: String) = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.WRAP_CONTENT,
         type,
-        windowFlags(allowScreenshots, touchable = false),
+        windowFlags(touchable = false),
         PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.END
@@ -331,10 +330,9 @@ internal class ConnectionOverlayWindowGeometry(
         return changed
     }
 
-    private fun windowFlags(allowScreenshots: Boolean, touchable: Boolean): Int {
+    private fun windowFlags(touchable: Boolean): Int {
         var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-        if (!allowScreenshots) flags = flags or WindowManager.LayoutParams.FLAG_SECURE
         if (!touchable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         return flags
     }

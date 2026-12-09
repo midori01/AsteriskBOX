@@ -9,21 +9,14 @@ import app.modes.ProxyAppListModeBlacklist
 import app.modes.ProxyAppListModeGlobal
 import app.modes.ProxyAppListModeWhitelist
 import app.modes.RunModeEbpf
-import app.modes.RunModeTproxy
 import app.modes.RunModeTun
-import app.modes.RunModeVpnService
-import app.rootIpv6DataPathEnabled
 import app.withCompatibleProxyAppListMode
-import engine.network.toPortOrNull
-import engine.proxy.FlowMetadataInboundTag
-import engine.proxy.LocalProxyOptions
 import engine.proxy.toLocalProxyOptions
-import engine.root.RootModeEngine
 import engine.root.config.resolveRootProxyApplicationUids
 import engine.singbox.EbpfLocalDataPlanes
 import engine.singbox.EbpfSharedDataPlanes
+import engine.root.mode.toTunOptions
 import engine.singbox.effectiveEbpfDnsMode
-import engine.vpn.toTunOptions
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -32,9 +25,6 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -59,18 +49,8 @@ internal object SingBoxInboundCompiler {
 
         val inbounds = mutableListOf(compileLocalInbound(appState))
         when (runMode) {
-            RunModeVpnService -> if (!appState.enableVpnHevTun) {
-                inbounds += compileTunInbound(appState, rootMode = false)
-            }
-            RunModeTproxy -> inbounds += buildJsonObject {
-                put("type", "tproxy")
-                put("tag", APP_ROOT_INBOUND)
-                put("listen", if (appState.rootIpv6DataPathEnabled) "::" else "0.0.0.0")
-                put("listen_port", appState.transparentProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTproxyPort)
-            }
             RunModeTun -> inbounds += compileTunInbound(
                 appState,
-                rootMode = true,
                 uidPolicy = rootUidPolicy,
                 availableRuleSetTags = availableRuleSetTags,
             )
@@ -106,7 +86,6 @@ private fun compileLocalInbound(appState: AppState): JsonObject {
 
 private fun compileTunInbound(
     appState: AppState,
-    rootMode: Boolean,
     uidPolicy: RootInboundUidPolicy = RootInboundUidPolicy(),
     availableRuleSetTags: Set<String> = emptySet(),
 ): JsonObject {
@@ -114,28 +93,26 @@ private fun compileTunInbound(
     return buildJsonObject {
         put("type", "tun")
         put("tag", APP_TUN_INBOUND)
-        if (rootMode) {
-            put("interface_name", SingBoxTunDevice)
-            put("auto_redirect", true)
-            val sharedInterfaces = normalizeTunSharedNetworkInterfaces(appState.tunSharedNetworkInterfaces)
-                .filterNot { it == "lo" }
-            require(sharedInterfaces.all(::isSingBoxSharedNetworkInterface)) {
-                "TUN shared interfaces must be exact interface names"
-            }
-            // lo keeps local OUTPUT enabled; an empty shared list must not capture other ingress.
-            putJsonArray("include_interface") {
-                (listOf("lo") + sharedInterfaces).forEach(::add)
-            }
-            if (uidPolicy.includeUids.isNotEmpty()) {
-                putJsonArray("include_uid") { uidPolicy.includeUids.forEach(::add) }
-            }
-            if (uidPolicy.excludeUids.isNotEmpty()) {
-                putJsonArray("exclude_uid") { uidPolicy.excludeUids.forEach(::add) }
-            }
-            val bypassTags = appState.availableTunBypassRuleSetTags(availableRuleSetTags)
-            if (bypassTags.isNotEmpty()) {
-                putJsonArray("route_exclude_address_set") { bypassTags.forEach(::add) }
-            }
+        put("interface_name", SingBoxTunDevice)
+        put("auto_redirect", true)
+        val sharedInterfaces = normalizeTunSharedNetworkInterfaces(appState.tunSharedNetworkInterfaces)
+            .filterNot { it == "lo" }
+        require(sharedInterfaces.all(::isSingBoxSharedNetworkInterface)) {
+            "TUN shared interfaces must be exact interface names"
+        }
+        // lo keeps local OUTPUT enabled; an empty shared list must not capture other ingress.
+        putJsonArray("include_interface") {
+            (listOf("lo") + sharedInterfaces).forEach(::add)
+        }
+        if (uidPolicy.includeUids.isNotEmpty()) {
+            putJsonArray("include_uid") { uidPolicy.includeUids.forEach(::add) }
+        }
+        if (uidPolicy.excludeUids.isNotEmpty()) {
+            putJsonArray("exclude_uid") { uidPolicy.excludeUids.forEach(::add) }
+        }
+        val bypassTags = appState.availableTunBypassRuleSetTags(availableRuleSetTags)
+        if (bypassTags.isNotEmpty()) {
+            putJsonArray("route_exclude_address_set") { bypassTags.forEach(::add) }
         }
         put("auto_route", true)
         put("mtu", options.mtu)
@@ -146,11 +123,6 @@ private fun compileTunInbound(
             }
         }
         put("dns_mode", if (appState.enableLocalDns) "hijack" else "disabled")
-        if (appState.enableLocalDns && !rootMode) {
-            putJsonArray("dns_address") {
-                options.dnsServers.forEach(::add)
-            }
-        }
     }
 }
 
@@ -297,23 +269,3 @@ private fun JsonObject.withExcludedUid(uid: Int): JsonObject {
     return updated("exclude_uid", JsonArray((excludedUids + JsonPrimitive(uid)).distinct()))
 }
 
-internal fun JsonObject.withFlowMetadata(options: LocalProxyOptions): JsonObject {
-    val inbound = buildJsonObject {
-        put("type", "socks")
-        put("tag", FlowMetadataInboundTag)
-        put("listen", options.listenAddress)
-        put("listen_port", options.port)
-        putJsonArray("users") {
-            add(
-                buildJsonObject {
-                    put("username", options.username)
-                    put("password", options.password)
-                },
-            )
-        }
-    }
-    val existing = this["inbounds"]?.jsonArray.orEmpty().filterNot {
-        it.jsonObject["tag"]?.jsonPrimitive?.content == FlowMetadataInboundTag
-    }
-    return updated("inbounds", JsonArray(existing + inbound))
-}

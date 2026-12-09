@@ -17,7 +17,7 @@ internal fun loadSingBoxConfigPreview(context: Context, appState: AppState): Str
     val content = if (appState.proxyRunning) {
         File(context.singBoxResourceFilesDir(), "config.json").readText()
     } else {
-        SingBoxConfigCompiler.compileForRuntime(context, appState).config
+        SingBoxConfigCompiler.compile(context, appState)
     }
     return encodeSingBoxJson(parseSingBoxJson(content))
 }

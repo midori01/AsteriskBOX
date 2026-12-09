@@ -24,33 +24,23 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import app.modes.RunModeVpnService
 import com.journeyapps.barcodescanner.ScanContract
 import data.AppSettingsPreferences
-import engine.vpn.AndroidVpnPermissionRequester
 import features.settings.locale.localizedAppContext
 import features.qr.AndroidQrCodeScanRequester
 import features.importing.ImportOperation
 import features.importing.ImportSource
 import features.importing.ImportStage
 import features.importing.reportImportFailure
-import features.boot.BootAutoConnect
 import features.subscription.parseSubscriptionDeepLink
 import features.subscription.usecase.OutboundSubscriptionUpdateResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import system.AndroidDocumentLauncher
-import system.AndroidLauncherIcon
-import system.setRecentTasksHidden
 import ui.feedback.AndroidToastTipNotifier
 
 class MainActivity : ComponentActivity() {
-    private var pendingAutoConnect = false
     private var overlayPermissionPending = false
-
-    private val vpnPermissionRequester = AndroidVpnPermissionRequester {
-        appString(R.string.error_vpn_permission_launcher_missing)
-    }
 
     private val qrCodeScanRequester = AndroidQrCodeScanRequester(
         hasCameraPermission = {
@@ -89,12 +79,6 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {}
 
-    private val vpnPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        vpnPermissionRequester.complete(result.resultCode == RESULT_OK)
-    }
-
     private val overlayPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) {
@@ -110,7 +94,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
     private val qrCodePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -177,12 +160,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         overlayPermissionPending = savedInstanceState?.getBoolean(OverlayPermissionPendingKey) == true
         super.onCreate(savedInstanceState)
-        observeRecentTasksVisibility()
-        observeScreenshotProtection()
-        observeLauncherIconVisibility()
-        vpnPermissionRequester.registerLauncher { intent ->
-            vpnPermissionLauncher.launch(intent)
-        }
         qrCodeScanRequester.registerPermissionLauncher { permission ->
             qrCodePermissionLauncher.launch(permission)
         }
@@ -203,56 +180,13 @@ class MainActivity : ComponentActivity() {
         }
         showAppContent()
         requestStartupPermissions()
-        if (savedInstanceState == null) {
-            readAutoConnectRequest(intent)
-            handleExternalIntent(intent)
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (!pendingAutoConnect) return
-        pendingAutoConnect = false
-        lifecycleScope.launch {
-            val notifier = AndroidToastTipNotifier(application)
-            BootAutoConnect.connect(applicationContext, vpnPermissionRequester::request)
-                .onSuccess { running ->
-                    if (running) notifier.show(appString(R.string.proxy_service_started))
-                }
-                .onFailure { error ->
-                    notifier.showStartFailure(error, RunModeVpnService)
-                }
-        }
-    }
-
-    /**
-     * The auto connect notification lands here when the VPN consent is missing: the activity is
-     * the only place that may show the system consent dialog, so the request is completed after
-     * the user answers it. A launch from recents or a restored activity replays the original
-     * intent, so only a fresh delivery counts as a request.
-     */
-    private fun readAutoConnectRequest(intent: Intent?) {
-        if (intent?.action != BootAutoConnect.ActionConnectAfterConsent) return
-        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        intent.action = null
-        pendingAutoConnect = true
-    }
-
-    private fun observeRecentTasksVisibility() {
-        applyAppStateWhileStarted(AppState::hideRecentTasks) { value -> setRecentTasksHidden(value) }
-    }
-
-    private fun observeLauncherIconVisibility() {
-        applyAppStateWhileStarted(AppState::hideLauncherIcon) { hidden ->
-            AndroidLauncherIcon.setHidden(applicationContext, hidden)
-        }
+        if (savedInstanceState == null) handleExternalIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleExternalIntent(intent)
-        readAutoConnectRequest(intent)
     }
 
     private fun handleExternalIntent(intent: Intent?) {
@@ -316,8 +250,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        vpnPermissionRequester.complete(false)
-        vpnPermissionRequester.registerLauncher(null)
         qrCodeScanRequester.completeCameraPermission(false)
         qrCodeScanRequester.completeScan(null)
         qrCodeScanRequester.registerPermissionLauncher(null)
@@ -359,12 +291,10 @@ class MainActivity : ComponentActivity() {
                 backupFileCreator = backupFileCreator::request,
                 logFileCreator = logFileCreator::request,
                 outboundShareFileCreator = outboundShareFileCreator::request,
-                requestVpnPermission = vpnPermissionRequester::request,
                 requestConnectionOverlayPermission = ::requestConnectionOverlayPermission,
             )
         }
     }
-
 }
 
 private val BackupFileMimeTypes = arrayOf(

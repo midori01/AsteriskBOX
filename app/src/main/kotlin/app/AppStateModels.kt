@@ -5,12 +5,7 @@ package app
 
 import engine.network.NetworkDefaults
 import androidx.compose.runtime.Stable
-import features.resources.ResourceFileDirectCidrIpv4Name
-import features.resources.ResourceFileDirectCidrIpv4Url
-import features.resources.ResourceFileDirectCidrIpv6Name
-import features.resources.ResourceFileDirectCidrIpv6Url
 import features.resources.ResourceFileGeoipCnUrl
-import features.resources.ResourceFileGeositeCategoryAdsAllUrl
 import features.resources.ResourceFileGeositeCnUrl
 import features.resources.ResourceFileGeositeGoogleUrl
 import features.resources.ResourceFileSingBoxCoreName
@@ -247,14 +242,11 @@ enum class ResourceFileKind(
     val fileName: String,
 ) {
     SingBoxCore(ResourceFileSingBoxCoreName),
-    DirectCidrIpv4(ResourceFileDirectCidrIpv4Name),
-    DirectCidrIpv6(ResourceFileDirectCidrIpv6Name),
     ;
 
     val displayName: String
         get() = when (this) {
             SingBoxCore -> "sing-box"
-            else -> fileName
         }
 }
 
@@ -450,21 +442,15 @@ data class ResourceFilesStatus(
 )
 
 data class ResourceFileUpdateSource(
-    val geositeCategoryAdsAllUrl: String,
     val geositeGoogleUrl: String,
     val geositeCnUrl: String,
     val geoipCnUrl: String,
-    val directCidrIpv4Url: String,
-    val directCidrIpv6Url: String,
 )
 
 private val DefaultResourceFileUpdateSource = ResourceFileUpdateSource(
-    geositeCategoryAdsAllUrl = ResourceFileGeositeCategoryAdsAllUrl,
     geositeGoogleUrl = ResourceFileGeositeGoogleUrl,
     geositeCnUrl = ResourceFileGeositeCnUrl,
     geoipCnUrl = ResourceFileGeoipCnUrl,
-    directCidrIpv4Url = ResourceFileDirectCidrIpv4Url,
-    directCidrIpv6Url = ResourceFileDirectCidrIpv6Url,
 )
 
 internal inline fun <T> List<T>.nextAvailableId(start: Int, idOf: (T) -> Int): Int {
@@ -622,9 +608,6 @@ fun AppState.resourceFileUpdateSource(): ResourceFileUpdateSource {
     val fallback = DefaultResourceFileUpdateSource
     if (resourceFileSource != ResourceFileSourceCustom) return fallback
     return ResourceFileUpdateSource(
-        geositeCategoryAdsAllUrl = customResourceFileGeositeCategoryAdsAllUrl.trim().ifBlank {
-            fallback.geositeCategoryAdsAllUrl
-        },
         geositeGoogleUrl = customResourceFileGeositeGoogleUrl.trim().ifBlank {
             fallback.geositeGoogleUrl
         },
@@ -634,21 +617,8 @@ fun AppState.resourceFileUpdateSource(): ResourceFileUpdateSource {
         geoipCnUrl = customResourceFileGeoipCnUrl.trim().ifBlank {
             fallback.geoipCnUrl
         },
-        directCidrIpv4Url = customResourceFileDirectCidrIpv4Url.trim().ifBlank {
-            fallback.directCidrIpv4Url
-        },
-        directCidrIpv6Url = customResourceFileDirectCidrIpv6Url.trim().ifBlank {
-            fallback.directCidrIpv6Url
-        },
     )
 }
-
-fun ResourceFileUpdateSource.urlFor(kind: ResourceFileKind): String? =
-    when (kind) {
-        ResourceFileKind.SingBoxCore -> null
-        ResourceFileKind.DirectCidrIpv4 -> directCidrIpv4Url
-        ResourceFileKind.DirectCidrIpv6 -> directCidrIpv6Url
-    }
 
 fun ResourceFilesStatus.statusOf(kind: ResourceFileKind): ResourceFileStatus =
     resourceFiles[kind] ?: ResourceFileStatus()

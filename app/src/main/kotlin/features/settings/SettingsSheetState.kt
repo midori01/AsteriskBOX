@@ -9,17 +9,12 @@ import androidx.compose.runtime.remember
 import app.AppState
 import engine.singbox.DefaultEbpfSharedDataPlane
 import engine.singbox.DefaultEbpfDnsMode
-import features.settings.sheets.sanitizeIgnoredInterfaceSelectors
-import features.settings.sheets.sanitizeExternalInterfaces
-import features.settings.sheets.sanitizePrivateAddressCidrs
 import features.settings.sheets.sanitizeTunBypassRuleSetTags
 import features.settings.sheets.sanitizeTunSharedNetworkInterfaces
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-internal class SettingsSheetState(
-    private val updateAppState: ((AppState) -> AppState) -> Unit,
-) {
+internal class SettingsSheetState {
     var showConnectionTestSettings by mutableStateOf(false)
     var connectionTestSettingsDraft by mutableStateOf(ConnectionTestSettingsDraft())
 
@@ -37,17 +32,8 @@ internal class SettingsSheetState(
     var showSnifferSettings by mutableStateOf(false)
     var snifferSettingsDraft by mutableStateOf(SnifferSettingsDraft())
 
-    var showExternalInterfaces by mutableStateOf(false)
-    var externalInterfacesDraft by mutableStateOf(emptyList<String>())
-
-    var showIgnoredInterfaces by mutableStateOf(false)
-    var ignoredInterfacesDraft by mutableStateOf(emptyList<String>())
-
     var showServiceControl by mutableStateOf(false)
     var serviceControlDraft by mutableStateOf(features.settings.servicecontrol.ServiceControlSettings())
-
-    var showPrivateAddresses by mutableStateOf(false)
-    var privateAddressCidrsDraft by mutableStateOf(emptyList<String>())
 
     var showTunSharedNetwork by mutableStateOf(false)
     var tunSharedNetworkInterfacesDraft by mutableStateOf(emptyList<String>())
@@ -76,36 +62,9 @@ internal class SettingsSheetState(
         showSnifferSettings = true
     }
 
-    fun openExternalInterfaces(appState: AppState) {
-        val sanitizedInterfaces = appState.externalInterfaces.sanitizeExternalInterfaces()
-        externalInterfacesDraft = sanitizedInterfaces
-        if (sanitizedInterfaces != appState.externalInterfaces) {
-            updateAppState { state -> state.copy(externalInterfaces = sanitizedInterfaces) }
-        }
-        showExternalInterfaces = true
-    }
-
-    fun openIgnoredInterfaces(appState: AppState) {
-        ignoredInterfacesDraft = appState.ignoredInterfaces.sanitizeIgnoredInterfaceSelectors()
-        showIgnoredInterfaces = true
-    }
-
     fun openServiceControl(appState: AppState) {
         serviceControlDraft = appState.serviceControl
         showServiceControl = true
-    }
-
-    fun closeIgnoredInterfaces() {
-        showIgnoredInterfaces = false
-    }
-
-    fun openPrivateAddresses(appState: AppState) {
-        val sanitizedCidrs = appState.privateAddressCidrs.sanitizePrivateAddressCidrs()
-        privateAddressCidrsDraft = sanitizedCidrs
-        if (sanitizedCidrs != appState.privateAddressCidrs) {
-            updateAppState { state -> state.copy(privateAddressCidrs = sanitizedCidrs) }
-        }
-        showPrivateAddresses = true
     }
 
     fun openTunSharedNetwork(appState: AppState) {
@@ -127,8 +86,6 @@ internal class SettingsSheetState(
 }
 
 @Composable
-internal fun rememberSettingsSheetState(
-    updateAppState: ((AppState) -> AppState) -> Unit,
-): SettingsSheetState {
-    return remember(updateAppState) { SettingsSheetState(updateAppState) }
+internal fun rememberSettingsSheetState(): SettingsSheetState {
+    return remember { SettingsSheetState() }
 }

@@ -14,20 +14,14 @@ internal enum class CoreCandidateInstallPath {
     InitialNoReplace,
     ReplaceAppOwned,
     ReplaceWithRoot,
-    DeferRootOwned,
 }
 
 internal inline fun resolveCoreCandidateInstallPath(
     targetOwnerUid: () -> Int?,
-    rootModeActive: () -> Boolean,
 ): CoreCandidateInstallPath {
     val ownerUid = targetOwnerUid() ?: return CoreCandidateInstallPath.InitialNoReplace
     if (ownerUid != RootUid) return CoreCandidateInstallPath.ReplaceAppOwned
-    return if (rootModeActive()) {
-        CoreCandidateInstallPath.ReplaceWithRoot
-    } else {
-        CoreCandidateInstallPath.DeferRootOwned
-    }
+    return CoreCandidateInstallPath.ReplaceWithRoot
 }
 
 internal class CoreReplacementCoordinator(
@@ -35,20 +29,17 @@ internal class CoreReplacementCoordinator(
 ) {
     suspend fun <Candidate> execute(
         targetOwnerUid: () -> Int?,
-        rootModeActive: () -> Boolean,
         candidateFactory: () -> Candidate,
         installInitial: suspend (Candidate) -> Unit,
         replaceAppOwned: suspend (Candidate) -> Unit,
         replaceWithRoot: suspend (Candidate) -> Unit,
-        deferRootOwned: suspend () -> Unit,
     ) {
         mutex.lock()
         try {
-            when (resolveCoreCandidateInstallPath(targetOwnerUid, rootModeActive)) {
+            when (resolveCoreCandidateInstallPath(targetOwnerUid)) {
                 CoreCandidateInstallPath.InitialNoReplace -> installInitial(candidateFactory())
                 CoreCandidateInstallPath.ReplaceAppOwned -> replaceAppOwned(candidateFactory())
                 CoreCandidateInstallPath.ReplaceWithRoot -> replaceWithRoot(candidateFactory())
-                CoreCandidateInstallPath.DeferRootOwned -> deferRootOwned()
             }
         } finally {
             mutex.unlock()

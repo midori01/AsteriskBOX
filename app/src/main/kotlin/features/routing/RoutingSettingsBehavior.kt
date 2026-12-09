@@ -6,7 +6,6 @@ package features.routing
 import app.sanitizedRouteNetworkTypes
 import app.AppState
 import app.SingBoxRouteNetworkStrategies
-import app.modes.RunModeVpnService
 import engine.singbox.isNonNegativeSingBoxDuration
 
 internal data class RoutingSettingsDraft(
@@ -45,8 +44,8 @@ internal data class RoutingSettingsDraft(
 
 internal fun AppState.toRoutingSettingsDraft(): RoutingSettingsDraft =
     RoutingSettingsDraft(
-        routeAutoDetectInterface = runMode == RunModeVpnService || routeAutoDetectInterface,
-        routeOverrideAndroidVpn = runMode != RunModeVpnService && routeOverrideAndroidVpn,
+        routeAutoDetectInterface = routeAutoDetectInterface,
+        routeOverrideAndroidVpn = routeOverrideAndroidVpn,
         routeDefaultNetworkStrategy = routeDefaultNetworkStrategy,
         routeDefaultNetworkTypes = routeDefaultNetworkTypes,
         routeDefaultFallbackNetworkTypes = routeDefaultFallbackNetworkTypes,
@@ -56,10 +55,9 @@ internal fun AppState.toRoutingSettingsDraft(): RoutingSettingsDraft =
 
 internal fun AppState.withRoutingSettings(draft: RoutingSettingsDraft): AppState {
     val sanitized = draft.sanitized()
-    val vpn = runMode == RunModeVpnService
     return copy(
-        routeAutoDetectInterface = if (vpn) routeAutoDetectInterface else sanitized.routeAutoDetectInterface,
-        routeOverrideAndroidVpn = if (vpn) routeOverrideAndroidVpn else sanitized.routeOverrideAndroidVpn,
+        routeAutoDetectInterface = sanitized.routeAutoDetectInterface,
+        routeOverrideAndroidVpn = sanitized.routeOverrideAndroidVpn,
         routeDefaultNetworkStrategy = sanitized.routeDefaultNetworkStrategy,
         routeDefaultNetworkTypes = sanitized.routeDefaultNetworkTypes,
         routeDefaultFallbackNetworkTypes = sanitized.routeDefaultFallbackNetworkTypes,

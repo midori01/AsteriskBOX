@@ -3,8 +3,6 @@
 
 package engine.root.daemon.control
 
-import engine.root.dns.RootDnsEnhancementState
-import engine.root.dns.RootDnsEnhancementPhase
 import engine.root.daemon.config.AsteriskdCoreType
 import engine.root.daemon.config.AsteriskdMode
 import engine.root.daemon.config.AsteriskdOwner
@@ -111,9 +109,12 @@ internal object AsteriskdControlCodec {
             matcherActive = requiredBoolean("matcherActive"),
             rules = rules,
             network = network,
-            dnsEnhancement = requiredObject("dnsEnhancement").toDnsEnhancement(),
             error = getValue("error").toNullableObject()?.toControlError(),
         )
+        val dns = requiredObject("dnsEnhancement")
+        if (snapshot.mode == AsteriskdMode.Tun || snapshot.mode == AsteriskdMode.Ebpf) {
+            require(!dns.requiredBoolean("required") && dns.requiredString("phase") == "disabled")
+        }
         snapshot.validate()
         return snapshot
     }
@@ -135,19 +136,6 @@ internal val AsteriskdResultCode.exitCode: Int
         -> 1
     }
 
-private fun JsonObject.toDnsEnhancement(): RootDnsEnhancementState {
-    requireExactKeys("required", "phase", "instanceId", "cycleId", "generation", "reason")
-    val phase = requiredString("phase")
-    return RootDnsEnhancementState(
-        required = requiredBoolean("required"),
-        phase = RootDnsEnhancementPhase.entries.single { it.wireValue == phase },
-        instanceId = requiredString("instanceId"),
-        cycleId = requiredString("cycleId"),
-        generation = requiredString("generation"),
-        reason = getValue("reason").toNullableString(),
-    )
-}
-
 private fun AsteriskdSnapshot.validate() {
     require(supervisorPid > 0 && (corePid == null || corePid > 0) && (helperPid == null || helperPid > 0))
     requireOwnerCore(owner, coreType)
@@ -161,7 +149,6 @@ private fun AsteriskdSnapshot.validate() {
     require(!matcherActive || matcherConfigured)
     if (mode == AsteriskdMode.Tun || mode == AsteriskdMode.Ebpf) {
         require(!matcherConfigured && !matcherActive)
-        require(!dnsEnhancement.required && dnsEnhancement.phase == RootDnsEnhancementPhase.Disabled)
         require(!rules.active && rules.generation == 0L && rules.categories.isEmpty())
     }
     if (phase == AsteriskdPhase.Running) {

@@ -11,8 +11,6 @@ import app.SingBoxSelectorTypeSelector
 import app.SingBoxSelectorTypeUrlTest
 import app.SupportedSingBoxEndpointTypes
 import app.managedOutboundGroupSelectorTag
-import engine.singbox.plugin.PluginOutbounds
-import engine.singbox.plugin.xrayOnlyVlessFeatures
 import features.dns.dnsServerDomainResolverRequired
 import features.outbound.model.SupportedSingBoxProxyOutboundTypes
 import features.selector.expandSelectorMemberReferences
@@ -61,7 +59,7 @@ private fun JsonObject.hasDialerOption(name: String): Boolean {
     return value !is JsonPrimitive || !value.contentOrNull.isNullOrEmpty()
 }
 
-private fun JsonObject.withServerResolver(resolver: JsonObject?, pluginProtocols: List<String>): JsonObject {
+private fun JsonObject.withServerResolver(resolver: JsonObject?): JsonObject {
     if (resolver == null || hasDialerOption("domain_resolver") || hasDialerOption("detour")) return this
 
     fun isDomain(host: String): Boolean = host.isNotBlank() && dnsServerDomainResolverRequired(host)
@@ -69,14 +67,13 @@ private fun JsonObject.withServerResolver(resolver: JsonObject?, pluginProtocols
         (this[list] as? JsonArray)?.any { it is JsonObject && isDomain(it.stringOrEmpty(field)) } == true
 
     val server = stringOrEmpty("server")
-    val resolveLocally = when (val type = stringOrEmpty("type")) {
+    val resolveLocally = when (stringOrEmpty("type")) {
         "wireguard" -> hasDomain("peers", "address")
         "openvpn-client" -> isDomain(server) || hasDomain("servers", "server")
         "openconnect" -> isDomain(runCatching { URI(server).host }.getOrNull().orEmpty())
         "tailscale" -> true // The control dialer resolves domains even with no explicit control URL.
         "masque-client" -> isDomain(server)
-        in SupportedSingBoxProxyOutboundTypes -> isDomain(server) &&
-            PluginOutbounds.requirementFor(type, pluginProtocols) { xrayOnlyVlessFeatures().isNotEmpty() } == null
+        in SupportedSingBoxProxyOutboundTypes -> isDomain(server)
         else -> false
     }
     return if (resolveLocally) updated("domain_resolver", resolver) else this
@@ -119,7 +116,7 @@ private fun compileOutbounds(
     }
     // Keep the originals for landing copies, which resolve through their detour.
     val outbounds = managedOutbounds.mapTo(mutableListOf()) { [_, outbound] ->
-        outbound.withServerResolver(serverResolver, appState.pluginProtocols)
+        outbound.withServerResolver(serverResolver)
     }
     val outboundCandidates = outbounds.mapNotNull { outbound ->
         val tag = (outbound["tag"] as? JsonPrimitive)
@@ -367,7 +364,7 @@ private fun compileEndpoints(appState: AppState, serverResolver: JsonObject?): L
                             put("type", JsonPrimitive(endpoint.type))
                             put("tag", JsonPrimitive(endpoint.tag))
                         },
-                    ).withServerResolver(serverResolver, appState.pluginProtocols)
+                    ).withServerResolver(serverResolver)
                 }
         }
         .distinctBy { endpoint ->

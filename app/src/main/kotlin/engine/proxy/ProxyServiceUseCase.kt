@@ -4,7 +4,6 @@
 package engine.proxy
 
 import app.AppState
-import app.modes.RunModeVpnService
 import engine.root.runtime.RootFailureKind
 import engine.root.runtime.RootOperationBlockedException
 import engine.root.runtime.RootOperationLogRecord
@@ -22,7 +21,6 @@ import kotlin.coroutines.cancellation.CancellationException
 
 internal class ProxyServiceUseCase(
     private val proxyEngine: AndroidProxyEngine,
-    private val requestVpnPermission: VpnPermissionRequester = DenyVpnPermission,
 ) {
     suspend fun toggle(state: AppState): ProxyServiceResult {
         val live = try {
@@ -37,33 +35,36 @@ internal class ProxyServiceUseCase(
         }
     }
 
-    /**
-     * Applies changed configuration to the running core. VPN reloads in place (see
-     * [AndroidProxyEngine.reloadVpnOrRestart]), which is cheaper on a phone than stopping and
-     * relaunching the VpnService; ROOT modes have no hot API and take a supervised restart, which
-     * is skipped when the core stopped in the meantime.
-     */
-    suspend fun applyConfiguration(
-        state: AppState,
-        reloadVpn: suspend (AppState) -> Unit,
-    ): ProxyServiceResult {
-        if (state.runMode != RunModeVpnService) {
-            return withOwnerCheck(state.runMode, RootRequestedAction.RestartSameOwner, state) {
-                proxyEngine.restartIfRunning(ProxyEngineStartRequest(state), requestVpnPermission)
-            }
+    suspend fun restart(state: AppState): ProxyServiceResult = restart(state, onlyIfRunning = false)
+
+    private suspend fun restart(state: AppState, onlyIfRunning: Boolean): ProxyServiceResult {
+        val live = try {
+            proxyEngine.status(state.runMode, state)
+        } catch (error: Throwable) {
+            return error.toProxyServiceFailure(RootRequestedAction.RestartSameOwner)
         }
+        classifyForeignRootConflict(
+            LocalRootOwner,
+            live,
+        )?.let { conflict -> return conflict.toProxyServiceFailure(RootRequestedAction.RestartSameOwner) }
         return runCatching {
-            proxyEngine.reloadVpnOrRestart(ProxyEngineStartRequest(state), requestVpnPermission) {
-                reloadVpn(state)
+            val request = ProxyEngineStartRequest(state)
+            if (onlyIfRunning) {
+                proxyEngine.restartIfRunning(request)
+            } else {
+                proxyEngine.restart(request)
             }
         }.fold(
             onSuccess = { status -> ProxyServiceResult.Success(proxyRunning = status.running, appState = status.appState) },
-            onFailure = { error ->
-                if (error is CancellationException) throw error
-                ProxyServiceResult.Failed(error)
-            },
+            onFailure = { error -> error.toProxyServiceFailure(RootRequestedAction.RestartSameOwner) },
         )
     }
+
+    /**
+     * Applies changed configuration to the running core. ROOT modes have no hot API and take a
+     * supervised restart, which is skipped when the core stopped in the meantime.
+     */
+    suspend fun applyConfiguration(state: AppState): ProxyServiceResult = restart(state, onlyIfRunning = true)
 
     /** The live running state for [state]'s run mode, or `null` when it cannot be read. */
     suspend fun isRunning(state: AppState): Boolean? = try {
@@ -78,7 +79,7 @@ internal class ProxyServiceUseCase(
     /** An explicit start never turns an already running proxy off. */
     suspend fun start(state: AppState): ProxyServiceResult {
         return runCatching {
-            proxyEngine.start(ProxyEngineStartRequest(state), requestVpnPermission)
+            proxyEngine.start(ProxyEngineStartRequest(state))
         }.fold(
             onSuccess = { status -> ProxyServiceResult.Success(proxyRunning = status.running, appState = status.appState) },
             onFailure = { error -> error.toProxyServiceFailure(RootRequestedAction.OrdinaryStart) },

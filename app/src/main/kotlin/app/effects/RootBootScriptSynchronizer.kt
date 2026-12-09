@@ -6,7 +6,6 @@ package app.effects
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.AppState
-import app.modes.isRootRunMode
 import data.AndroidAppStateStore
 import features.logs.AndroidAppLogger
 import features.settings.usecase.RootBootScriptResult
@@ -27,14 +26,13 @@ internal fun RootBootScriptSynchronizer(
             .conflate()
             .collect { refresh ->
                 val state = refresh.appState
-                if (!state.enableRootBootScript || !state.runMode.isRootRunMode()) {
+                if (!state.enableRootBootScript) {
                     return@collect
                 }
                 when (
                     val result = rootBootScriptUseCase.refresh(state) {
                         val currentState = stateStore.state.value
                         currentState.enableRootBootScript &&
-                            currentState.runMode.isRootRunMode() &&
                             currentState.toRootBootScriptRefresh().signature == refresh.signature
                     }
                 ) {

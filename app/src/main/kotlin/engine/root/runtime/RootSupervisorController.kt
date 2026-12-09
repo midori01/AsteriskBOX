@@ -182,7 +182,6 @@ internal class RootSupervisorController(
                 runtimeLayout,
                 root.singBoxConfigBytes,
                 daemonConfigBytes,
-                root.pluginOptionsBytes,
             )
             stage = "launch"
             val launchResult = shell.exec(
@@ -290,7 +289,6 @@ internal class RootSupervisorController(
             layout = runtimeLayout,
             coreConfigBytes = root.singBoxConfigBytes,
             encodedDaemonConfig = AsteriskdConfigEncoder.encode(config),
-            pluginOptionsBytes = root.pluginOptionsBytes,
         )
         val result = shell.exec(
             RootBootPublicationCommand.buildInstallation(runtimeLayout),

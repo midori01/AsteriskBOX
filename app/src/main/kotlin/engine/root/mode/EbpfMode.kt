@@ -9,7 +9,6 @@ import engine.root.daemon.config.AsteriskdModeOptions
 import engine.root.config.RootConfigBuildContext
 import engine.root.config.RootModeStartConfig
 import engine.root.config.buildAsteriskdConfig
-import engine.root.config.coreManagedNetworkPolicy
 import engine.singbox.singBoxControlConfig
 
 internal fun RootConfigBuildContext.buildEbpfStartConfig(): RootModeStartConfig {
@@ -20,10 +19,7 @@ internal fun RootConfigBuildContext.buildEbpfStartConfig(): RootModeStartConfig 
         localProxyOptions = appState.toLocalProxyOptions(),
         asteriskdConfig = rootStartConfig.buildAsteriskdConfig(
             mode = AsteriskdMode.Ebpf,
-            iptablesConfig = appState.coreManagedNetworkPolicy(),
-            virtualInterfaces = emptyList(),
             modeOptions = AsteriskdModeOptions(
-                transparentPort = null,
                 tunnelName = null,
                 commandApiPort = appState.singBoxControlConfig().port,
             ),

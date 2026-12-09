@@ -16,30 +16,22 @@ import androidx.compose.ui.res.stringResource
 import app.AppState
 import app.LocalAppServices
 import app.modes.RunModeEbpf
-import app.modes.RunModeVpnService
-import app.modes.isRootRunMode
 import features.logs.FailureLogContext
 import features.logs.reportFailure
 import features.settings.servicecontrol.ServiceControlOperationState
 import features.settings.sheets.TunBypassRuleSetBottomSheet
 import features.settings.sheets.TunSharedNetworkBottomSheet
-import features.settings.sheets.ExternalInterfacesBottomSheet
-import features.settings.sheets.IgnoredInterfacesBottomSheet
 import features.settings.sheets.ConnectionTestSettingsBottomSheet
 import features.settings.sheets.LocalProxySettingsBottomSheet
 import features.settings.sheets.NetworkQualitySettingsSheet
 import features.settings.sheets.NetworkQualityTestSheet
 import features.settings.sheets.PersonalizationSettingsBottomSheet
-import features.settings.sheets.PrivateAddressBottomSheet
 import features.settings.sheets.SnifferSettingsBottomSheet
 import features.settings.sheets.ServiceControlBottomSheet
 import features.settings.sheets.TunSettingsBottomSheet
 import features.settings.sheets.rememberNetworkQualityTestController
 import features.settings.sheets.sanitizeTunBypassRuleSetTags
 import features.settings.sheets.sanitizeTunSharedNetworkInterfaces
-import features.settings.sheets.sanitizeExternalInterfaces
-import features.settings.sheets.sanitizeIgnoredInterfaceSelectors
-import features.settings.sheets.sanitizePrivateAddressCidrs
 import features.singbox.validateAndCommitSingBoxConfiguration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -113,16 +105,41 @@ internal fun SettingsBottomSheetsHost(
     LocalProxySettingsBottomSheet(
         show = sheetState.showLocalProxySettings,
         saving = validating,
-        runMode = appState.runMode,
-        lockInboundProxyPort = appState.proxyRunning,
-        draft = sheetState.localProxySettingsDraft,
-        onDraftChange = { sheetState.localProxySettingsDraft = it },
+        port = sheetState.localProxySettingsDraft.port,
+        enableDynamicPort = sheetState.localProxySettingsDraft.enableDynamicPort,
+        listenAllInterfaces = sheetState.localProxySettingsDraft.listenAllInterfaces,
+        username = sheetState.localProxySettingsDraft.username,
+        password = sheetState.localProxySettingsDraft.password,
+        onPortChange = {
+            sheetState.localProxySettingsDraft = sheetState.localProxySettingsDraft.copy(
+                port = it,
+            )
+        },
+        onEnableDynamicPortChange = {
+            sheetState.localProxySettingsDraft = sheetState.localProxySettingsDraft.copy(enableDynamicPort = it)
+        },
+        onListenAllInterfacesChange = {
+            sheetState.localProxySettingsDraft = sheetState.localProxySettingsDraft.copy(listenAllInterfaces = it)
+        },
+        onUsernameChange = {
+            sheetState.localProxySettingsDraft = sheetState.localProxySettingsDraft.copy(username = it)
+        },
+        onPasswordChange = {
+            sheetState.localProxySettingsDraft = sheetState.localProxySettingsDraft.copy(password = it)
+        },
         onDismissRequest = { sheetState.showLocalProxySettings = false },
-        onSave = {
-            val draft = sheetState.localProxySettingsDraft
+        onSave = { port, enableDynamicPort, listenAllInterfaces, username, password ->
             validateAndCommit(
                 operation = "save_local_proxy_settings",
-                transform = { state -> state.withLocalProxySettings(draft, appState.runMode) },
+                transform = { state ->
+                    state.copy(
+                        localProxyPort = port,
+                        enableDynamicLocalProxyPort = enableDynamicPort,
+                        localProxyListenAllInterfaces = listenAllInterfaces,
+                        localProxyUsername = username,
+                        localProxyPassword = password,
+                    )
+                },
                 close = { sheetState.showLocalProxySettings = false },
             )
         },
@@ -131,24 +148,20 @@ internal fun SettingsBottomSheetsHost(
         show = sheetState.showTunSettings,
         saving = validating,
         mtu = sheetState.tunSettingsDraft.mtu,
-        vpnDns = sheetState.tunSettingsDraft.vpnDns,
         ipv4Cidr = sheetState.tunSettingsDraft.ipv4Cidr,
         ipv6Cidr = sheetState.tunSettingsDraft.ipv6Cidr,
-        showVpnDns = appState.runMode == RunModeVpnService,
         onMtuChange = {
             sheetState.tunSettingsDraft = sheetState.tunSettingsDraft.copy(mtu = it)
         },
-        onVpnDnsChange = { sheetState.tunSettingsDraft = sheetState.tunSettingsDraft.copy(vpnDns = it) },
         onIpv4CidrChange = { sheetState.tunSettingsDraft = sheetState.tunSettingsDraft.copy(ipv4Cidr = it) },
         onIpv6CidrChange = { sheetState.tunSettingsDraft = sheetState.tunSettingsDraft.copy(ipv6Cidr = it) },
         onDismissRequest = { sheetState.showTunSettings = false },
-        onSave = { mtu, vpnDns, ipv4Cidr, ipv6Cidr ->
+        onSave = { mtu, ipv4Cidr, ipv6Cidr ->
             validateAndCommit(
                 operation = "save_tun_settings",
                 transform = { state ->
                     state.copy(
                         tunMtu = mtu,
-                        tunVpnDns = if (state.runMode == RunModeVpnService) vpnDns else state.tunVpnDns,
                         tunIpv4Cidr = ipv4Cidr,
                         tunIpv6Cidr = ipv6Cidr,
                     )
@@ -177,16 +190,6 @@ internal fun SettingsBottomSheetsHost(
             )
         },
     )
-    ExternalInterfacesBottomSheet(
-        show = sheetState.showExternalInterfaces,
-        selectedInterfaces = sheetState.externalInterfacesDraft,
-        onSelectedInterfacesChange = { sheetState.externalInterfacesDraft = it.sanitizeExternalInterfaces() },
-        onDismissRequest = { sheetState.showExternalInterfaces = false },
-        onSave = { interfaces ->
-            updateAppState { state -> state.copy(externalInterfaces = interfaces.sanitizeExternalInterfaces()) }
-            sheetState.showExternalInterfaces = false
-        },
-    )
     if (sheetState.showServiceControl) {
         DisposableEffect(Unit) {
             val observation = ServiceControlOperationState.observeSheet()
@@ -211,13 +214,13 @@ internal fun SettingsBottomSheetsHost(
                     try {
                         val applied = applyServiceControl.apply(appState, draft)
                         updateAppState { current ->
-                            val updated = current.copy(
+                            current.copy(
                                 serviceControl = applied.serviceControl,
                                 proxyRunning = applied.proxyRunning,
                                 localProxyPort = applied.localProxyPort,
                                 singBoxControlPort = applied.singBoxControlPort,
+                                pendingConfigRestart = false,
                             )
-                            if (applied.runMode.isRootRunMode()) updated.copy(pendingConfigRestart = false) else updated
                         }
                         sheetState.showServiceControl = false
                     } catch (error: Throwable) {
@@ -237,30 +240,6 @@ internal fun SettingsBottomSheetsHost(
                     }
                 }
             }
-        },
-    )
-    IgnoredInterfacesBottomSheet(
-        show = sheetState.showIgnoredInterfaces,
-        selectedInterfaces = sheetState.ignoredInterfacesDraft,
-        onSelectedInterfacesChange = {
-            sheetState.ignoredInterfacesDraft = it.sanitizeIgnoredInterfaceSelectors()
-        },
-        onDismissRequest = { sheetState.closeIgnoredInterfaces() },
-        onSave = { interfaces ->
-            updateAppState { state ->
-                state.copy(ignoredInterfaces = interfaces)
-            }
-            sheetState.closeIgnoredInterfaces()
-        },
-    )
-    PrivateAddressBottomSheet(
-        show = sheetState.showPrivateAddresses,
-        selectedCidrs = sheetState.privateAddressCidrsDraft,
-        onSelectedCidrsChange = { sheetState.privateAddressCidrsDraft = it.sanitizePrivateAddressCidrs() },
-        onDismissRequest = { sheetState.showPrivateAddresses = false },
-        onSave = { cidrs ->
-            updateAppState { state -> state.copy(privateAddressCidrs = cidrs.sanitizePrivateAddressCidrs()) }
-            sheetState.showPrivateAddresses = false
         },
     )
     TunBypassRuleSetBottomSheet(

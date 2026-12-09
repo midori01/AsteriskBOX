@@ -4,10 +4,7 @@
 package features.resources
 
 import app.CustomResourceFileState
-import app.ResourceFileKind
-import app.ResourceFileUpdateSource
 import app.ResourceFilesStatus
-import app.urlFor
 import features.resources.runtime.AndroidResourceFileDownloadCancelledException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,23 +25,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 internal sealed interface ResourceFileUpdateTarget {
-    data class BuiltIn(val kind: ResourceFileKind) : ResourceFileUpdateTarget
-
     data class Custom(val id: Int) : ResourceFileUpdateTarget
 }
 
 internal sealed interface ResourceFileUpdateRequest {
-    val targets: Set<ResourceFileUpdateTarget>
-
-    class BuiltIn(
-        val kind: ResourceFileKind,
-        val source: ResourceFileUpdateSource,
-        val options: ResourceFileUpdateOptions,
-        customResourceFiles: List<CustomResourceFileState>,
-    ) : ResourceFileUpdateRequest {
-        val customResourceFiles = customResourceFiles.toList()
-        override val targets = setOf(ResourceFileUpdateTarget.BuiltIn(kind))
-    }
+    val targets: Set<ResourceFileUpdateTarget.Custom>
 
     class Custom(
         val file: CustomResourceFileState,
@@ -67,17 +52,11 @@ internal sealed interface ResourceFileUpdateRequest {
     }
 
     class All(
-        val source: ResourceFileUpdateSource,
         val options: ResourceFileUpdateOptions,
         customResourceFiles: List<CustomResourceFileState>,
     ) : ResourceFileUpdateRequest {
         val customResourceFiles = customResourceFiles.toList()
-        override val targets: Set<ResourceFileUpdateTarget> = buildSet {
-            ResourceFileKind.entries.forEach { kind ->
-                if (!source.urlFor(kind).isNullOrBlank()) {
-                    add(ResourceFileUpdateTarget.BuiltIn(kind))
-                }
-            }
+        override val targets: Set<ResourceFileUpdateTarget.Custom> = buildSet {
             this@All.customResourceFiles.forEach { customFile ->
                 if (customFile.url.isNotBlank()) {
                     add(ResourceFileUpdateTarget.Custom(customFile.id))
@@ -108,7 +87,7 @@ internal val ResourceFileUpdateQueueState.isBusy: Boolean
     get() = running != null || pending.isNotEmpty()
 
 internal fun ResourceFileUpdateQueueState.displayStateOf(
-    target: ResourceFileUpdateTarget,
+    target: ResourceFileUpdateTarget.Custom,
 ): ResourceFileUpdateDisplayState {
     return when {
         target in running?.request?.targets.orEmpty() -> ResourceFileUpdateDisplayState.Running

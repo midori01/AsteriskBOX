@@ -4,16 +4,12 @@
 package engine.proxy
 
 import android.content.Context
-import app.modes.RunModeVpnService
-import engine.proxy.mode.AndroidModeProxyEngine
+import app.modes.RunModeEbpf
 import engine.root.RootModeEngine
 import engine.root.runtime.model.RootRuntimeMode
 import engine.root.runtime.model.RootRuntimeOwner
 import engine.stats.SingBoxTrafficStatsNotificationService
 import engine.stats.toSingBoxTrafficStatsRuntime
-import engine.vpn.VpnSingBoxEngine
-import features.logs.AndroidAppLogger
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,59 +25,31 @@ import system.AndroidRootShellGateway
 
 /**
  * Process-wide proxy engine shared by the UI, quick settings tile and broadcast control so
- * that every lifecycle operation is serialized by one mutex. VPN permission handling is
- * caller specific and is therefore supplied per start or restart request.
+ * that every lifecycle operation is serialized by one mutex.
  */
 internal class AndroidProxyEngine(
     context: Context,
     rootAccess: AndroidRootShellGateway,
 ) : ProxyLifecycleLock {
     private val appContext = context.applicationContext
-    private var requestVpnPermission: VpnPermissionRequester = DenyVpnPermission
-    private val vpnSingBoxEngine = VpnSingBoxEngine(
-        context = appContext,
-        requestVpnPermission = { intent -> requestVpnPermission(intent) },
-    )
     private val rootEngines = RootModeEngine.createAll(appContext, rootAccess)
     private val rootEnginesByRunMode = rootEngines.associateBy(RootModeEngine::runMode)
     private val operationMutex = Mutex()
     private val mutableRootStatusWatchGeneration = MutableStateFlow(0L)
-    private var activeEngine: AndroidModeProxyEngine? = null
+    private var activeEngine: RootModeEngine? = null
     internal val rootStatusWatchGeneration: StateFlow<Long> =
         mutableRootStatusWatchGeneration.asStateFlow()
 
-    suspend fun start(
-        request: ProxyEngineStartRequest,
-        requestVpnPermission: VpnPermissionRequester = DenyVpnPermission,
-    ): ProxyEngineStatus = operationMutex.withLock {
-        withVpnPermissionRequester(requestVpnPermission) {
-            startUnlocked(request)
-        }
+    suspend fun start(request: ProxyEngineStartRequest): ProxyEngineStatus = operationMutex.withLock {
+        startUnlocked(request)
     }
 
     suspend fun stop(preferredRunMode: Int? = null): ProxyEngineStatus = operationMutex.withLock {
         stopUnlocked(preferredRunMode)
     }
 
-    suspend fun stopCurrentRunMode(runMode: Int): ProxyEngineStatus = operationMutex.withLock {
-        stopRunModeUnlocked(runMode, shutdown = false)
-    }
-
     suspend fun shutdownCurrentRunMode(runMode: Int): ProxyEngineStatus = operationMutex.withLock {
-        stopRunModeUnlocked(runMode, shutdown = true)
-    }
-
-    // Never carry a ROOT engine or its local proxy into VPN, even if ROOT access was lost.
-    internal suspend fun leaveRootForVpn(runMode: Int, shutdown: Boolean) {
-        operationMutex.withLock {
-            try {
-                if (shutdown) rootEnginesByRunMode.getValue(runMode).shutdown()
-            } finally {
-                if (activeEngine is RootModeEngine) activeEngine = null
-                LocalProxyRuntime.clear()
-                SingBoxTrafficStatsNotificationService.reconcile(appContext, null)
-            }
-        }
+        shutdownRunModeUnlocked(runMode)
     }
 
     override suspend fun <T> withLifecycleLock(action: suspend () -> T): T =
@@ -94,75 +62,34 @@ internal class AndroidProxyEngine(
     ): T = operationMutex.withLock {
         // A resident supervisor also retains the old executable path. Republish on next start.
         if (runMode in rootEnginesByRunMode) {
-            stopRunModeUnlocked(runMode, shutdown = true)
+            shutdownRunModeUnlocked(runMode)
             onRootStopped()
         }
         action()
     }
 
+    suspend fun restart(request: ProxyEngineStartRequest): ProxyEngineStatus {
+        val status = operationMutex.withLock {
+            startUnlocked(request, explicitRestart = true)
+        }
+        mutableRootStatusWatchGeneration.update { generation -> generation + 1L }
+        return status
+    }
     /**
      * An explicit restart that only runs when the core is still running once the lifecycle
      * lock is held, so a stop from the tile or a broadcast that lands first is not undone by
      * applying a configuration change.
      */
-    suspend fun restartIfRunning(
-        request: ProxyEngineStartRequest,
-        requestVpnPermission: VpnPermissionRequester = DenyVpnPermission,
-    ): ProxyEngineStatus {
+    suspend fun restartIfRunning(request: ProxyEngineStartRequest): ProxyEngineStatus {
         val status = operationMutex.withLock {
             val live = statusUnlocked(request.appState.runMode, request.appState)
             if (!live.running) return@withLock live
-            withVpnPermissionRequester(requestVpnPermission) {
-                startUnlocked(request, explicitRestart = true)
-            }
+            startUnlocked(request, explicitRestart = true)
         }
         if (request.appState.runMode in rootEnginesByRunMode) {
             mutableRootStatusWatchGeneration.update { generation -> generation + 1L }
         }
         return status
-    }
-
-    /**
-     * Applies a recompiled configuration to a running VPN core in place: the VpnService, its
-     * foreground notification and the libbox command server stay up, and only the sing-box
-     * instance (including its TUN) is recreated inside them. Falls back to an explicit
-     * restart only when the in-place reload fails. Both steps run under [operationMutex], so a stop from the
-     * tile or a broadcast cannot slip in between and then be undone by the fallback.
-     *
-     * Only the VPN engine is consulted, so this path performs no ROOT probing.
-     */
-    suspend fun reloadVpnOrRestart(
-        request: ProxyEngineStartRequest,
-        requestVpnPermission: VpnPermissionRequester = DenyVpnPermission,
-        reload: suspend () -> Unit,
-    ): ProxyEngineStatus = operationMutex.withLock {
-        val status = vpnSingBoxEngine.status()
-        // Stopped since the caller looked: there is nothing to apply, and starting it here
-        // would override the stop.
-        if (!status.running) return@withLock status
-        try {
-            reload()
-            return@withLock status.copy(appState = request.appState)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Throwable) {
-            AndroidAppLogger.warn(LogTag, "VPN configuration reload failed; restarting the service", error)
-        }
-        withVpnPermissionRequester(requestVpnPermission) {
-            startUnlocked(request, explicitRestart = true)
-        }
-    }
-
-    private suspend fun <T> withVpnPermissionRequester(
-        requester: VpnPermissionRequester,
-        block: suspend () -> T,
-    ): T {
-        requestVpnPermission = requester
-        return try {
-            block()
-        } finally {
-            requestVpnPermission = DenyVpnPermission
-        }
     }
 
     suspend fun reconfigureServiceControl(nextState: app.AppState): app.AppState {
@@ -202,21 +129,18 @@ internal class AndroidProxyEngine(
         request: ProxyEngineStartRequest,
         explicitRestart: Boolean = false,
     ): ProxyEngineStatus = withContext(Dispatchers.Default) {
-        val nextEngine = request.appState.runMode.engine()
-        // Only leaveRootForVpn may release a ROOT owner on a transition to VPN.
-        check(nextEngine !== vpnSingBoxEngine || activeEngine !is RootModeEngine) {
-            "Cannot start VPN before leaving ROOT mode"
-        }
-        val switching = activeEngine?.let { it !== nextEngine } == true
-        // Reuse a live engine before resolving ports that it may already own.
-        if (!explicitRestart && !switching) {
-            nextEngine.resumeIfRunning(request)?.let { status ->
-                activeEngine = nextEngine
+        val requestedEngine = request.appState.runMode.engine()
+        val hasOtherActiveEngine = activeEngine.let { active -> active != null && active !== requestedEngine }
+        val rootResumeChecked = !explicitRestart && !hasOtherActiveEngine
+        if (rootResumeChecked) {
+            requestedEngine.resumeIfRunning(request)?.let { status ->
+                activeEngine = requestedEngine
+                val resumed = status.copy(appState = request.appState)
                 SingBoxTrafficStatsNotificationService.reconcile(
                     appContext,
                     request.appState.toSingBoxTrafficStatsRuntime(status.runMode ?: request.appState.runMode),
                 )
-                return@withContext status.copy(appState = request.appState)
+                return@withContext resumed
             }
         }
         SingBoxTrafficStatsNotificationService.reconcile(appContext, null)
@@ -225,18 +149,18 @@ internal class AndroidProxyEngine(
         val resolvedRequest = request.copy(
             appState = request.appState.withResolvedProxyPorts(verifyAvailability = !ownRuntimeMayHoldPorts),
         )
-        val currentEngine = findEngineToStop(resolvedRequest.appState.runMode)
-        val rootToRootRestart = explicitRestart && currentEngine is RootModeEngine && nextEngine is RootModeEngine
-        if (currentEngine != null && currentEngine !== nextEngine && !rootToRootRestart) {
-            if (currentEngine is RootModeEngine) currentEngine.shutdown() else currentEngine.stop()
+        val nextEngine = resolvedRequest.appState.runMode.engine()
+        val currentEngine = activeEngine ?: findEngineToStop(resolvedRequest.appState.runMode)
+        if (!explicitRestart && currentEngine != null && currentEngine !== nextEngine) {
+            currentEngine.shutdown()
         }
         activeEngine = nextEngine
         try {
-            // During a mode switch the previous owner must stop before ROOT preflight.
-            val resumed = if (switching && !explicitRestart && nextEngine is RootModeEngine) {
-                nextEngine.resumeIfRunning(resolvedRequest)
-            } else null
-            val status = (resumed ?: nextEngine.start(resolvedRequest, explicitRestart))
+            val status = when {
+                explicitRestart -> nextEngine.restart(resolvedRequest)
+                rootResumeChecked -> nextEngine.startAfterResumeCheck(resolvedRequest)
+                else -> nextEngine.start(resolvedRequest)
+            }
                 .copy(
                     appState = resolvedRequest.appState,
                 )
@@ -256,9 +180,6 @@ internal class AndroidProxyEngine(
     }
 
     private suspend fun stopUnlocked(preferredRunMode: Int? = null): ProxyEngineStatus = withContext(Dispatchers.Default) {
-        if (preferredRunMode == RunModeVpnService && activeEngine is RootModeEngine) {
-            return@withContext vpnSingBoxEngine.stop()
-        }
         val engine = findEngineToStop(preferredRunMode)
         val stoppedMode = engine?.runMode
         engine?.stop()
@@ -267,112 +188,48 @@ internal class AndroidProxyEngine(
         ProxyEngineStatus(running = false, runMode = stoppedMode)
     }
 
-    private suspend fun stopRunModeUnlocked(runMode: Int, shutdown: Boolean): ProxyEngineStatus =
+    private suspend fun shutdownRunModeUnlocked(runMode: Int): ProxyEngineStatus =
         withContext(Dispatchers.Default) {
             val engine = runMode.engine()
-            if (engine === vpnSingBoxEngine && activeEngine is RootModeEngine) {
-                return@withContext engine.stop()
-            }
-
-            suspend fun stop(target: AndroidModeProxyEngine): ProxyEngineStatus =
-                if (shutdown && target is RootModeEngine) target.shutdown() else target.stop()
-
-            val active = activeEngine
-            if (active != null && active !== engine) stop(active)
-            val status = stop(engine)
+            activeEngine
+                ?.takeIf { active -> active !== engine }
+                ?.shutdown()
+            val status = engine.shutdown()
             activeEngine = null
             SingBoxTrafficStatsNotificationService.reconcile(appContext, null)
             status
         }
 
-    private suspend fun findEngineToStop(preferredRunMode: Int?): AndroidModeProxyEngine? {
+    private suspend fun findEngineToStop(preferredRunMode: Int?): RootModeEngine? {
         activeEngine?.let { return it }
-        if (preferredRunMode == RunModeVpnService) return vpnSingBoxEngine.takeIf { it.status().running }
         // All ROOT modes share one supervisor. Keep this snapshot local to the lookup.
         val snapshot = rootEngines.first().readStatus().rootSnapshot
-        if (snapshot?.owner != RootRuntimeOwner.AsteriskBox) {
-            return vpnSingBoxEngine.takeIf { it.status().running }
-        }
-        preferredRunMode?.let(rootEnginesByRunMode::get)?.let { return it }
-        // With no preferred mode, a live VPN takes precedence over an idle monitor.
-        if (!snapshot.running && vpnSingBoxEngine.status().running) {
-            return vpnSingBoxEngine
-        }
-        return rootRunMode(snapshot.mode)?.let(rootEnginesByRunMode::get) ?: rootEngines.first()
+        if (snapshot?.owner != RootRuntimeOwner.AsteriskBox) return null
+        return preferredRunMode?.engine()
+            ?: rootRunMode(snapshot.mode)?.let(rootEnginesByRunMode::get)
+            ?: rootEngines.first()
     }
 
     private suspend fun statusUnlocked(
         preferredRunMode: Int? = null,
         appState: app.AppState? = null,
     ): ProxyEngineStatus = withContext(Dispatchers.Default) {
-        if (preferredRunMode == RunModeVpnService) {
-            val status = vpnSingBoxEngine.status()
-            // A stale VPN request must neither query nor displace the current ROOT owner.
-            if (activeEngine is RootModeEngine) return@withContext status
-            activeEngine = vpnSingBoxEngine.takeIf { status.running }
-            return@withContext status.withTrafficStatsReconciled(appState)
+        val engine = activeEngine ?: preferredRunMode?.engine() ?: rootEngines.first()
+        val status = normalizeRootRuntimeStatus(engine.status(), ::rootRunMode)
+        activeEngine = if (status.running) {
+            status.runMode?.let(rootEnginesByRunMode::get) ?: engine
+        } else {
+            null
         }
-        var rootStatus: ProxyEngineStatus? = null
-
-        suspend fun probeRoot(engine: RootModeEngine): ProxyEngineStatus {
-            rootStatus?.let { return it }
-            return normalizeRootRuntimeStatus(engine.status(), ::rootRunMode).also { rootStatus = it }
-        }
-
-        fun accept(status: ProxyEngineStatus, source: AndroidModeProxyEngine): ProxyEngineStatus {
-            activeEngine = status.runMode?.let(rootEnginesByRunMode::get) ?: source
-            return status.withTrafficStatsReconciled(appState)
-        }
-
-        val active = activeEngine
-        val activeStatus = when (active) {
-            is RootModeEngine -> probeRoot(active)
-            else -> active?.status()
-        }
-        if (activeStatus?.running == true) {
-            return@withContext accept(activeStatus, checkNotNull(active))
-        }
-
-        var fallbackStatus = activeStatus
-        preferredRunMode?.engine()?.let { preferredEngine ->
-            val preferredStatus = if (preferredEngine is RootModeEngine) {
-                probeRoot(preferredEngine)
-            } else {
-                preferredEngine.status()
-            }
-            if (preferredStatus.running) {
-                return@withContext accept(preferredStatus, preferredEngine)
-            }
-            if (preferredStatus.rootSnapshot != null || fallbackStatus?.rootSnapshot == null) {
-                fallbackStatus = preferredStatus
-            }
-        }
-
-        if (rootStatus == null) {
-            val probeEngine = rootEngines.first()
-            val status = probeRoot(probeEngine)
-            if (status.running) return@withContext accept(status, probeEngine)
-            if (status.rootSnapshot != null && fallbackStatus?.rootSnapshot == null) {
-                fallbackStatus = status
-            }
-        }
-
-        if (active !== vpnSingBoxEngine) {
-            val status = vpnSingBoxEngine.status()
-            if (status.running) return@withContext accept(status, vpnSingBoxEngine)
-        }
-
-        activeEngine = null
-        (fallbackStatus ?: ProxyEngineStatus(running = false, runMode = preferredRunMode))
-            .withTrafficStatsReconciled(appState)
+        status.withTrafficStatsReconciled(appState)
     }
 
     private fun rootRunMode(mode: RootRuntimeMode): Int? = rootEngines
         .firstOrNull { engine -> engine.daemonMode.wireValue == mode.wireValue }
         ?.runMode
 
-    private fun Int.engine(): AndroidModeProxyEngine {
-        return rootEnginesByRunMode[this] ?: vpnSingBoxEngine
+    private fun Int.engine(): RootModeEngine {
+        return rootEnginesByRunMode[this] ?: error("Unsupported run mode: $this")
     }
 
     /**
@@ -400,5 +257,3 @@ internal fun normalizeRootRuntimeStatus(
         snapshot = snapshot,
     )
 }
-
-private const val LogTag = "AndroidProxyEngine"

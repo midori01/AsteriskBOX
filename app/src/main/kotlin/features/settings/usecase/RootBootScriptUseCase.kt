@@ -5,7 +5,6 @@ package features.settings.usecase
 
 import android.content.Context
 import app.AppState
-import app.modes.isRootRunMode
 import engine.proxy.ProxyEngineStartRequest
 import engine.proxy.ProxyLifecycleLock
 import engine.root.runtime.RootFailureKind
@@ -72,13 +71,10 @@ internal class RootBootScriptUseCase(
         return install(state)
     }
 
-    suspend fun uninstallForVpnSwitch() = operationGate.exclusive { controller.removeBoot() }
-
     suspend fun uninstallAndThen(
-        rootAccessVerified: Boolean = false,
         afterUninstall: suspend () -> Unit,
     ): RootBootScriptResult = operationGate.exclusive {
-        if (!rootAccessVerified && !rootAccess.hasRootAccess()) {
+        if (!rootAccess.hasRootAccess()) {
             return@exclusive RootBootScriptResult.RootUnavailable
         }
         val result = uninstallUnlocked()
@@ -99,9 +95,7 @@ internal class RootBootScriptUseCase(
     private suspend fun install(state: AppState): RootBootScriptResult {
         return runCatching {
             val request = ProxyEngineStartRequest(state)
-            if (state.runMode.isRootRunMode()) {
-                installRootBootScript(state.runMode, request)
-            }
+            installRootBootScript(state.runMode, request)
         }.fold(
             onSuccess = { RootBootScriptResult.Success },
             onFailure = { error -> error.toRootBootScriptFailure() },

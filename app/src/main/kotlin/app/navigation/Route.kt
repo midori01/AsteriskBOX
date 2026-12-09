@@ -4,7 +4,6 @@
 package app.navigation
 
 import androidx.navigation3.runtime.NavKey
-import app.ResourceFileKind
 import app.SingBoxDnsRuleState
 import app.SingBoxRouteRuleState
 import kotlinx.serialization.Serializable
@@ -27,9 +26,6 @@ sealed interface Route : NavKey {
     data object License : Route
 
     @Serializable
-    data object Plugins : Route
-
-    @Serializable
     data object CoreLogs : Route
 
     @Serializable
@@ -37,9 +33,6 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object ResourceManagement : Route
-
-    @Serializable
-    data class ResourceCidrEdit(val kind: ResourceFileKind) : Route
 
     @Serializable
     data object ConfigOverrideScript : Route
@@ -124,7 +117,6 @@ sealed interface Route : NavKey {
 
 internal val NavKey.isFullScreenEditor: Boolean
     get() = when (this) {
-        is Route.ResourceCidrEdit,
         Route.ConfigOverrideScript,
         is Route.ResourceTextEdit,
         Route.OutboundGroupCreate,

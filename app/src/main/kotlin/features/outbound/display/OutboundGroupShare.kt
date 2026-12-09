@@ -30,8 +30,7 @@ internal fun outboundGroupShareLinks(
 
 internal fun OutboundShareUrls.message(resources: Resources, status: String): String {
     if (count + skipped == 0) return status
-    val summary = resources.getString(R.string.outbound_share_summary, status, count, skipped)
-    return if (hasXdrive) summary + "\n" + resources.getString(R.string.outbound_share_xdrive_notice) else summary
+    return resources.getString(R.string.outbound_share_summary, status, count, skipped)
 }
 
 /**

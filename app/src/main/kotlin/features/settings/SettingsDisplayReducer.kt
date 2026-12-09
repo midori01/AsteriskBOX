@@ -6,12 +6,8 @@ package features.settings
 internal enum class SettingsSectionId {
     Core,
     Advanced,
-    Proxy,
-    Vpn,
     Tproxy,
-    Tun,
     Apps,
-    Privacy,
 }
 
 internal data class SettingsSearchItem(

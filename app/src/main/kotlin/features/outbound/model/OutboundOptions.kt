@@ -8,13 +8,10 @@ import engine.singbox.config.SingBoxJson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import utils.intOrNull
-import utils.stringOrEmpty
 import utils.stringOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-internal val XhttpModes = listOf("", "auto", "packet-up", "stream-up", "stream-one")
 internal val NaiveQuicCongestionControls = listOf("", "bbr", "bbr2", "cubic", "reno")
 internal val VmessEncryptionMethods = listOf("auto", "none", "zero", "aes-128-gcm", "chacha20-poly1305")
 
@@ -33,10 +30,6 @@ internal val SupportedSingBoxProxyOutboundTypes = linkedSetOf(
     "anytls",
     "snell",
     "ssh",
-    "mieru",
-    "shadowquic",
-    "juicity",
-    "sudoku",
 )
 
 internal data class OutboundMetadata(
@@ -108,14 +101,4 @@ internal fun hysteria2HopSeconds(value: String): Long {
             duration == duration.inWholeSeconds.seconds
     ) { "Invalid Hysteria2 hop interval" }
     return duration.inWholeSeconds
-}
-
-internal fun String.isMieruCredential(): Boolean = isNotBlank() && encodeToByteArray().size <= 64
-
-internal fun Int.isMieruMtu(): Boolean = this == 0 || this in 1280..1500
-
-internal fun JsonObject.validateMieruShareFields() {
-    require(stringOrEmpty("username").isMieruCredential() && stringOrEmpty("password").isMieruCredential())
-    require("mtu" !in this || intOrNull("mtu")?.isMieruMtu() == true)
-    require(stringOrEmpty("protocol").uppercase() in setOf("", "TCP", "UDP"))
 }

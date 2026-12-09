@@ -32,7 +32,6 @@ internal enum class SingBoxRuleSetFileFormat(
 internal enum class ResourceVisualKind {
     Core,
     RuleSet,
-    Cidr,
     Custom,
 }
 
@@ -89,8 +88,6 @@ internal fun customResourceDisplayActions(file: CustomResourceFileState): List<R
 internal fun resourceVisualKind(fileName: String): ResourceVisualKind {
     return when {
         fileName == ResourceFileSingBoxCoreName -> ResourceVisualKind.Core
-        fileName == ResourceFileDirectCidrIpv4Name ||
-            fileName == ResourceFileDirectCidrIpv6Name -> ResourceVisualKind.Cidr
         fileName.hasSingBoxRuleSetExtension() -> ResourceVisualKind.RuleSet
         else -> ResourceVisualKind.Custom
     }

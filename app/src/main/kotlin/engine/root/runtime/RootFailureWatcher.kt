@@ -4,7 +4,7 @@
 package engine.root.runtime
 
 import android.content.Context
-import app.modes.RunModeVpnService
+import app.modes.isRootRunMode
 import data.AndroidAppStateStore
 import engine.proxy.ProxyErrorBus
 import engine.proxy.ProxyErrorExplanation
@@ -44,7 +44,7 @@ internal object RootFailureWatcher {
     ) {
         lifecycle.withLock {
             val store = AndroidAppStateStore.get(context.applicationContext)
-            if (store.state.value.runMode == RunModeVpnService) return
+            if (!store.state.value.runMode.isRootRunMode()) return
             // Status streams may still contain Running from the previous service cycle.
             if (launchInProgress && running && !explicitRootAction) return
             if (explicitRootAction) launchInProgress = !running
@@ -64,7 +64,7 @@ internal object RootFailureWatcher {
             delivery.beginAttempt()
             job = scope.launch {
                 watch(context.applicationContext, shell, layout, baseline) {
-                    store.state.value.runMode != RunModeVpnService
+                    store.state.value.runMode.isRootRunMode()
                 }
             }
             if (running) startDeadline()
@@ -81,8 +81,6 @@ internal object RootFailureWatcher {
     }
 
     fun currentAttempt(): Long = delivery.currentAttempt()
-
-    fun claimTip(expectedAttempt: Long): Boolean = delivery.claim(expectedAttempt)
 
     fun publish(explanation: ProxyErrorExplanation, expectedAttempt: Long) {
         delivery.publish(explanation, expectedAttempt)
@@ -205,14 +203,9 @@ internal class RootFailureDelivery {
     @Synchronized fun beginAttempt(): Long = ++attempt
     @Synchronized fun currentAttempt(): Long = attempt
 
-    @Synchronized fun claim(expectedAttempt: Long): Boolean {
+    @Synchronized fun publish(explanation: ProxyErrorExplanation, expectedAttempt: Long): Boolean {
         if (expectedAttempt != attempt || publishedAttempt == attempt) return false
         publishedAttempt = attempt
-        return true
-    }
-
-    @Synchronized fun publish(explanation: ProxyErrorExplanation, expectedAttempt: Long): Boolean {
-        if (!claim(expectedAttempt)) return false
         ProxyErrorBus.publish(explanation)
         return true
     }

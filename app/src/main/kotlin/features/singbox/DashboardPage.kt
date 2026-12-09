@@ -3,7 +3,6 @@
 
 package features.singbox
 
-import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -107,12 +106,7 @@ import app.R
 import app.collectAppState
 import app.modes.MainSwitchLocationHomeCard
 import app.modes.NetworkActivityStyleLines
-import app.modes.RunModeBpf2Socks
-import app.modes.RunModeEbpf
-import app.modes.RunModeTproxy
 import app.modes.RunModeTun
-import app.modes.RunModeTun2Socks
-import app.modes.RunModeVpnService
 import app.modes.SingBoxModeDirect
 import app.modes.SingBoxModeGlobal
 import app.modes.SingBoxModeRule
@@ -141,7 +135,6 @@ import features.home.formatHomeServiceUptime
 import features.monitoring.MonitoringIntent
 import features.monitoring.ObserveMonitoring
 import features.monitoring.formatMonitoringRate
-import features.monitoring.resource.ProcessStatsSourceKind
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -402,7 +395,7 @@ private fun HomeControllerCard(
     onOpenProxies: () -> Unit,
 ) {
     val serviceEnabled = controllerState.serviceEnabled
-    val uptime = rememberServiceUptimeText(serviceEnabled, controllerState.runMode)
+    val uptime = rememberServiceUptimeText(serviceEnabled)
     val serviceControl = LocalHomeServiceControl.current
     val operationLabelRes = serviceControl.inProgressLabelRes
         .takeUnless { !showServiceSwitch && serviceControl.operation == HomeServiceOperation.Applying }
@@ -1200,12 +1193,8 @@ private fun TrafficMetric(
 private fun runModeLabel(runMode: Int): String {
     return stringResource(
         when (runMode) {
-            RunModeTproxy -> R.string.home_run_mode_tproxy
             RunModeTun -> R.string.home_run_mode_tun
-            RunModeTun2Socks -> R.string.home_run_mode_tun2socks
-            RunModeBpf2Socks -> R.string.home_run_mode_bpf2socks
-            RunModeEbpf -> R.string.home_run_mode_ebpf
-            else -> R.string.settings_run_mode_vpn_service
+            else -> R.string.home_run_mode_ebpf
         },
     )
 }
@@ -1260,29 +1249,16 @@ private fun shouldStackHomeServiceRuntimeSummary(): Boolean = with(LocalDensity.
 }
 
 @Composable
-private fun rememberServiceUptimeText(serviceEnabled: Boolean, runMode: Int): String? {
+private fun rememberServiceUptimeText(serviceEnabled: Boolean): String? {
     val services = LocalAppServices.current
-    val uptimeMillis by produceState<Long?>(null, serviceEnabled, runMode) {
+    val uptimeMillis by produceState<Long?>(null, serviceEnabled) {
         value = null
         if (!serviceEnabled) return@produceState
-        if (runMode == RunModeVpnService) {
-            services.monitoring.state.first { state ->
-                state.resource.source == ProcessStatsSourceKind.VpnProcess && state.resource.uptimeMillis != null
-            }
-        } else {
-            services.singBoxRuntime.state.first { it.serviceStartedAtMillis > 0L }
-        }
+        services.singBoxRuntime.state.first { it.serviceStartedAtMillis > 0L }
         while (true) {
-            value = if (runMode == RunModeVpnService) {
-                val resource = services.monitoring.state.value.resource
-                resource.uptimeMillis
-                    .takeIf { resource.source == ProcessStatsSourceKind.VpnProcess }
-                    ?.let { it + (SystemClock.elapsedRealtime() - resource.uptimeMeasuredAtElapsedMillis).coerceAtLeast(0L) }
-            } else {
-                services.singBoxRuntime.state.value.serviceStartedAtMillis
-                    .takeIf { it > 0L }
-                    ?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
-            }
+            value = services.singBoxRuntime.state.value.serviceStartedAtMillis
+                .takeIf { it > 0L }
+                ?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
             delay(1_000L.milliseconds)
         }
     }

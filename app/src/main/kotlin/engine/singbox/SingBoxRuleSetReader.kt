@@ -10,7 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
-/** Decode with the bundled core, independently of any VPN or ROOT session. */
+/** Decode with the bundled core without requiring a running session. */
 internal suspend fun readSingBoxBinaryRuleSet(
     coreFile: File,
     sourceFile: File,
