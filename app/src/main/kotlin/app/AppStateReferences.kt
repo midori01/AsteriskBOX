@@ -1090,6 +1090,19 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
                     )
                 }
         }
+        val endpointCandidates by lazy(LazyThreadSafetyMode.NONE) {
+            endpoints
+                .filter { endpoint ->
+                    endpoint.value.type in SupportedSingBoxEndpointTypes && endpoint.json != null
+                }
+                .map { endpoint ->
+                    SelectorTargetSearchCandidate(
+                        tag = endpoint.tag,
+                        label = endpoint.value.remarks.trim(),
+                        groupName = null,
+                    )
+                }
+        }
         val regexMembers = buildMap {
             selectors
                 .filter { it.value.nodeNameRegex.isNotBlank() }
@@ -1098,8 +1111,12 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
                     // The global selector also includes custom selectors in the compiled config.
                     val dependents = tagsDependingOn(setOf(selector.tag, APP_GLOBAL_SELECTOR), reverse)
                     val groupIds = selector.value.matchOutboundGroupIds?.toSet()
-                    val scopedCandidates = if (groupIds == null) candidates else candidates.filter { candidate ->
-                        outboundsByTag.getValue(candidate.tag).value.groupId in groupIds
+                    val scopedCandidates = if (groupIds == null) {
+                        candidates + endpointCandidates
+                    } else {
+                        candidates.filter { candidate ->
+                            outboundsByTag.getValue(candidate.tag).value.groupId in groupIds
+                        }
                     }
                     val matches = filterSelectorTargets(
                         targets = scopedCandidates,

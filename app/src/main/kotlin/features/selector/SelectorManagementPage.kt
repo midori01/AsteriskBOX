@@ -101,6 +101,7 @@ import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import engine.singbox.isSingBoxDurationNotGreaterThan
 import features.logs.FailureLogContext
 import features.logs.reportFailure
+import features.singbox.displaySingBoxProtocolName
 import features.settings.SettingsActionRow
 import features.settings.SettingsDropdownRow
 import features.settings.SettingsSwitchRow
@@ -681,6 +682,7 @@ private data class SelectorTargetUi(
     val tag: String,
     val label: String,
     val groupName: String? = null,
+    val protocolType: String? = null,
     val kind: SelectorTargetKind,
 )
 
@@ -767,8 +769,14 @@ internal fun SelectorEditorScaffold(
             selectorId = targetSelectorId,
         )
     }
-    val targets = remember(targetChoices, selector?.outbounds) {
-        val available = buildSelectorTargets(targetChoices)
+    val protocolTypesByTag = remember(state.outbounds, state.endpoints) {
+        buildMap {
+            state.outbounds.forEach { outbound -> put(outbound.tag, outbound.type) }
+            state.endpoints.forEach { endpoint -> put(endpoint.tag, endpoint.type) }
+        }
+    }
+    val targets = remember(targetChoices, selector?.outbounds, protocolTypesByTag) {
+        val available = buildSelectorTargets(targetChoices, protocolTypesByTag)
         available + selector?.outbounds
             .orEmpty()
             .filterNot { member -> available.any { target -> target.tag == member } }
@@ -783,7 +791,11 @@ internal fun SelectorEditorScaffold(
     val targetsByTag = remember(targets) { targets.associateBy(SelectorTargetUi::tag) }
     val searchResult = remember(targets, query, regexEnabled, nodesOnly) {
         filterSelectorTargets(
-            targets = targets.filter { !nodesOnly || it.kind == SelectorTargetKind.Outbound }.map { target ->
+            targets = targets.filter {
+                !nodesOnly ||
+                    it.kind == SelectorTargetKind.Outbound ||
+                    it.kind == SelectorTargetKind.Endpoint
+            }.map { target ->
                 SelectorTargetSearchCandidate(
                     tag = target.tag,
                     label = target.label,
@@ -1607,7 +1619,10 @@ private fun SelectorMatchedMemberRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.Router, contentDescription = null)
+            Icon(
+                if (target.kind == SelectorTargetKind.Endpoint) Icons.Rounded.VpnLock else Icons.Rounded.Router,
+                contentDescription = null,
+            )
             Text(
                 text = target.displayLabel().ifBlank { target.tag },
                 style = MaterialTheme.typography.bodyLarge,
@@ -1679,21 +1694,28 @@ private fun SelectorTargetRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val kindLabel = stringResource(
+                    when (target.kind) {
+                        SelectorTargetKind.Group -> R.string.selector_target_group
+                        SelectorTargetKind.Selector -> R.string.selector_type_selector
+                        SelectorTargetKind.UrlTest -> R.string.selector_type_urltest
+                        SelectorTargetKind.Outbound -> R.string.selector_target_outbound
+                        SelectorTargetKind.Endpoint -> R.string.selector_target_endpoint
+                        SelectorTargetKind.Direct -> R.string.selector_target_direct
+                        SelectorTargetKind.GlobalSelector -> R.string.selector_type_selector
+                        SelectorTargetKind.Unavailable -> R.string.selector_target_unavailable
+                    },
+                )
+                val subtitle = target.protocolType
+                    ?.takeIf(String::isNotBlank)
+                    ?.let { protocol -> "$kindLabel · ${protocol.displaySingBoxProtocolName()}" }
+                    ?: kindLabel
                 Text(
-                    stringResource(
-                        when (target.kind) {
-                            SelectorTargetKind.Group -> R.string.selector_target_group
-                            SelectorTargetKind.Selector -> R.string.selector_type_selector
-                            SelectorTargetKind.UrlTest -> R.string.selector_type_urltest
-                            SelectorTargetKind.Outbound -> R.string.selector_target_outbound
-                            SelectorTargetKind.Endpoint -> R.string.selector_target_endpoint
-                            SelectorTargetKind.Direct -> R.string.selector_target_direct
-                            SelectorTargetKind.GlobalSelector -> R.string.selector_type_selector
-                            SelectorTargetKind.Unavailable -> R.string.selector_target_unavailable
-                        },
-                    ),
+                    subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Checkbox(
@@ -1707,11 +1729,13 @@ private fun SelectorTargetRow(
 
 private fun buildSelectorTargets(
     choices: List<ManagedOutboundChoice>,
+    protocolTypesByTag: Map<String, String>,
 ): List<SelectorTargetUi> = choices.map { choice ->
     SelectorTargetUi(
         tag = choice.tag,
         label = choice.label,
         groupName = choice.groupName,
+        protocolType = protocolTypesByTag[choice.tag],
         kind = when (choice.kind) {
             ManagedOutboundChoiceKind.Group -> SelectorTargetKind.Group
             ManagedOutboundChoiceKind.Selector -> SelectorTargetKind.Selector
