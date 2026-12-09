@@ -140,7 +140,7 @@ internal class AndroidSubscriptionPreparer(
                 decryptedContent = withContext(Dispatchers.Default) {
                     val root = parseSingBoxJson(decryptedContent)
                     val normalized = encodeSingBoxJson(root)
-                    SingBoxConfigChecker.check(root, normalized)
+                    SingBoxConfigChecker.check(root)
                     normalized
                 }
             }

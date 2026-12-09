@@ -5,31 +5,16 @@ package features.monitoring.dns
 
 import engine.network.DnsEvent
 
-internal enum class DnsRoute {
-    Direct,
-    Proxy,
-    Unknown,
-}
-
 internal data class DnsRecord(
     val id: Long,
     val event: DnsEvent,
-    val app: String,
-    val appPackage: String,
 ) {
     val timestampMillis: Long get() = event.time
     val domain: String get() = event.qname
-    val recordType: String get() = dnsTypeLabel(event.qtype)
-    val upstream: String get() = event.upstream.orEmpty()
-    val elapsedMillis: Long get() = event.delay
+    val recordType: String? get() = event.qtype.takeIf { it != 0 }?.let(::dnsTypeLabel)
+    val elapsedMillis: Long? get() = event.delay
     val cached: Boolean get() = event.answerSource == "cache"
     val failed: Boolean get() = event.status != "answered" || (event.rcode ?: 0) != 0
-    val route: DnsRoute
-        get() = when (event.route) {
-            "direct" -> DnsRoute.Direct
-            "proxy" -> DnsRoute.Proxy
-            else -> DnsRoute.Unknown
-        }
 }
 
 internal fun dnsTypeLabel(type: Int): String = when (type) {

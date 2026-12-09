@@ -5,15 +5,26 @@ package engine.singbox.config
 
 import android.content.Context
 import app.AppState
-import features.resources.runtime.skipsBundledCoreConfigCheck
-import io.nekohasekai.libbox.checkConfig
+import engine.root.boxd.BoxdClient
+import engine.root.boxd.BoxdToken
+import features.resources.runtime.singBoxResourceFilesDir
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 
 internal object SingBoxConfigChecker {
-    fun check(root: JsonObject, encoded: String? = null) {
+    fun check(content: String) = check(parseSingBoxJson(content))
+
+    fun check(root: JsonObject) {
         SingBoxDeprecatedConfigValidator.validate(root)
-        checkConfig(encoded ?: encodeSingBoxJson(root))
+    }
+
+    fun format(content: String): String {
+        val source = parseSingBoxJson(content)
+        SingBoxDeprecatedConfigValidator.validate(source)
+        return encodeSingBoxJson(source)
     }
 }
 
@@ -32,6 +43,22 @@ internal fun validateSingBoxRuntimeConfiguration(
         exposePorts = false,
         customResourceFileOverrides = customResourceFileOverrides,
     )
-    if (context.skipsBundledCoreConfigCheck()) return
     SingBoxConfigChecker.check(generated)
+
+    val candidate = try {
+        Files.createTempFile(
+            context.singBoxResourceFilesDir().toPath(),
+            "config-check-",
+            ".json",
+            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")),
+        ).toFile()
+    } catch (_: IOException) {
+        return
+    }
+    try {
+        candidate.writeText(encodeSingBoxJson(generated))
+        BoxdClient { BoxdToken.readOrCreate(context) }.check(candidate.absolutePath)?.let { error(it) }
+    } finally {
+        candidate.delete()
+    }
 }
