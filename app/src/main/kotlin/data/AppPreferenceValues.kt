@@ -47,6 +47,14 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     int(KeyMainSwitchLocation, mainSwitchLocation)
     int(KeyOutboundListLayout, outboundListLayout)
     int(KeyOutboundListSort, outboundListSort)
+    stringList(
+        KeyHiddenOutboundGroupSelectorIds,
+        outboundGroups
+            .filterNot { group -> group.exposeSelector }
+            .map { group -> group.id }
+            .sorted()
+            .map(Int::toString),
+    )
     string(KeySelectorSelections, StringMapJson.encode(selectorSelections))
     boolean(KeyRouteAutoDetectInterface, routeAutoDetectInterface)
     boolean(KeyRouteOverrideAndroidVpn, routeOverrideAndroidVpn)

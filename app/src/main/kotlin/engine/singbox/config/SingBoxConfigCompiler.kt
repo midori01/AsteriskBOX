@@ -627,6 +627,7 @@ internal fun compileOutbounds(root: JsonObject, appState: AppState): JsonArray {
         put("tag", APP_DIRECT_OUTBOUND)
     }
     val managedGroupTags = mutableListOf<String>()
+    val unexposedGroupMemberTags = mutableListOf<String>()
     val landingTags = mutableMapOf<String, String>()
     val managedOutboundIds = appState.outbounds.associate { outbound -> outbound.tag to outbound.id }
     val landingTargets by lazy { appState.groupLandingTargets(managedOutboundsByTag) }
@@ -650,18 +651,22 @@ internal fun compileOutbounds(root: JsonObject, appState: AppState): JsonArray {
                     }
                 }
             }
-            retained += buildSelectorOutbound(
-                tag = groupTag,
-                members = effectiveMembers,
-                default = appState.selectorDefault(
-                    selectorTag = groupTag,
+            if (group.exposeSelector) {
+                retained += buildSelectorOutbound(
+                    tag = groupTag,
                     members = effectiveMembers,
-                    fallback = effectiveMembers.first(),
-                    landingTags = landingTags,
-                ),
-                interruptExistConnections = true,
-            )
-            managedGroupTags += groupTag
+                    default = appState.selectorDefault(
+                        selectorTag = groupTag,
+                        members = effectiveMembers,
+                        fallback = effectiveMembers.first(),
+                        landingTags = landingTags,
+                    ),
+                    interruptExistConnections = true,
+                )
+                managedGroupTags += groupTag
+            } else {
+                unexposedGroupMemberTags += effectiveMembers
+            }
         }
     }
     val managedSelectors = appState.selectors
@@ -708,12 +713,12 @@ internal fun compileOutbounds(root: JsonObject, appState: AppState): JsonArray {
         .filter(emittableManagedSelectorTags::contains)
         .distinct()
     val globalSelectorMembers = (
-        listOf(APP_DIRECT_OUTBOUND) +
-            managedGroupTags +
+        managedGroupTags +
             customSelectorTags +
             customUrlTestTags +
+            unexposedGroupMemberTags +
             endpointCandidateTags
-        ).distinct()
+        ).distinct().ifEmpty { listOf(APP_DIRECT_OUTBOUND) }
     val availableCustomMembers = (
         managedGroupTags +
             customSelectorTags +
@@ -772,6 +777,7 @@ internal fun compileOutbounds(root: JsonObject, appState: AppState): JsonArray {
                 selectorTag = APP_GLOBAL_SELECTOR,
                 members = globalSelectorMembers,
                 fallback = globalSelectorMembers.first(),
+                landingTags = landingTags,
             ),
         )
         put("interrupt_exist_connections", true)

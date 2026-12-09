@@ -190,6 +190,7 @@ internal data class AppBackupOutboundGroup(
     val updateViaProxy: Boolean = false,
     val ageSecretKey: String = "",
     val enabled: Boolean = true,
+    val exposeSelector: Boolean = true,
     val strictImport: Boolean = false,
     val lastUpdateAttemptAtMillis: Long = 0L,
     val lastUpdatedAtMillis: Long = 0L,

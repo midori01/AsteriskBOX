@@ -44,6 +44,11 @@ internal class AppSettingsPreferences(
         }
     }
 
+    fun loadHiddenOutboundGroupSelectorIds(): Set<Int> =
+        preferences.getStringList(KeyHiddenOutboundGroupSelectorIds, emptyList())
+            .mapNotNull(String::toIntOrNull)
+            .toSet()
+
     fun load(): AppState {
         val defaults = AppState()
         val singBoxControlSecret = ""
@@ -427,6 +432,7 @@ internal const val KeyMainSwitchLocation = "main_switch_location"
 private const val KeySubscriptionHwid = "subscription_hwid"
 internal const val KeyOutboundListLayout = "outbound_list_layout"
 internal const val KeyOutboundListSort = "outbound_list_sort"
+internal const val KeyHiddenOutboundGroupSelectorIds = "hidden_outbound_group_selector_ids"
 internal const val KeySelectorSelections = "selector_selections"
 internal const val KeyRouteAutoDetectInterface = "route_auto_detect_interface"
 internal const val KeyRouteOverrideAndroidVpn = "route_override_android_vpn"

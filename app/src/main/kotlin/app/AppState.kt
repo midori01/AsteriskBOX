@@ -204,6 +204,7 @@ internal fun AppState.outboundConfigChangedFrom(previous: AppState): Boolean {
         current.id != prior.id ||
             ((enableConfigOverrideScript || previous.enableConfigOverrideScript) && current.name != prior.name) ||
             current.enabled != prior.enabled ||
+            current.exposeSelector != prior.exposeSelector ||
             current.detour != prior.detour ||
             current.landing != prior.landing
     }

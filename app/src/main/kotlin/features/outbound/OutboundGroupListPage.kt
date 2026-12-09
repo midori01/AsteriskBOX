@@ -1979,6 +1979,7 @@ private fun OutboundGroupEditorSheet(
     var updateIntervalInput by remember(editorSession) { mutableStateOf(TextFieldValue(group?.updateInterval.orEmpty())) }
     val updateInterval = updateIntervalInput.text
     var updateViaProxy by remember(editorSession) { mutableStateOf(group?.updateViaProxy == true) }
+    var exposeSelector by remember(editorSession) { mutableStateOf(group?.exposeSelector != false) }
     var strictImport by remember(editorSession) { mutableStateOf(group?.strictImport == true) }
     var ageSecretKeyInput by remember(editorSession) { mutableStateOf(TextFieldValue(group?.ageSecretKey.orEmpty())) }
     val ageSecretKey = ageSecretKeyInput.text
@@ -2008,6 +2009,7 @@ private fun OutboundGroupEditorSheet(
         updateInterval != group?.updateInterval.orEmpty() ||
         userAgent != initialUserAgentOption.resolveUserAgent(initialCustomUserAgent) ||
         ageSecretKey != group?.ageSecretKey.orEmpty() || updateViaProxy != (group?.updateViaProxy == true) ||
+        exposeSelector != (group?.exposeSelector != false) ||
         strictImport != (group?.strictImport == true)
     SideEffect { onDirtyChanged(show && dirty) }
 
@@ -2034,6 +2036,7 @@ private fun OutboundGroupEditorSheet(
             updateInterval = updateInterval.trim(),
             requestHeaders = storedRequestHeaders,
             updateViaProxy = updateViaProxy,
+            exposeSelector = exposeSelector,
             ageSecretKey = ageSecretKey.trim(),
             strictImport = strictImport,
         )
@@ -2250,6 +2253,17 @@ private fun OutboundGroupEditorSheet(
                     choices = landingLabels,
                     selected = landing,
                     onSelect = { landing = it },
+                )
+            }
+            item(key = "expose-selector") {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.outbound_group_expose_selector),
+                    modifier = Modifier.padding(top = GroupEditorSectionSpacing),
+                    horizontalPadding = 0.dp,
+                    summary = stringResource(R.string.outbound_group_expose_selector_summary),
+                    icon = Icons.Rounded.Tune,
+                    checked = exposeSelector,
+                    onCheckedChange = { exposeSelector = it },
                 )
             }
             item(key = "subscription-options") {
