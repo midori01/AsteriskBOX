@@ -207,7 +207,10 @@ class AndroidAppStateStore private constructor(
             val settings = settingsPreferences.load()
             val hasRoomContent = persistedState?.hasRoomContent() == true
             val previous = if (hasRoomContent) {
-                persistedState.toAppState(settings)
+                persistedState.toAppState(
+                    settings = settings,
+                    hiddenOutboundGroupSelectorIds = settingsPreferences.loadHiddenOutboundGroupSelectorIds(),
+                )
             } else {
                 settings.withCanonicalManagedTagReferences()
             }

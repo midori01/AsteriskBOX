@@ -889,9 +889,17 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
                 outbound.value.groupId in enabledGroupIds && outbound.json != null
             }
             .mapTo(mutableSetOf()) { outbound -> outbound.value.groupId }
+        val unexposedEnabledGroupIds = groups
+            .filter { group -> group.value.enabled && !group.value.exposeSelector }
+            .mapTo(mutableSetOf()) { group -> group.value.id }
         groups
-            .filter { group -> group.value.enabled && group.value.id in validManagedGroupIds }
+            .filter { group -> group.value.enabled && group.value.exposeSelector && group.value.id in validManagedGroupIds }
             .map(IndexedOutboundGroup::tag) +
+            outbounds
+                .filter { outbound ->
+                    outbound.value.groupId in unexposedEnabledGroupIds && outbound.json != null
+                }
+                .map(IndexedOutbound::tag) +
             endpoints
                 .filter { endpoint ->
                     endpoint.value.type in SupportedSingBoxEndpointTypes && endpoint.json != null
@@ -958,7 +966,7 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
         val dependentTags = tagsDependingOn(excludedTargets)
 
         return buildList {
-            enabledGroups.forEach { group ->
+            enabledGroups.filter { group -> group.value.exposeSelector }.forEach { group ->
                 if (outboundsByGroup[group.value.id].orEmpty().isNotEmpty()) {
                     add(
                         ManagedOutboundChoice(

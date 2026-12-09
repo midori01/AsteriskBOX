@@ -102,6 +102,8 @@ private fun compileOutbounds(appState: AppState, endpointTags: List<String>): Li
         valueTransform = { [_, outbound] -> outbound.stringOrEmpty("tag") },
     )
     val managedGroupMembers = mutableMapOf<String, List<String>>()
+    val managedGroupTags = mutableListOf<String>()
+    val unexposedGroupMemberTags = mutableListOf<String>()
     val landingTags = mutableMapOf<String, String>()
     val managedOutboundIds = appState.outbounds.associate { outbound -> outbound.tag to outbound.id }
     val landingTargets by lazy { appState.groupLandingTargets(managedOutboundsByTag) }
@@ -120,21 +122,27 @@ private fun compileOutbounds(appState: AppState, endpointTags: List<String>): Li
                     }
                 }
             }
-            outbounds += buildSelectorOutbound(
-                tag = groupTag,
-                members = effectiveMembers,
-                default = appState.selectorDefault(
-                    selectorTag = groupTag,
-                    members = effectiveMembers,
-                    fallback = effectiveMembers.first(),
-                    landingTags = landingTags,
-                ),
-                interruptExistConnections = true,
-            )
+            // Bare group references expand to members even when the group
+            // selector itself is not exposed.
             managedGroupMembers[groupTag] = members
+            if (group.exposeSelector) {
+                outbounds += buildSelectorOutbound(
+                    tag = groupTag,
+                    members = effectiveMembers,
+                    default = appState.selectorDefault(
+                        selectorTag = groupTag,
+                        members = effectiveMembers,
+                        fallback = effectiveMembers.first(),
+                        landingTags = landingTags,
+                    ),
+                    interruptExistConnections = true,
+                )
+                managedGroupTags += groupTag
+            } else {
+                unexposedGroupMemberTags += effectiveMembers
+            }
         }
     }
-    val managedGroupTags = managedGroupMembers.keys.toList()
     val managedSelectors = appState.selectors
         .distinctBy { selector -> selector.id }
         .filter { selector ->
@@ -180,12 +188,12 @@ private fun compileOutbounds(appState: AppState, endpointTags: List<String>): Li
         .filter(emittableManagedSelectorTags::contains)
         .distinct()
     val globalSelectorMembers = (
-        listOf(APP_DIRECT_OUTBOUND) +
-            managedGroupTags +
+        managedGroupTags +
             customSelectorTags +
             customUrlTestTags +
+            unexposedGroupMemberTags +
             endpointTags
-        ).distinct()
+        ).distinct().ifEmpty { listOf(APP_DIRECT_OUTBOUND) }
     val availableCustomMembers = (
         managedGroupTags +
             customSelectorTags +
@@ -245,6 +253,7 @@ private fun compileOutbounds(appState: AppState, endpointTags: List<String>): Li
                 selectorTag = APP_GLOBAL_SELECTOR,
                 members = globalSelectorMembers,
                 fallback = globalSelectorMembers.first(),
+                landingTags = landingTags,
             ),
         )
         put("interrupt_exist_connections", true)

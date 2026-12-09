@@ -221,6 +221,7 @@ private fun OutboundGroupState.toBackup(): AppBackupOutboundGroup =
         updateViaProxy = updateViaProxy,
         ageSecretKey = ageSecretKey,
         enabled = enabled,
+        exposeSelector = exposeSelector,
         strictImport = strictImport,
         lastUpdateAttemptAtMillis = lastUpdateAttemptAtMillis,
         lastUpdatedAtMillis = lastUpdatedAtMillis,
@@ -418,7 +419,9 @@ private fun AppState.withRestoredGroupProxies(): AppState {
     val detourTags = buildSet {
         addAll(landingTags)
         endpoints.mapTo(this, SingBoxEndpointState::tag)
-        addAll(groupTags)
+        outboundGroups
+            .filter(OutboundGroupState::exposeSelector)
+            .mapTo(this) { group -> managedOutboundGroupSelectorTag(group.id, group.name) }
         add(ManagedDirectOutboundTag)
         add(ManagedGlobalSelectorTag)
     }
@@ -455,6 +458,7 @@ private fun AppBackupOutboundGroup.toState(): OutboundGroupState =
         updateViaProxy = updateViaProxy,
         ageSecretKey = ageSecretKey,
         enabled = enabled,
+        exposeSelector = exposeSelector,
         strictImport = strictImport,
         lastUpdateAttemptAtMillis = lastUpdateAttemptAtMillis,
         lastUpdatedAtMillis = lastUpdatedAtMillis,
