@@ -94,6 +94,7 @@ internal data class AppBackupSettings(
     val enableResourceAutoUpdate: Boolean = BackupDefaults.enableResourceAutoUpdate,
     val enableResourceCoreAutoUpdate: Boolean = BackupDefaults.enableResourceCoreAutoUpdate,
     val resourceAutoUpdateInterval: String = BackupDefaults.resourceAutoUpdateInterval,
+    val enableAppAutoUpdateCheck: Boolean = BackupDefaults.enableAppAutoUpdateCheck,
     val resourceFileSource: Int = BackupDefaults.resourceFileSource,
     val customResourceFileGeositeGoogleUrl: String = BackupDefaults.customResourceFileGeositeGoogleUrl,
     val customResourceFileGeositeCnUrl: String = BackupDefaults.customResourceFileGeositeCnUrl,

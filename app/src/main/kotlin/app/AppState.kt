@@ -116,6 +116,7 @@ data class AppState(
     val enableResourceAutoUpdate: Boolean = false,
     val enableResourceCoreAutoUpdate: Boolean = false,
     val resourceAutoUpdateInterval: String = "24",
+    val enableAppAutoUpdateCheck: Boolean = true,
     val resourceFileSource: Int = ResourceFileSourceDefault,
     val customResourceFileGeositeGoogleUrl: String = "",
     val customResourceFileGeositeCnUrl: String = "",

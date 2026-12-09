@@ -175,6 +175,7 @@ val generateProjectInfo = tasks.register<GenerateProjectInfoTask>("generateProje
     projectName.set(ProjectConfig.PROJECT_NAME)
     versionName.set(ProjectConfig.VERSION_NAME)
     versionCode.set(getGitVersionCode())
+    commitHash.set(getGitCommitHash())
     singBoxVersion.set(ProjectConfig.SING_BOX_VERSION)
     outputDirectory.set(generatedSrcDir.map { it.dir("kotlin") })
 }

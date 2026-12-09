@@ -89,6 +89,7 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     boolean(KeyEnableResourceAutoUpdate, enableResourceAutoUpdate)
     boolean(KeyEnableResourceCoreAutoUpdate, enableResourceCoreAutoUpdate)
     string(KeyResourceAutoUpdateInterval, resourceAutoUpdateInterval)
+    boolean(KeyEnableAppAutoUpdateCheck, enableAppAutoUpdateCheck)
     int(KeyResourceFileSource, resourceFileSource)
     string(KeyCustomResourceFileGeositeGoogleUrl, customResourceFileGeositeGoogleUrl)
     string(KeyCustomResourceFileGeositeCnUrl, customResourceFileGeositeCnUrl)

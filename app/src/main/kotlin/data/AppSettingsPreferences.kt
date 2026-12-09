@@ -172,6 +172,10 @@ internal class AppSettingsPreferences(
             ),
             resourceAutoUpdateInterval = preferences.getString(KeyResourceAutoUpdateInterval, defaults.resourceAutoUpdateInterval)
                 ?: defaults.resourceAutoUpdateInterval,
+            enableAppAutoUpdateCheck = preferences.getBoolean(
+                KeyEnableAppAutoUpdateCheck,
+                defaults.enableAppAutoUpdateCheck,
+            ),
             resourceFileSource = preferences.getInt(
                 KeyResourceFileSource,
                 defaults.resourceFileSource,
@@ -469,6 +473,7 @@ internal const val KeyEnableBroadcastControl = "enable_broadcast_control"
 internal const val KeyEnableResourceAutoUpdate = "enable_resource_auto_update"
 internal const val KeyEnableResourceCoreAutoUpdate = "enable_resource_core_auto_update"
 internal const val KeyResourceAutoUpdateInterval = "resource_auto_update_interval"
+internal const val KeyEnableAppAutoUpdateCheck = "enable_app_auto_update_check"
 internal const val KeyResourceFileSource = "resource_file_source"
 internal const val KeyCustomResourceFileGeositeGoogleUrl =
     "custom_resource_file_geosite_google_url"
