@@ -11,6 +11,10 @@ import android.provider.Settings
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
+import android.view.animation.PathInterpolator
 import androidx.annotation.StringRes
 import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
@@ -160,8 +164,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashStart = SystemClock.uptimeMillis()
         overlayPermissionPending = savedInstanceState?.getBoolean(OverlayPermissionPendingKey) == true
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) animateSplashScreen(splashStart)
         observeRecentTasksVisibility()
         observeScreenshotProtection()
         observeLauncherIconVisibility()
@@ -186,6 +192,37 @@ class MainActivity : ComponentActivity() {
         showAppContent()
         requestStartupPermissions()
         if (savedInstanceState == null) handleExternalIntent(intent)
+    }
+
+    private fun animateSplashScreen(start: Long) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (SystemClock.uptimeMillis() - start < 700L) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        splashScreen.setOnExitAnimationListener { view ->
+            val interpolator = PathInterpolator(0.4f, 0f, 1f, 1f)
+            val duration = 220L
+            view.iconView?.let { icon ->
+                icon.animate()
+                    .scaleX(1.08f)
+                    .scaleY(1.08f)
+                    .alpha(0f)
+                    .setDuration(duration)
+                    .setInterpolator(interpolator)
+                    .start()
+            }
+            view.animate()
+                .alpha(0f)
+                .setDuration(duration)
+                .setInterpolator(interpolator)
+                .withEndAction { view.remove() }
+                .start()
+        }
     }
 
     private fun observeRecentTasksVisibility() {

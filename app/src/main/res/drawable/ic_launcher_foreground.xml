@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026, AsteriskBOX contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle mint ambient halo on the white canvas -->
+    <path android:pathData="M54,22 A32,32 0 1,0 54,86 A32,32 0 1,0 54,22 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="55.5"
+                android:gradientRadius="32"
+                android:startColor="#2410B981"
+                android:endColor="#0010B981" />
+        </aapt:attr>
+    </path>
+
+    <!-- Diagonal Arm 150 deg (Aqua -> Teal) -->
+    <path
+        android:fillAlpha="0.90"
+        android:pathData="M41.41,70.39 A7.90,7.90 0 0,1 33.51,56.71 L66.59,37.61 A7.90,7.90 0 0,1 74.49,51.29 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="30"
+                android:startY="68"
+                android:endX="78"
+                android:endY="40"
+                android:startColor="#0D9488"
+                android:endColor="#2DD4BF" />
+        </aapt:attr>
+    </path>
+
+    <!-- Diagonal Arm 30 deg (Midori Emerald -> Deep Jade) -->
+    <path
+        android:fillAlpha="0.86"
+        android:pathData="M74.49,56.71 A7.90,7.90 0 0,1 66.59,70.39 L33.51,51.29 A7.90,7.90 0 0,1 41.41,37.61 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="30"
+                android:startY="40"
+                android:endX="78"
+                android:endY="68"
+                android:startColor="#10B981"
+                android:endColor="#047857" />
+        </aapt:attr>
+    </path>
+
+    <!-- Vertical Arm 90 deg (Luminous Mint -> Emerald) -->
+    <path
+        android:fillAlpha="0.84"
+        android:pathData="M61.90,73.10 A7.90,7.90 0 0,1 46.10,73.10 L46.10,34.90 A7.90,7.90 0 0,1 61.90,34.90 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="27"
+                android:endX="54"
+                android:endY="81"
+                android:startColor="#34E89E"
+                android:endColor="#059669" />
+        </aapt:attr>
+    </path>
+
+    <!-- Pure White Center Spark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54.00,44.40 Q55.50,52.50 63.60,54.00 Q55.50,55.50 54.00,63.60 Q52.50,55.50 44.40,54.00 Q52.50,52.50 54.00,44.40 Z" />
+</vector>

@@ -1,10 +1,13 @@
-# AsteriskBOX
+# MidoriBOX
 
-Android sing-box GUI client.
+Android sing-box GUI client. ROOT modes execute the [MidoriBOX sing-box core](https://github.com/midori01/AsteriskBOX/tree/core) build for Android.
 
-## Telegram Channel
-
-[Asterisk4Magisk](https://t.me/Asterisk4Magisk)
+> [!CAUTION]
+> **MidoriBOX does not support uTLS or NaïveProxy. It never will.**
+>
+> This is final. It is a deliberate decision and it is not open for discussion.
+>
+> If you need them, use the upstream [AsteriskBOX](https://github.com/Asterisk4Magisk/AsteriskBOX).
 
 ## Run Modes
 
@@ -69,7 +72,7 @@ On macOS or Linux:
 
 The build resolves the configured reF1nd sing-box versions, builds boxd, and produces ABI split APKs plus a universal APK.
 
-Debug builds carry the application id `org.asterisk.zcc.abox.debug` and a DEV-badged launcher icon (`app/src/debug/res`), so a debug build installs alongside a release build.
+Debug builds carry the application id `org.asterisk.zcc.abox.debug`, so a debug build installs alongside a release build.
 
 The Android NDK version is pinned by `ProjectConfig.NDK_VERSION` in [`buildSrc/src/main/kotlin/BuildConfig.kt`](buildSrc/src/main/kotlin/BuildConfig.kt). Install that version through SDK Manager.
 

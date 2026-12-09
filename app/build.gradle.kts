@@ -67,9 +67,7 @@ android {
 
     buildTypes {
         debug {
-            // Installs side by side with a release build: application id
-            // org.asterisk.zcc.abox.debug and a DEV-badged launcher icon from
-            // src/debug/res.
+            // Installs side by side with a release build via application id org.asterisk.zcc.abox.debug.
             applicationIdSuffix = ".debug"
             isMinifyEnabled = false
         }

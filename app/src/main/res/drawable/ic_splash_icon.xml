@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8333"
+        android:scaleY="0.8333">
+
+        <path
+            android:fillColor="@color/ic_launcher_background"
+            android:pathData="M54,18 A36,36 0 1,0 54,90 A36,36 0 1,0 54,18 Z" />
+
+        <group
+            android:name="halo"
+            android:pivotX="54"
+            android:pivotY="54"
+            android:scaleX="0.6"
+            android:scaleY="0.6">
+            <path
+                android:name="halo_path"
+                android:fillAlpha="0"
+                android:pathData="M54,22 A32,32 0 1,0 54,86 A32,32 0 1,0 54,22 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:type="radial"
+                        android:centerX="54"
+                        android:centerY="55.5"
+                        android:gradientRadius="32"
+                        android:startColor="#2410B981"
+                        android:endColor="#0010B981" />
+                </aapt:attr>
+            </path>
+        </group>
+
+        <group
+            android:name="arms"
+            android:pivotX="54"
+            android:pivotY="54"
+            android:rotation="-120">
+            <group
+                android:name="arm_150"
+                android:pivotX="54"
+                android:pivotY="54"
+                android:scaleX="0"
+                android:scaleY="0">
+                <path
+                    android:name="arm_150_path"
+                    android:fillAlpha="0"
+                    android:pathData="M41.41,70.39 A7.90,7.90 0 0,1 33.51,56.71 L66.59,37.61 A7.90,7.90 0 0,1 74.49,51.29 Z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:type="linear"
+                            android:startX="30"
+                            android:startY="68"
+                            android:endX="78"
+                            android:endY="40"
+                            android:startColor="#0D9488"
+                            android:endColor="#2DD4BF" />
+                    </aapt:attr>
+                </path>
+            </group>
+            <group
+                android:name="arm_30"
+                android:pivotX="54"
+                android:pivotY="54"
+                android:scaleX="0"
+                android:scaleY="0">
+                <path
+                    android:name="arm_30_path"
+                    android:fillAlpha="0"
+                    android:pathData="M74.49,56.71 A7.90,7.90 0 0,1 66.59,70.39 L33.51,51.29 A7.90,7.90 0 0,1 41.41,37.61 Z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:type="linear"
+                            android:startX="30"
+                            android:startY="40"
+                            android:endX="78"
+                            android:endY="68"
+                            android:startColor="#10B981"
+                            android:endColor="#047857" />
+                    </aapt:attr>
+                </path>
+            </group>
+            <group
+                android:name="arm_90"
+                android:pivotX="54"
+                android:pivotY="54"
+                android:scaleX="0"
+                android:scaleY="0">
+                <path
+                    android:name="arm_90_path"
+                    android:fillAlpha="0"
+                    android:pathData="M61.90,73.10 A7.90,7.90 0 0,1 46.10,73.10 L46.10,34.90 A7.90,7.90 0 0,1 61.90,34.90 Z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:type="linear"
+                            android:startX="54"
+                            android:startY="27"
+                            android:endX="54"
+                            android:endY="81"
+                            android:startColor="#34E89E"
+                            android:endColor="#059669" />
+                    </aapt:attr>
+                </path>
+            </group>
+        </group>
+
+        <group
+            android:name="spark"
+            android:pivotX="54"
+            android:pivotY="54"
+            android:rotation="-45"
+            android:scaleX="0"
+            android:scaleY="0">
+            <path
+                android:name="spark_path"
+                android:fillAlpha="0"
+                android:fillColor="#FFFFFF"
+                android:pathData="M54.00,44.40 Q55.50,52.50 63.60,54.00 Q55.50,55.50 54.00,63.60 Q52.50,55.50 44.40,54.00 Q52.50,52.50 54.00,44.40 Z" />
+        </group>
+    </group>
+</vector>
