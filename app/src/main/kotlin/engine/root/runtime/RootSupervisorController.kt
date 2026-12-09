@@ -182,7 +182,6 @@ internal class RootSupervisorController(
                 runtimeLayout,
                 root.singBoxConfigBytes,
                 daemonConfigBytes,
-                root.pluginOptionsBytes,
             )
             val _ = runCatching { AndroidAppLogger.info(LogTag, "root_start stage=config_write result=ok") }
             stage = "launch"
@@ -286,7 +285,6 @@ internal class RootSupervisorController(
             layout = runtimeLayout,
             coreConfigBytes = root.singBoxConfigBytes,
             encodedDaemonConfig = AsteriskdConfigEncoder.encode(config),
-            pluginOptionsBytes = root.pluginOptionsBytes,
         )
         val result = shell.exec(
             RootBootPublicationCommand.buildInstallation(runtimeLayout),

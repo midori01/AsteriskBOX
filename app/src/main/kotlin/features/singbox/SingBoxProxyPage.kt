@@ -98,9 +98,6 @@ import app.modes.SingBoxProxySortName
 import app.selectableManagedOutbounds
 import app.withSelectorSelection
 import engine.singbox.config.APP_GLOBAL_SELECTOR
-import engine.singbox.config.parseSingBoxJson
-import engine.singbox.plugin.PluginOutbounds
-import engine.singbox.plugin.xrayOnlyVlessFeatures
 import engine.singbox.runtime.SingBoxProxiesState
 import engine.singbox.runtime.canStartUserDelayTest
 import engine.singbox.runtime.canStartProxyDelayTest
@@ -257,22 +254,14 @@ internal fun SingBoxProxyContent(
             if (tag !in this) get(appState.outboundSelectionTag(tag))?.let { put(tag, it) }
         }
     }
-    // Plugin outbounds run as core `socks` outbounds; show the protocol they carry.
     val outboundProtocolTypes = remember(
-        appState.outboundGroups, appState.outbounds, appState.selectors, appState.pluginProtocols, runtimeTags,
+        appState.outboundGroups, appState.outbounds, appState.selectors, runtimeTags,
     ) {
         val types = appState.outbounds.associate { it.tag to it.type } + appState.selectors.associate { it.tag to it.type }
         val landings = appState.outboundGroups.associate { it.id to it.landing }
         buildMap {
             appState.outbounds.forEach { outbound ->
                 types[landings[outbound.groupId]]?.let { type -> put(managedOutboundGroupLandingTag(outbound.id), type) }
-                val plugin = PluginOutbounds.requirementFor(outbound.type, appState.pluginProtocols) {
-                    runCatching { parseSingBoxJson(outbound.json).xrayOnlyVlessFeatures().isNotEmpty() }
-                        .getOrDefault(false)
-                }
-                if (plugin != null) {
-                    put(outbound.tag, outbound.type)
-                }
             }
             runtimeTags.forEach { tag ->
                 val source = appState.outboundSelectionTag(tag)

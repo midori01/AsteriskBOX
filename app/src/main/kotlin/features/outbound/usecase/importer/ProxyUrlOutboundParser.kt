@@ -7,8 +7,6 @@ import engine.singbox.config.SingBoxJson
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportLimitException
-import features.importing.ImportMutation
-import features.importing.ImportMutationCode
 import features.importing.ImportOutcome
 import features.importing.importParseError
 import features.importing.requireImportCandidateCount
@@ -18,12 +16,8 @@ import features.outbound.model.NaiveQuicCongestionControls
 import features.outbound.model.OutboundImportFormat
 import features.outbound.model.SupportedSingBoxProxyOutboundTypes
 import features.outbound.model.hysteria2HopSeconds
-import features.outbound.share.PluginShareLinkSchemes
-import features.outbound.share.parsePluginShareLink
-import features.outbound.share.vlessXrayFinalmask
-import features.outbound.share.vlessXrayLinkTransport
-import features.outbound.share.withVlessLinkHeaders
-import features.outbound.share.withVlessXrayTls
+import features.outbound.share.normalizedLinkHeaders
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -43,9 +37,6 @@ import utils.putIfPositive
 import utils.putIfTrue
 import utils.stringOrEmpty
 import java.net.URI
-
-/** Link transport names only the VLESS (Xray) plugin implements. */
-private val VlessXrayLinkTransportTypes = setOf("xhttp", "splithttp", "kcp", "mkcp", "xdrive")
 
 private fun canonicalProxyUrlOutboundType(scheme: String): String =
     when (scheme.lowercase()) {
@@ -88,8 +79,7 @@ internal object ProxyUrlOutboundParser {
     private val urlPattern = Regex(
         """(?i)(?<![a-z0-9+._-])(?:socks(?:4a?|5h?)?|https?|ss|vmess|vless|trojan|hysteria|hy1|""" +
             """shadowtls|tuic|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|anytls|snell|ssh|tor|""" +
-            """naive(?:\+(?:https|quic))?|wg|wireguard|awg|warp|""" +
-            """mierus?|sq|shadowquic|juicity|tsudoku|sudoku)://[^\s<>"']+""",
+            """naive(?:\+(?:https|quic))?|wg|wireguard|awg|warp)://[^\s<>"']+""",
     )
 
     fun parseOutcomeOrNull(content: String): ImportOutcome<ImportedSingBoxOutbound>? {
@@ -115,7 +105,6 @@ internal object ProxyUrlOutboundParser {
             )
         }
         val issues = mutableListOf<ImportIssue>()
-        val mutations = mutableListOf<ImportMutation>()
         val accepted = links.mapIndexedNotNull { candidateIndex, indexedLink ->
             val scheme = indexedLink.value.substringBefore("://").lowercase()
             if (scheme in RejectedOutboundUrlSchemes) {
@@ -136,8 +125,6 @@ internal object ProxyUrlOutboundParser {
                     detectedType = scheme,
                     message = when {
                         it is MissingHysteriaBandwidth -> "Hysteria requires positive upmbps and downmbps"
-                        scheme in setOf("mieru", "mierus") ->
-                            "Expected one Mieru profile, server and port with a password and standard handshake"
                         scheme == "tuic" -> "Check TUIC v5 URL fields, including UUID and password"
                         else -> "Proxy URL fields are invalid"
                     },
@@ -155,14 +142,6 @@ internal object ProxyUrlOutboundParser {
             }
             runCatching {
                 SingBoxOutboundImporter.parsePreparedOutbound(converted, indexedLink.sourceIndex)
-                    .also {
-                        if ((converted["transport"] as? JsonObject)?.stringOrEmpty("type") == "xdrive") {
-                            mutations += ImportMutation(
-                                ImportMutationCode.DEFAULT_APPLIED, indexedLink.sourceIndex,
-                                "XDRIVE links omit storage settings and secrets. Complete them after import.",
-                            )
-                        }
-                    }
             }.getOrElse {
                 issues += importParseError(
                     reason = ImportIssueReason.INVALID_ENTRY,
@@ -176,7 +155,6 @@ internal object ProxyUrlOutboundParser {
         return ImportOutcome(
             format = OutboundImportFormat.URL,
             detectedCount = links.size,
-            mutations = mutations,
             accepted = accepted,
             issues = issues,
         )
@@ -201,7 +179,6 @@ internal object ProxyUrlOutboundParser {
             }
         }
         if (scheme == "ss") return parseShadowsocks(link, index)
-        if (scheme in PluginShareLinkSchemes) return parsePluginShareLink(link)
         if (scheme in setOf("hysteria2+realm", "hysteria2+realm+http", "hy2+realm", "hy2+realm+http")) {
             return parseHysteria2Realm(link, index)
         }
@@ -230,23 +207,19 @@ internal object ProxyUrlOutboundParser {
                 query.param("obfs", "obfs_mode") !in setOf("", "none", "http"))) return null
         val transportType = query.param("type", "network").lowercase()
         val normalizedTransportType = canonicalV2RayTransport(transportType)
-        // vless keeps the Xray-only link options for the VLESS (Xray) plugin.
-        val isVless = type == "vless"
         if (type in setOf("vmess", "vless", "trojan") &&
             transportType.isNotBlank() &&
-            normalizedTransportType == null &&
-            !(isVless && transportType in VlessXrayLinkTransportTypes)
+            normalizedTransportType == null
         ) {
             throw IllegalArgumentException("Unsupported V2Ray transport: $transportType")
         }
         if (
-            !isVless &&
             normalizedTransportType == "tcp" &&
             query.param("headerType", "header_type").let { header ->
                 header.isNotBlank() && !header.equals("none", ignoreCase = true)
             }
         ) return null
-        if (!isVless &&
+        if (
             normalizedTransportType == "grpc" &&
             (
                 query.param("authority").isNotBlank() ||
@@ -260,10 +233,10 @@ internal object ProxyUrlOutboundParser {
                 .any { key -> query.param(key).isNotBlank() }
         ) return null
         if (
-            !isVless &&
             listOf("pqv", "fm")
                 .any { key -> query.param(key).isNotBlank() }
         ) return null
+        if (type == "vless" && query.param("encryption").let { it.isNotBlank() && !it.equals("none", ignoreCase = true) }) return null
         if (query.param("pinSHA256").isNotBlank() && type != "hysteria2") return null
         if (type == "naive") validateNaiveUrlOptions(query)
         val tlsEnabled = isUrlTlsEnabled(type, scheme, query)
@@ -286,7 +259,6 @@ internal object ProxyUrlOutboundParser {
         if (query.allValues("security", "tls").any { it.equals("reality", ignoreCase = true) } &&
             query.param("pbk", "public-key", "public_key").isBlank()
         ) return null
-        val vlessEncryption = query.param("encryption")
         if (type in setOf("vmess", "vless") && credentials.first.isBlank()) return null
         // Match NG: presence (including an empty value) wins over lower-priority sources.
         val selectedPorts = query["mport"]?.firstOrNull() ?: query["ports"]?.firstOrNull()
@@ -395,8 +367,6 @@ internal object ProxyUrlOutboundParser {
                         query.param("packetEncoding", "packet_encoding"),
                         noneDisablesEncoding = true,
                     )
-                    putIfNotBlank("encryption", vlessEncryption.takeUnless { it.equals("none", ignoreCase = true) }.orEmpty())
-                    vlessXrayFinalmask(query)?.let { mask -> put("xray_finalmask", mask) }
                 }
                 "shadowtls" -> {
                     putIfNotBlank("password", authentication)
@@ -454,12 +424,9 @@ internal object ProxyUrlOutboundParser {
             } else {
                 buildUrlTls(type, scheme, query)
             }
-            (if (isVless) tls?.withVlessXrayTls(query) else tls)?.let { put("tls", it) }
-            if (isVless) {
-                (vlessXrayLinkTransport(query) ?: buildUrlTransport(query)?.withVlessLinkHeaders(query))
-                    ?.let { put("transport", it) }
-            } else if (type in setOf("vmess", "trojan")) {
-                buildUrlTransport(query)?.withVlessLinkHeaders(query)?.let { put("transport", it) }
+            tls?.let { put("tls", it) }
+            if (type in setOf("vmess", "vless", "trojan")) {
+                buildUrlTransport(query)?.withLinkHeaders(query)?.let { put("transport", it) }
             }
         }
     }
@@ -585,7 +552,7 @@ internal object ProxyUrlOutboundParser {
             putIfNotBlank("security", source.stringOrEmpty("scy").ifBlank { "auto" })
             putIfPositive("alter_id", source.intOrZero("aid"))
             if (tlsEnabled) buildUrlTls("vmess", "vmess", queryLike)?.let { put("tls", it) }
-            buildUrlTransport(queryLike)?.withVlessLinkHeaders(queryLike)?.let { put("transport", it) }
+            buildUrlTransport(queryLike)?.withLinkHeaders(queryLike)?.let { put("transport", it) }
         }
     }
 
@@ -845,6 +812,36 @@ internal object ProxyUrlOutboundParser {
             }
         }
     }
+}
+
+// Applies a link's `headers` JSON to a ws or httpupgrade transport; an explicit `host` wins over the Host header.
+private fun JsonObject.withLinkHeaders(query: Map<String, List<String>>): JsonObject {
+    val value = query.param("headers").takeIf(String::isNotBlank) ?: return this
+    val type = stringOrEmpty("type")
+    if (type != "ws" && type != "httpupgrade") return this
+    val headers = runCatching { Json.parseToJsonElement(value) }.getOrNull() as? JsonObject
+        ?: throw IllegalArgumentException("Link parameter headers must be a JSON object")
+    var host = query.param("host").takeIf(String::isNotBlank)
+    val rest = buildJsonObject {
+        headers.normalizedLinkHeaders().forEach { (name, element) ->
+            if (name.equals("Host", ignoreCase = true)) {
+                if (host == null) host = (element as JsonPrimitive).content.trim().takeIf(String::isNotEmpty)
+            } else {
+                put(name, element)
+            }
+        }
+    }
+    val transport = toMutableMap()
+    if (type == "ws") {
+        transport["headers"] = buildJsonObject {
+            host?.let { put("Host", it) }
+            rest.forEach { (name, element) -> put(name, element) }
+        }.takeIf { it.isNotEmpty() } ?: return this
+    } else {
+        host?.let { transport["host"] = JsonPrimitive(it) }
+        if (rest.isNotEmpty()) transport["headers"] = rest
+    }
+    return JsonObject(transport)
 }
 
 private data class IndexedProxyLink(

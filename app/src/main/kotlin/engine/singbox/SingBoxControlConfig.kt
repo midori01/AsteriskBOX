@@ -7,9 +7,6 @@ import app.AppState
 import engine.network.findAvailableTcpPort
 import engine.network.isTcpPortAvailable
 import engine.network.toPortOrNull
-import engine.proxy.flowMetadataPort
-import engine.root.RootModeEngine
-import engine.vpn.VpnDefaults
 
 internal const val SingBoxControlHost = "127.0.0.1"
 internal const val DefaultSingBoxControlPort = 9090
@@ -60,10 +57,7 @@ internal fun AppState.withResolvedSingBoxControlPort(verifyAvailability: Boolean
 
 private fun AppState.singBoxControlExcludedPorts(): Set<Int> {
     return buildSet {
-        add(localProxyPort.toPortOrNull() ?: VpnDefaults.LOCAL_PROXY_PORT)
-        add(transparentProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTproxyPort)
-        flowMetadataPort()?.let(::add)
-        add(bpf2SocksBridgePort.toPortOrNull() ?: RootModeEngine.DefaultBpf2SocksBridgePort)
+        add(localProxyPort.toPortOrNull() ?: 10_810)
     }
 }
 

@@ -523,11 +523,9 @@
     <string name="outbound_search_empty_summary">Try other remarks, protocol, or server.</string>
     <string name="outbound_share_json">Copy JSON</string>
     <string name="outbound_share_json_failed">Unable to copy the outbound JSON</string>
-    <string name="outbound_share_mieru_full_url">Copy full Mieru URL</string>
     <string name="outbound_share_qr">Generate QR code</string>
     <string name="outbound_share_summary">%1$s · Links %2$d · Skipped %3$d</string>
     <string name="outbound_share_url">Copy URL</string>
-    <string name="outbound_share_xdrive_notice">XDRIVE links omit storage settings and secrets. Complete them after import.</string>
     <string name="outbound_sort">Sort</string>
     <string name="outbound_sort_latency">PING latency</string>
     <string name="outbound_sort_original">Manual order</string>
@@ -566,31 +564,13 @@
     <string name="outbound_editor_section_server">Server</string>
     <string name="outbound_editor_section_server_summary">Remote endpoint used by this outbound</string>
     <string name="outbound_editor_section_tls">TLS</string>
-    <string name="outbound_editor_section_tls_summary">sing-box TLS, uTLS, and Reality client options</string>
+    <string name="outbound_editor_section_tls_summary">sing-box TLS and Reality client options</string>
     <string name="outbound_editor_section_transport">V2Ray transport</string>
     <string name="outbound_editor_section_transport_summary">Optional HTTP, WebSocket, QUIC, gRPC, or HTTPUpgrade transport</string>
-    <string name="outbound_editor_section_transport_plugin_summary">Requires the VLESS (Xray) plugin.</string>
-    <string name="outbound_editor_section_xdrive_summary">Requires the VLESS (Xray) plugin and VLESS Encryption.</string>
     <string name="outbound_editor_tls_required">Required by this protocol</string>
     <string name="outbound_editor_value">Value</string>
     <string name="outbound_field_allow_insecure">Allow insecure</string>
     <string name="outbound_field_alpn">ALPN</string>
-    <string name="outbound_field_gso">GSO</string>
-    <string name="outbound_field_blackhole_detection">Blackhole detection</string>
-    <string name="outbound_field_certificates">Certificates</string>
-    <string name="outbound_field_extra_paths">Extra paths</string>
-    <string name="outbound_field_keep_alive_interval">Keep-alive interval</string>
-    <string name="outbound_field_max_paths">Max paths</string>
-    <string name="outbound_field_min_mtu">Min MTU</string>
-    <string name="outbound_field_mtu_discovery">MTU discovery</string>
-    <string name="outbound_field_pinned_cert_sha256">Pinned certificate SHA-256</string>
-    <string name="outbound_field_sub_protocol">Sub-protocol</string>
-    <string name="outbound_field_zero_rtt">Zero-RTT</string>
-    <string name="outbound_field_initial_mtu">Initial MTU</string>
-    <string name="outbound_field_mieru_transport">Mieru transport</string>
-    <string name="outbound_field_mtu">MTU</string>
-    <string name="outbound_field_multiplexing_level">Multiplexing level</string>
-    <string name="outbound_field_traffic_pattern">Traffic pattern (JSON)</string>
     <string name="outbound_field_alter_id">Alter ID</string>
     <string name="outbound_field_authenticated_length">Authenticated length</string>
     <string name="outbound_field_authentication_bytes">Authentication bytes</string>
@@ -618,10 +598,8 @@
     <string name="outbound_field_connection_rotation_interval">Connection rotation interval</string>
     <string name="outbound_field_connection_reuse">Connection reuse</string>
     <string name="outbound_field_curve_preferences">Curve preferences</string>
-    <string name="outbound_field_custom_tables">Custom tables</string>
     <string name="outbound_field_detour_outbound">Outbound proxy</string>
     <string name="outbound_field_disable_chrome_quic_fingerprint_parroting">Disable Chrome QUIC fingerprint parroting</string>
-    <string name="outbound_field_disable_http_mask">Disable HTTP mask</string>
     <string name="outbound_field_disable_path_mtu_discovery">Disable path MTU discovery</string>
     <string name="outbound_field_disable_sni">Disable SNI</string>
     <string name="outbound_field_disable_tcp_keep_alive">Disable TCP keep-alive</string>
@@ -639,17 +617,12 @@
     <string name="outbound_field_fallback_network_types">Fallback network types</string>
     <string name="outbound_field_flow">Flow</string>
     <string name="outbound_field_global_padding">Global padding</string>
-    <string name="outbound_field_grpc_authority">gRPC authority</string>
-    <string name="outbound_field_grpc_multi_mode">gRPC multi mode</string>
     <string name="outbound_field_grpc_service_name">gRPC service name</string>
-    <string name="outbound_field_header_type">Header type</string>
     <string name="outbound_field_headers">Headers</string>
     <string name="outbound_field_heartbeat_interval">Heartbeat interval</string>
     <string name="outbound_field_host">Host</string>
     <string name="outbound_field_host_key_algorithms">Host key algorithms</string>
     <string name="outbound_field_host_keys">Host keys</string>
-    <string name="outbound_field_http_mask_mode">HTTP mask mode</string>
-    <string name="outbound_field_http_mask_tls">HTTP mask TLS</string>
     <string name="outbound_field_http_method">HTTP method</string>
     <string name="outbound_field_http_version">HTTP version</string>
     <string name="outbound_field_http_disable_version_fallback">Disable version fallback</string>
@@ -660,12 +633,6 @@
     <string name="outbound_field_insecure_concurrency">Insecure concurrency</string>
     <string name="outbound_field_ipv4_bind_address">IPv4 bind address</string>
     <string name="outbound_field_ipv6_bind_address">IPv6 bind address</string>
-    <string name="outbound_field_key">Key</string>
-    <string name="outbound_field_server_public_key">Server public key (v2)</string>
-    <string name="outbound_field_padding_rate">Padding rate (0–1)</string>
-    <string name="outbound_field_session_count">Session count</string>
-    <string name="outbound_field_enable_httpht">Enable httpht</string>
-    <string name="outbound_field_httpht_url">httpht URL</string>
     <string name="outbound_field_keep_alive_period">Keep-alive period</string>
     <string name="outbound_field_key_exchange_algorithms">Key exchange algorithms</string>
     <string name="outbound_field_mac_algorithms">MAC algorithms</string>
@@ -681,7 +648,6 @@
     <string name="outbound_field_minimum_streams">Minimum streams</string>
     <string name="outbound_field_minimum_tls_version">Minimum TLS version</string>
     <string name="outbound_field_multiplex">Multiplex</string>
-    <string name="outbound_field_multiplex_mode">Multiplex mode</string>
     <string name="outbound_field_multiplex_protocol">Multiplex protocol</string>
     <string name="outbound_field_network">Network</string>
     <string name="outbound_field_network_strategy">Network strategy</string>
@@ -696,7 +662,6 @@
     <string name="outbound_field_path">Path</string>
     <string name="outbound_field_permit_without_stream">Permit without stream</string>
     <string name="outbound_field_ping_timeout">PING timeout</string>
-    <string name="outbound_field_pinned_peer_cert_sha256">Pinned peer certificate SHA-256</string>
     <string name="outbound_field_plugin">Plugin</string>
     <string name="outbound_field_plugin_options">Plugin options</string>
     <string name="outbound_field_port_hopping_interval">Port hopping interval</string>
@@ -704,14 +669,11 @@
     <string name="outbound_field_private_key">Private key</string>
     <string name="outbound_field_private_key_passphrase">Private key passphrase</string>
     <string name="outbound_field_private_key_path">Private key path</string>
-    <string name="outbound_field_pure_downlink">Pure downlink</string>
     <string name="outbound_field_quic_congestion_control">QUIC congestion control</string>
     <string name="outbound_field_quic_keep_alive_period">QUIC keep-alive period</string>
     <string name="outbound_field_reality">Reality</string>
-    <string name="outbound_field_reality_mldsa65_verify">Reality ML-DSA-65 verify</string>
     <string name="outbound_field_reality_public_key">Reality public key</string>
     <string name="outbound_field_reality_short_id">Reality short ID</string>
-    <string name="outbound_field_reality_spider_x">Reality spider X</string>
     <string name="outbound_field_request_path">Request path</string>
     <string name="outbound_field_reuse_address">Reuse address</string>
     <string name="outbound_field_routing_mark">Routing mark</string>
@@ -724,7 +686,6 @@
     <string name="outbound_field_snell_version">Snell version</string>
     <string name="outbound_field_socks_version">SOCKS version</string>
     <string name="outbound_field_stream_receive_window">Per-stream receive window</string>
-    <string name="outbound_field_table_mode">Table mode</string>
     <string name="outbound_field_tcp_fast_open">TCP Fast Open</string>
     <string name="outbound_field_tcp_keep_alive">TCP keep-alive</string>
     <string name="outbound_field_tcp_keep_alive_interval">TCP keep-alive interval</string>
@@ -740,7 +701,6 @@
     <string name="outbound_tls_fragment_record">TLS record fragmentation</string>
     <string name="outbound_field_traffic_shaping_mode">Traffic shaping mode</string>
     <string name="outbound_field_transport">Transport</string>
-    <string name="outbound_field_tti">TTI</string>
     <string name="outbound_field_udp_fragmentation">UDP fragmentation</string>
     <string name="outbound_field_udp_over_stream">UDP over stream</string>
     <string name="outbound_field_udp_over_tcp">UDP over TCP</string>
@@ -752,35 +712,10 @@
     <string name="outbound_field_user">User</string>
     <string name="outbound_field_user_key">User key</string>
     <string name="outbound_field_username">Username</string>
-    <string name="outbound_field_utls">uTLS</string>
-    <string name="outbound_field_utls_fingerprint">uTLS fingerprint</string>
     <string name="outbound_field_uuid">UUID</string>
-    <string name="outbound_field_vless_encryption">VLESS Encryption</string>
-    <string name="outbound_field_xdrive_extra">XDRIVE extra (JSON)</string>
-    <string name="outbound_field_xhttp_extra">XHTTP extra (JSON)</string>
-    <string name="outbound_field_storage_service">Storage service</string>
-    <string name="outbound_field_remote_folder">Remote folder</string>
-    <string name="outbound_field_storage_secrets">Storage secrets</string>
-    <string name="outbound_field_xhttp_mode">XHTTP mode</string>
-    <string name="outbound_field_xray_finalmask">Xray finalmask (JSON)</string>
-    <string name="outbound_field_xray_stream_settings">Xray stream settings (JSON)</string>
     <string name="outbound_field_zero_rtt_handshake">0-RTT handshake</string>
     <string name="outbound_group">Group</string>
 
-    <!-- Protocol plugins -->
-    <string name="settings_plugins">Plugins</string>
-    <string name="settings_plugins_summary">Run protocols shipped as separate APKs</string>
-    <string name="plugin_packages_title">Protocol plugins</string>
-    <string name="plugin_installed">Installed</string>
-    <string name="plugin_not_installed">Not installed</string>
-    <string name="plugin_installed_summary">%1$s · %2$s</string>
-    <string name="plugin_missing_summary">Tap to download</string>
-    <string name="plugin_trust_note">Plugins run as child processes of the core. Only plugins signed by AsteriskBOX, husi, SagerNet, Exclave or Matsuri are recognized.</string>
-    <string name="plugin_implementations_title">Protocol implementations</string>
-    <string name="plugin_use_plugin">Use the %1$s plugin</string>
-    <string name="plugin_use_hysteria2_summary">Replaces the built-in implementation; port hopping is not supported</string>
-    <string name="plugin_use_naive_summary">Replaces the built-in implementation; QUIC is not supported</string>
-    <string name="plugin_required_message">Install or update the %1$s plugin and try again.</string>
 
     <!-- Selectors -->
     <string name="selector_add">Add selector</string>
@@ -1110,6 +1045,9 @@
     <string name="settings_fake_ip_pool_invalid">Enter an IPv4 CIDR with a prefix from /1 to /30</string>
     <string name="settings_fake_ip_summary">Enable FakeIP</string>
 
+    <string name="settings_dns_hijacking">Enable DNS hijacking</string>
+    <string name="settings_dns_hijacking_summary">Use the core to handle DNS requests</string>
+
     <!-- Routing -->
     <string name="routing_action">Action</string>
     <string name="routing_action_reject">Reject connection</string>
@@ -1235,60 +1173,25 @@
     <string name="proxy_error_dialog_title">Failed to start proxy</string>
     <!-- Proxy error: eBPF socket_assign data plane unavailable (confirmed on kernel 4.19 + KernelSU Next) -->
     <string name="proxy_error_ebpf_tc_unsupported_explanation">The eBPF socket_assign data plane needs veth devices and TC attachment support. This kernel refuses to create a veth pair (EOPNOTSUPP).</string>
-    <string name="proxy_error_ebpf_tc_unsupported_fallback">If cgroup also fails to start, open Settings → Advanced settings and select TUN (ROOT) in Run mode instead.</string>
+    <string name="proxy_error_ebpf_tc_unsupported_fallback">If cgroup also fails to start, open Settings → Advanced settings and select TUN in Run mode instead.</string>
     <string name="proxy_error_ebpf_tc_unsupported_report">When reporting this, include the error text above and the asteriskd / sing-box section of logcat.</string>
-    <string name="proxy_error_ebpf_tc_unsupported_switch">Workaround: open Settings → Advanced settings, confirm eBPF (ROOT) is selected in Run mode, then under Proxy settings (eBPF) change Data plane from socket_assign to cgroup and retry.</string>
+    <string name="proxy_error_ebpf_tc_unsupported_switch">Workaround: open Settings → Advanced settings, confirm eBPF is selected in Run mode, then under Proxy settings (eBPF) change Data plane from socket_assign to cgroup and retry.</string>
     <string name="proxy_service_auto_apply_failed">Unable to apply the update to the running service</string>
     <string name="proxy_service_started">Proxy service started</string>
     <string name="proxy_service_stopped">Proxy service stopped</string>
-    <string name="settings_proxy_bpf2socks">Proxy settings (BPF2SOCKS)</string>
     <string name="settings_proxy_ebpf">Proxy settings (eBPF)</string>
-    <string name="settings_proxy_tproxy">Proxy settings (TPROXY)</string>
     <string name="settings_proxy_tun">Proxy settings (TUN)</string>
-    <string name="settings_proxy_tun2socks">Proxy settings (TUN2SOCKS)</string>
-    <string name="settings_proxy_vpn_service">Proxy settings (VPN Service)</string>
     <string name="settings_run_mode">Run mode</string>
-    <string name="settings_run_mode_bpf2socks">BPF2SOCKS (ROOT)</string>
-    <string name="settings_run_mode_ebpf">eBPF (ROOT)</string>
-    <string name="settings_run_mode_tproxy">TPROXY (ROOT)</string>
-    <string name="settings_run_mode_tun">TUN (ROOT)</string>
-    <string name="settings_run_mode_tun2socks">TUN2SOCKS (ROOT)</string>
-    <string name="settings_run_mode_vpn_service">VPN Service</string>
-
-    <!-- VPN -->
-    <string name="error_vpn_permission_denied">VPN permission was not granted. VPN Service cannot be started</string>
-    <string name="error_vpn_permission_launcher_missing">VPN permission launcher is not registered</string>
-    <string name="error_vpn_start_config_missing">VPN Service start configuration is missing</string>
-    <string name="error_vpn_tun_fd_unavailable">VPN TUN file descriptor is unavailable</string>
-    <string name="error_vpn_tunnel_establish_failed">Unable to establish VPN tunnel</string>
-    <string name="error_vpn_session_unavailable">Unable to publish the VPN session; the tunnel was not started</string>
-    <string name="settings_vpn_bypass_private_addresses">Bypass private addresses</string>
-    <string name="settings_vpn_bypass_private_addresses_summary">Exclude private addresses from the proxy core</string>
-    <string name="settings_vpn_append_http_proxy">Append HTTP proxy</string>
-    <string name="settings_vpn_append_http_proxy_summary">Supported apps use HTTP proxy directly</string>
-    <string name="settings_vpn_hev_tun">Use Hev TUN</string>
-    <string name="settings_vpn_hev_tun_summary">Use hev-socks5-tunnel to create the TUN device</string>
-    <string name="settings_vpn_local_dns">Enable DNS hijacking</string>
-    <string name="settings_vpn_local_dns_summary">Use the core to handle DNS requests</string>
-    <string name="settings_auto_connect_summary">Start the VPN service on boot and restore its state after app updates</string>
-    <string name="auto_connect_permission_text">Tap to grant permission and start the VPN Service</string>
+    <string name="settings_run_mode_ebpf">eBPF</string>
+    <string name="settings_run_mode_tun">TUN</string>
 
     <!-- ROOT -->
-    <string name="error_bpf2socks_root_required">ROOT access is required for BPF2SOCKS mode</string>
-    <string name="error_bpf2socks_start_failed">Failed to start BPF2SOCKS mode: %1$s</string>
     <string name="error_ebpf_root_required">ROOT access is required for eBPF mode</string>
     <string name="error_ebpf_start_failed">Failed to start eBPF mode: %1$s</string>
-    <string name="error_tproxy_root_required">ROOT access is required for TPROXY mode</string>
-    <string name="error_tproxy_start_failed">Failed to start TPROXY mode: %1$s</string>
-    <string name="error_tun2socks_root_required">ROOT access is required for TUN2SOCKS mode</string>
-    <string name="error_tun2socks_start_failed">Failed to start TUN2SOCKS mode: %1$s</string>
     <string name="error_tun_root_required">ROOT access is required for TUN mode</string>
     <string name="error_tun_start_failed">Failed to start TUN mode: %1$s</string>
     <string name="root_runtime_busy">The ROOT proxy service is busy. Try again in a moment.</string>
     <string name="root_foreign_owner_conflict">The ROOT proxy service is being used by %1$s. Stop it in %1$s and try again.</string>
-    <string name="settings_app_list_enhancement">Application list enhancement</string>
-    <string name="settings_app_list_enhancement_summary">Route system DNS by app list; isolate caches</string>
-    <string name="error_app_list_enhancement_private_dns">Turn off Private DNS to use application list enhancement</string>
     <string name="settings_ebpf_data_plane">Data plane</string>
     <string name="settings_ebpf_dns_disabled">Local DNS is disabled; off is in effect.</string>
     <string name="settings_ebpf_dns_mode">DNS mode</string>
@@ -1300,38 +1203,12 @@
     <string name="settings_root_boot_script_failed">Failed to update start on boot</string>
     <string name="settings_root_boot_script_summary">Generate service.d startup script</string>
     <string name="settings_root_ebpf_bypass_direct_cidrs">Bypass direct addresses</string>
-    <string name="settings_root_ebpf_bypass_direct_cidrs_summary">China lists by default; edit in Resource Management</string>
-    <string name="settings_root_ebpf_bypass_private_addresses">Bypass private addresses</string>
-    <string name="settings_root_ebpf_bypass_private_addresses_summary">Exclude private addresses from the proxy core</string>
-    <string name="settings_root_deep_sleep">Enable deep sleep</string>
-    <string name="settings_root_deep_sleep_summary">Pause the core when the system enters deep sleep (experimental)</string>
-    <string name="settings_root_ebpf_matcher">Enable eBPF matcher</string>
-    <string name="settings_root_ebpf_matcher_summary">Faster large app lists and address filtering</string>
-    <string name="settings_root_fake_icmp">Enable ICMP interception</string>
-    <string name="settings_root_fake_icmp_summary">Intercept ICMP echo requests and simulate replies</string>
     <string name="settings_root_ipv6_disabler">Disable system IPv6</string>
     <string name="settings_root_ipv6_disabler_summary">Prevent WebRTC IPv6 address leaks</string>
+    <string name="root_gate_title">ROOT access required</string>
+    <string name="root_gate_message">MidoriBOX works only on rooted devices. Both TUN and eBPF run as root under boxd. Grant MidoriBOX root access in your root manager (Magisk, KernelSU or APatch), then retry.</string>
     <string name="settings_root_required">No ROOT access detected!</string>
 
-    <!-- Enhancement module -->
-    <string name="enhancement_module_acknowledge">OK</string>
-    <string name="enhancement_module_apk_install_failed">Installation failed. Check the error output. You can try exporting this app, changing the .apk extension to .zip, and installing it with your ROOT manager</string>
-    <string name="enhancement_module_failed">Module operation failed. Check your ROOT manager and ensure Zygisk Next is installed and enabled, then retry</string>
-    <string name="enhancement_module_incompatible">The running enhancement module does not support this runtime</string>
-    <string name="enhancement_module_install_output_waiting">Waiting for installer output…</string>
-    <string name="enhancement_module_install_title">Install enhancement module</string>
-    <string name="enhancement_module_installing">Installing enhancement module…</string>
-    <string name="enhancement_module_invalid_module">Could not read valid enhancement module runtime information</string>
-    <string name="enhancement_module_invalid_package">This app package does not contain valid enhancement metadata and native libraries for this device</string>
-    <string name="enhancement_module_manager_unsupported">No supported Magisk, KernelSU, or APatch installation CLI was found</string>
-    <string name="enhancement_module_missing">No usable enhancement module was detected. Install or reinstall it, then reboot</string>
-    <string name="enhancement_module_reboot">Enhancement module installed or updated; restart the device</string>
-    <string name="enhancement_module_reboot_action">Reboot</string>
-    <string name="enhancement_module_reboot_failed">Unable to reboot the device. Please reboot manually.</string>
-    <string name="enhancement_module_root_denied">ROOT permission was denied. Grant access and retry</string>
-    <string name="enhancement_module_timeout">Module operation timed out. Check your ROOT manager and retry</string>
-    <string name="enhancement_module_title">Enhancement module</string>
-    <string name="enhancement_module_update_available">A module update is available from this app. Update it and reboot before using application list enhancement</string>
 
     <!-- TUN -->
     <string name="settings_tun">TUN settings</string>
@@ -1339,21 +1216,15 @@
     <string name="settings_tun_bypass_rule_sets_picker_title">Rule sets</string>
     <string name="settings_tun_bypass_rule_sets_summary_none">No rule sets selected</string>
     <string name="settings_tun_bypass_rule_sets_summary_selected">Selected: {ruleSets}</string>
-    <string name="settings_tun_dns_invalid">VPN DNS must be a numeric IPv4 or IPv6 address</string>
     <string name="settings_tun_ipv4_cidr">IPv4 CIDR</string>
     <string name="settings_tun_ipv4_cidr_invalid">Invalid IPv4 CIDR</string>
     <string name="settings_tun_ipv6_cidr">IPv6 CIDR</string>
     <string name="settings_tun_ipv6_cidr_invalid">Invalid IPv6 CIDR</string>
     <string name="settings_tun_mtu">MTU</string>
     <string name="settings_tun_mtu_invalid">MTU must be 1280–65535</string>
-    <string name="settings_tun_summary">MTU {mtu}, VPN DNS {vpnDns}, IPv4 {ipv4}, IPv6 {ipv6}</string>
-    <string name="settings_tun_summary_without_dns">MTU {mtu}, IPv4 {ipv4}, IPv6 {ipv6}</string>
-    <string name="settings_tun_vpn_dns">VPN DNS</string>
+    <string name="settings_tun_summary">MTU {mtu}, IPv4 {ipv4}, IPv6 {ipv6}</string>
 
     <!-- Local proxy -->
-    <string name="settings_bpf2socks_bridge_port">BPF2SOCKS bridge port</string>
-    <string name="settings_proxy_ports_conflict">The proxy ports must be different.</string>
-    <string name="settings_root_socks5_port">Internal SOCKS5 port</string>
     <string name="settings_local_proxy">Local proxy settings</string>
     <string name="settings_local_proxy_dynamic_port">Dynamic local proxy port</string>
     <string name="settings_local_proxy_dynamic_port_summary">Automatically choose an available port when starting the service</string>
@@ -1362,42 +1233,23 @@
     <string name="settings_local_proxy_password">Local proxy password</string>
     <string name="settings_local_proxy_port">Local proxy port</string>
     <string name="settings_local_proxy_port_invalid">Port must be 1–65535</string>
+    <string name="settings_proxy_ports_conflict">The proxy ports must be different.</string>
     <string name="settings_local_proxy_summary_all_interfaces">0.0.0.0:{port}</string>
-    <string name="settings_local_proxy_summary_bpf2socks">Bridge port {bridgePort}, SOCKS5 port {socksPort}</string>
     <string name="settings_local_proxy_summary_fixed">127.0.0.1:{port}</string>
-    <string name="settings_local_proxy_summary_tproxy">Transparent proxy port {port}</string>
-    <string name="settings_local_proxy_summary_tun2socks">TUN2SOCKS SOCKS5 port {port}</string>
     <string name="settings_local_proxy_username">Local proxy username</string>
-    <string name="settings_transparent_proxy_port">Transparent proxy port</string>
 
     <!-- Tethering -->
-    <string name="settings_external_interfaces">Tethering sharing</string>
-    <string name="settings_external_interfaces_bluetooth">Bluetooth tethering</string>
-    <string name="settings_external_interfaces_ethernet">Ethernet tethering</string>
-    <string name="settings_external_interfaces_none">Not enabled</string>
-    <string name="settings_external_interfaces_selected">Enabled: {interfaces}</string>
-    <string name="settings_external_interfaces_summary">Select which tethering types accept external inbound traffic</string>
-    <string name="settings_external_interfaces_usb">USB tethering</string>
-    <string name="settings_external_interfaces_wifi">Wi-Fi hotspot sharing</string>
+    <string name="settings_tun_shared_network">Tethering sharing</string>
     <string name="settings_tun_shared_network_description">Enter one exact downstream interface name per item (for example ap0, rndis0, rmnet0, or ppp0). Wildcards and loopback are not supported.</string>
+    <string name="settings_tun_shared_network_empty">No downstream interfaces configured</string>
     <string name="settings_tun_shared_network_input">Downstream interface names</string>
     <string name="settings_tun_shared_network_invalid">Invalid interface name</string>
+    <string name="settings_tun_shared_network_none">Not enabled</string>
     <string name="settings_tun_shared_network_selected">Configured interfaces: {count}</string>
 
     <!-- Interface exclusions -->
-    <string name="settings_ignored_interfaces">Ignored interfaces</string>
-    <string name="settings_ignored_interfaces_input">Interface selectors</string>
-    <string name="settings_ignored_interfaces_invalid">Use 1–15 UTF-8 bytes. Avoid spaces, control characters, slashes, quotes and backslashes. Enter a name before +.</string>
-    <string name="settings_ignored_interfaces_none">Not selected</string>
-    <string name="settings_ignored_interfaces_selected">Selected: {interfaces}</string>
-    <string name="settings_ignored_interfaces_summary">Enter one interface name per item. Add + at the end to match a prefix, for example wlan+.</string>
 
     <!-- Private addresses -->
-    <string name="settings_private_addresses">Private addresses</string>
-    <string name="settings_private_addresses_input">CIDR range</string>
-    <string name="settings_private_addresses_none">Not configured</string>
-    <string name="settings_private_addresses_selected">{count} entries</string>
-    <string name="settings_private_addresses_summary">Private addresses do not enter the proxy core. Add them below if needed</string>
 
     <!-- IPv6 -->
     <string name="settings_ipv6_prefer">IPv6 preferred</string>
@@ -1486,7 +1338,6 @@
     <string name="quick_settings_tile_running">Proxy running</string>
     <string name="quick_settings_tile_stopped">Proxy stopped</string>
     <string name="quick_settings_tile_toggle_failed">Failed to toggle proxy</string>
-    <string name="quick_settings_tile_vpn_permission_required">Grant VPN permission, then tap again to start</string>
 
     <!-- Proxy apps -->
     <string name="proxy_app_list_clear_done">Selection cleared</string>
@@ -1572,11 +1423,6 @@
     <string name="settings_resource_files_custom_url_optional">URL (optional)</string>
     <string name="settings_resource_files_deleted">{name} deleted</string>
     <string name="settings_resource_files_files">Resource files</string>
-    <string name="settings_resource_cidr_editor_hint">Enter one CIDR of the matching address family per line. Use # for comments.</string>
-    <string name="settings_resource_cidr_editor_empty">The resource file cannot be blank</string>
-    <string name="settings_resource_cidr_editor_invalid_line">Invalid CIDR or wrong address family on line %1$d</string>
-    <string name="settings_resource_cidr_editor_save_failed">Could not save this resource file</string>
-    <string name="settings_resource_cidr_editor_saved">%1$s saved</string>
     <string name="settings_resource_files_last_check">Last check {time}</string>
     <string name="settings_resource_files_local_only">Local replacement only</string>
     <string name="settings_resource_files_missing">Missing</string>
@@ -1595,7 +1441,6 @@
     <string name="settings_resource_files_size_and_references">References %2$d · Size %1$s</string>
     <string name="settings_resource_files_source">Update source</string>
     <string name="settings_resource_files_source_custom">Custom</string>
-    <string name="settings_resource_files_source_custom_title">Custom resource URLs</string>
     <string name="settings_resource_files_source_github">Default (GitHub)</string>
     <string name="settings_resource_files_source_value">Source: %1$s</string>
     <string name="settings_resource_files_update">Update resource files</string>
@@ -1643,7 +1488,7 @@
     <string name="settings_restore_backup_created_at">Created: {time}</string>
     <string name="settings_restore_backup_version">Backup version {version}, app {appVersion}</string>
     <string name="settings_restore_completed">User data restored</string>
-    <string name="settings_restore_confirm_summary">Current settings, outbound groups, outbounds, endpoints, selectors, routing, DNS, and app proxy data will be replaced. The current proxy will stop, the ROOT boot script will be removed, and run mode will switch to VPN Service.</string>
+    <string name="settings_restore_confirm_summary">Current settings, outbound groups, outbounds, endpoints, selectors, routing, DNS, and app proxy data will be replaced. The current proxy will stop, the ROOT boot script will be removed, and run mode will reset to eBPF.</string>
     <string name="settings_restore_confirm_title">Restore user data?</string>
     <string name="settings_restore_failed">Failed to restore user data</string>
     <string name="settings_restore_read_failed">Failed to read backup file</string>
@@ -1654,13 +1499,6 @@
     <string name="settings_restore_warning_missing_dns_references">Warning: {count} DNS server references are unavailable and will be kept as-is.</string>
     <string name="settings_restore_warning_missing_endpoint_references">Warning: {count} endpoint references are unavailable and will be kept as-is.</string>
     <string name="settings_restore_warning_missing_outbound_references">Warning: {count} managed outbound references are unavailable and will be kept as-is.</string>
-
-    <!-- Core migration -->
-    <string name="shared_core_migration_keep">Keep</string>
-    <string name="shared_core_migration_message">VPN and ROOT now share the built-in Core. Remove the custom Core to save space? You can still upload a custom Core later.</string>
-    <string name="shared_core_migration_remove">Remove</string>
-    <string name="shared_core_migration_stop_root">Any ROOT service will stop before removal.</string>
-    <string name="shared_core_migration_title">App updated</string>
 
     <!-- QR scanner -->
     <string name="error_qr_camera_permission_denied">Camera permission was not granted. QR code scanning cannot start</string>
@@ -1695,7 +1533,6 @@
     <string name="settings_language">Language</string>
     <string name="settings_personalization">Personalization</string>
     <string name="settings_personalization_summary">Theme, accent color and interface behavior</string>
-    <string name="settings_privacy">Privacy</string>
     <string name="settings_theme_color">Accent color</string>
     <string name="settings_network_activity_style">Network activity chart</string>
     <string name="settings_navigation_bar_style">Navigation bar style</string>
@@ -1716,19 +1553,6 @@
     <string name="theme_color_sakura">Sakura pink</string>
     <string name="theme_color_violet">Violet</string>
     <string name="theme_color_yellow">Warm yellow</string>
-
-    <!-- General preferences -->
-    <string name="settings_hide_recent_tasks">Hide from recent tasks</string>
-    <string name="settings_hide_recent_tasks_summary">Hide the app from the recent tasks list</string>
-
-    <!-- Privacy mode -->
-    <string name="settings_allow_screenshots">Allow screenshots</string>
-    <string name="settings_allow_screenshots_summary">Permit screenshots and screen recording</string>
-
-    <!-- Hide launcher icon -->
-    <string name="settings_hide_launcher_icon">Hide launcher icon</string>
-    <string name="settings_hide_launcher_icon_summary">Open by dialing %1$s or long-pressing the QS tile</string>
-    <string name="settings_hide_launcher_icon_confirm">The app will disappear from the launcher. Dial %1$s in the phone app to open it. Some OEM systems require the auto-start/background activity permission.</string>
 
     <!-- Logs -->
     <string name="core_logs_title">Core logs</string>

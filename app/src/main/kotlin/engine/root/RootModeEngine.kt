@@ -10,19 +10,14 @@ import engine.proxy.ProxyEngineStartRequest
 import engine.proxy.ProxyEngineStatus
 import engine.proxy.ProxyStartRequirementException
 import engine.proxy.ReportedProxyStartException
-import engine.proxy.mode.AndroidModeProxyEngine
-import engine.proxy.toLocalProxyOptions
 import engine.root.config.prepareRootConfigBuildContext
 import engine.root.config.RootModeStartConfig
-import engine.root.config.RootBpf2SocksDefaultBridgePort as ConfigRootBpf2SocksDefaultBridgePort
 import engine.root.mode.RootModeCatalog
 import engine.root.mode.RootModeDefinition
-import engine.root.mode.DefaultTproxyPort as ModeDefaultTproxyPort
 import engine.root.publication.rootRuntimeLayout
 import engine.root.runtime.RootEbpfFailureAnalyzer
 import engine.root.runtime.RootFailureReport
 import engine.root.runtime.RootFailureWatcher
-import engine.root.runtime.RootPrivateDnsException
 import engine.root.runtime.RootRuntimeBusyException
 import engine.root.runtime.RootRuntimeConflictException
 import engine.root.runtime.RootSupervisorController
@@ -41,31 +36,50 @@ internal class RootModeEngine(
     private val context: Context,
     private val rootAccess: RootShellGateway,
     private val definition: RootModeDefinition,
-) : AndroidModeProxyEngine {
+) {
     private val controller = RootSupervisorController(context, rootAccess)
 
     internal val daemonMode: engine.root.daemon.config.AsteriskdMode
         get() = definition.daemonMode
 
-    override val runMode: Int
+    val runMode: Int
         get() = definition.runMode
 
-    private suspend fun requireRootAccess() {
-        if (!rootAccess.hasRootAccess()) throw ProxyStartRequirementException(context, definition.rootRequiredErrorResId)
+    suspend fun start(request: ProxyEngineStartRequest): ProxyEngineStatus {
+        return start(request, explicitRestart = false, resumeAlreadyChecked = false)
     }
 
-    override suspend fun resumeIfRunning(request: ProxyEngineStartRequest): ProxyEngineStatus? {
-        requireRootAccess()
-        val confirmed = controller.preflightStart(definition.daemonMode, explicitRestart = false) ?: return null
+    suspend fun startAfterResumeCheck(request: ProxyEngineStartRequest): ProxyEngineStatus {
+        return start(request, explicitRestart = false, resumeAlreadyChecked = true)
+    }
+
+    suspend fun restart(request: ProxyEngineStartRequest): ProxyEngineStatus {
+        return start(request, explicitRestart = true, resumeAlreadyChecked = false)
+    }
+
+    suspend fun resumeIfRunning(request: ProxyEngineStartRequest): ProxyEngineStatus? {
+        if (!rootAccess.hasRootAccess()) throw ProxyStartRequirementException(context, definition.rootRequiredErrorResId)
+        controller.preflightStart(definition.daemonMode, explicitRestart = false) ?: return null
         val restored = LocalProxyRuntime.current() ?: request.appState.toLocalProxyOptions()
+        val confirmed = controller.preflightStart(definition.daemonMode, explicitRestart = false) ?: return null
         restoreRootSingBoxMode(request.appState)
         LocalProxyRuntime.update(restored)
         return controller.proxyStatus(confirmed, runMode, definition.daemonMode)
     }
 
-    override suspend fun start(request: ProxyEngineStartRequest, explicitRestart: Boolean): ProxyEngineStatus {
-        if (explicitRestart) requireRootAccess()
-        if (explicitRestart) controller.preflightStart(definition.daemonMode, explicitRestart = true)
+    private suspend fun start(
+        request: ProxyEngineStartRequest,
+        explicitRestart: Boolean,
+        resumeAlreadyChecked: Boolean,
+    ): ProxyEngineStatus {
+        if (!resumeAlreadyChecked && !rootAccess.hasRootAccess()) {
+            throw ProxyStartRequirementException(context, definition.rootRequiredErrorResId)
+        }
+        if (!explicitRestart) {
+            if (!resumeAlreadyChecked) resumeIfRunning(request)?.let { return it }
+        } else {
+            controller.preflightStart(definition.daemonMode, explicitRestart = true)
+        }
 
         LocalProxyRuntime.clear()
         val rootContext = context.prepareRootConfigBuildContext(request)
@@ -90,10 +104,6 @@ internal class RootModeEngine(
             // example the launcher script refusing to run). Failures that happen after the
             // supervisor already reached `running` are picked up by RootFailureWatcher.
             val attempt = RootFailureWatcher.currentAttempt()
-            if (error is RootPrivateDnsException) {
-                if (RootFailureWatcher.claimTip(attempt)) throw error
-                throw ReportedProxyStartException(error.message.orEmpty(), error)
-            }
             // Preserve the original cause even when diagnostic collection fails.
             val occurredAt = System.currentTimeMillis()
             val report = RootFailureReport.build(
@@ -120,7 +130,12 @@ internal class RootModeEngine(
         }
     }
 
-    override suspend fun stop(): ProxyEngineStatus {
+    private fun buildLocalProxyOptions(request: ProxyEngineStartRequest) =
+        LocalProxyRuntime.current() ?: definition
+            .buildConfig(context.prepareRootConfigBuildContext(request))
+            .localProxyOptions
+
+    suspend fun stop(): ProxyEngineStatus {
         controller.stopOwn()
         LocalProxyRuntime.clear()
         return status()
@@ -165,7 +180,7 @@ internal class RootModeEngine(
         return controller.proxyStatus(snapshot, runMode, definition.daemonMode)
     }
 
-    override suspend fun status(): ProxyEngineStatus {
+    suspend fun status(): ProxyEngineStatus {
         return controller.proxyStatus(runMode, definition.daemonMode)
     }
 
@@ -176,8 +191,6 @@ internal class RootModeEngine(
         .distinctUntilChanged()
 
     companion object {
-        const val DefaultTproxyPort = ModeDefaultTproxyPort
-        const val DefaultBpf2SocksBridgePort = ConfigRootBpf2SocksDefaultBridgePort
 
         fun createAll(context: Context, rootAccess: RootShellGateway): List<RootModeEngine> =
             RootModeCatalog.definitions.map { definition -> RootModeEngine(context, rootAccess, definition) }

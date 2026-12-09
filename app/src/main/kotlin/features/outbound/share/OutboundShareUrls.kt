@@ -48,15 +48,11 @@ internal data class OutboundShareUrls(
     val text: String,
     val count: Int,
     val skipped: Int,
-    val hasXdrive: Boolean,
 )
-
-internal fun String.isXdriveLink(): Boolean =
-    startsWith("vless://") && substringBefore('#').substringAfter('?').split('&').contains("type=xdrive")
 
 internal fun outboundUrls(outbounds: List<OutboundState>): OutboundShareUrls {
     val links = outbounds.mapNotNull { outbound ->
         (encodeOutboundShareUrl(outbound.json, outbound.remarks) as? AvailableOutboundShareUrl)?.url
     }
-    return OutboundShareUrls(links.joinToString("\n"), links.size, outbounds.size - links.size, links.any { it.isXdriveLink() })
+    return OutboundShareUrls(links.joinToString("\n"), links.size, outbounds.size - links.size)
 }

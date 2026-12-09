@@ -40,9 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.R
-import app.modes.RunModeBpf2Socks
-import app.modes.RunModeTproxy
-import app.modes.RunModeTun2Socks
 import ui.components.AsteriskDropdownAnchor
 import ui.components.AsteriskDropdownMenuItem
 import ui.components.IconAccent
@@ -65,6 +62,7 @@ internal fun ArrowPreference(
     icon: ImageVector = Icons.Rounded.Tune,
     enabled: Boolean = true,
     accent: IconAccent = IconAccent.Surface,
+    searchSummary: String = summary,
 ) = SettingsActionRow(
     title = title,
     summary = summary,
@@ -72,6 +70,7 @@ internal fun ArrowPreference(
     onClick = onClick,
     enabled = enabled,
     accent = accent,
+    searchSummary = searchSummary,
 )
 
 @Composable
@@ -155,8 +154,9 @@ internal fun SettingsActionRow(
     accent: IconAccent = IconAccent.Surface,
     horizontalPadding: Dp = 16.dp,
     showNavigationIcon: Boolean = true,
+    searchSummary: String = summary,
 ) {
-    if (!matchesSettingsQuery(title, summary, LocalSettingsSearchQuery.current)) return
+    if (!matchesSettingsQuery(title, searchSummary, LocalSettingsSearchQuery.current)) return
     val rowAlpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.38f,
         animationSpec = AsteriskMotion.fastEffects(),
@@ -328,27 +328,13 @@ private fun SettingsRow(
 
 @Composable
 internal fun localProxySettingsSummary(
-    runMode: Int,
     port: String,
     listenAllInterfaces: Boolean,
-    transparentProxyPort: String,
-    bpf2SocksBridgePort: String,
-    socks5ProxyPort: String,
 ): String {
     val summary = if (listenAllInterfaces) {
         stringResource(R.string.settings_local_proxy_summary_all_interfaces)
     } else {
         stringResource(R.string.settings_local_proxy_summary_fixed)
     }
-    val localProxySummary = summary.formatTemplate("port" to port)
-    val inboundProxySummary = when (runMode) {
-        RunModeTproxy -> stringResource(R.string.settings_local_proxy_summary_tproxy)
-            .formatTemplate("port" to transparentProxyPort)
-        RunModeTun2Socks -> stringResource(R.string.settings_local_proxy_summary_tun2socks)
-            .formatTemplate("port" to socks5ProxyPort)
-        RunModeBpf2Socks -> stringResource(R.string.settings_local_proxy_summary_bpf2socks)
-            .formatTemplate("bridgePort" to bpf2SocksBridgePort, "socksPort" to socks5ProxyPort)
-        else -> ""
-    }
-    return listOf(inboundProxySummary, localProxySummary).filter(String::isNotBlank).joinToString("，")
+    return summary.formatTemplate("port" to port)
 }

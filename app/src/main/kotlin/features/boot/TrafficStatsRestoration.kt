@@ -33,7 +33,6 @@ internal fun BroadcastReceiver.restoreTrafficStats(
 ) {
     val application = context.applicationContext as AsteriskApplication
     val state = application.stateStore.state.value
-    // VPN starts restore their notification through the VPN engine, without any ROOT probe.
     if (!state.runMode.isRootRunMode()) return
     if (boot && !state.enableRootBootScript) return
     val pendingResult = goAsync()

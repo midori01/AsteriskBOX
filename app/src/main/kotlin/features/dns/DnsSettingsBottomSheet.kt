@@ -232,9 +232,9 @@ internal fun DnsSettingsBottomSheet(
             SettingsSheetContent {
                 SettingsSheetSection(title = stringResource(R.string.settings_dns_section_basic)) {
                     SwitchPreference(
-                        title = stringResource(R.string.settings_vpn_local_dns),
+                        title = stringResource(R.string.settings_dns_hijacking),
                         icon = Icons.Rounded.Dns,
-                        summary = stringResource(R.string.settings_vpn_local_dns_summary),
+                        summary = stringResource(R.string.settings_dns_hijacking_summary),
                         checked = draft.enableLocalDns,
                         onCheckedChange = { onDraftChange(draft.copy(enableLocalDns = it)) },
                     )

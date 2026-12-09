@@ -5,15 +5,11 @@ package features.settings
 
 import app.AppState
 import app.SingBoxDnsServerState
-import app.modes.RunModeBpf2Socks
-import app.modes.RunModeTproxy
-import app.modes.usesRootSocksBridge
 import engine.singbox.DefaultSingBoxSnifferProtocols
 import engine.singbox.DefaultSingBoxSnifferTimeout
 
 internal data class TunSettingsDraft(
     val mtu: String = "",
-    val vpnDns: String = "",
     val ipv4Cidr: String = "",
     val ipv6Cidr: String = "",
 )
@@ -21,16 +17,12 @@ internal data class TunSettingsDraft(
 internal fun AppState.toTunSettingsDraft(): TunSettingsDraft {
     return TunSettingsDraft(
         mtu = tunMtu,
-        vpnDns = tunVpnDns,
         ipv4Cidr = tunIpv4Cidr,
         ipv6Cidr = tunIpv6Cidr,
     )
 }
 
 internal data class LocalProxySettingsDraft(
-    val transparentProxyPort: String = "",
-    val bpf2SocksBridgePort: String = "",
-    val socks5ProxyPort: String = "",
     val port: String = "",
     val enableDynamicPort: Boolean = false,
     val listenAllInterfaces: Boolean = false,
@@ -40,9 +32,6 @@ internal data class LocalProxySettingsDraft(
 
 internal fun AppState.toLocalProxySettingsDraft(): LocalProxySettingsDraft {
     return LocalProxySettingsDraft(
-        transparentProxyPort = transparentProxyPort,
-        bpf2SocksBridgePort = bpf2SocksBridgePort,
-        socks5ProxyPort = socks5ProxyPort,
         port = localProxyPort,
         enableDynamicPort = enableDynamicLocalProxyPort,
         listenAllInterfaces = localProxyListenAllInterfaces,
@@ -51,21 +40,6 @@ internal fun AppState.toLocalProxySettingsDraft(): LocalProxySettingsDraft {
     )
 }
 
-internal fun AppState.withLocalProxySettings(draft: LocalProxySettingsDraft, editedRunMode: Int): AppState {
-    if (runMode != editedRunMode) return this
-    val updated = if (proxyRunning) this else copy(
-        transparentProxyPort = if (runMode == RunModeTproxy) draft.transparentProxyPort.trim() else transparentProxyPort,
-        bpf2SocksBridgePort = if (runMode == RunModeBpf2Socks) draft.bpf2SocksBridgePort.trim() else bpf2SocksBridgePort,
-        socks5ProxyPort = if (runMode.usesRootSocksBridge()) draft.socks5ProxyPort.trim() else socks5ProxyPort,
-    )
-    return updated.copy(
-        localProxyPort = draft.port.trim(),
-        enableDynamicLocalProxyPort = draft.enableDynamicPort,
-        localProxyListenAllInterfaces = draft.listenAllInterfaces,
-        localProxyUsername = draft.username.trim(),
-        localProxyPassword = draft.password,
-    )
-}
 
 internal data class DnsSettingsDraft(
     val enableLocalDns: Boolean = true,

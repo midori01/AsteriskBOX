@@ -5,8 +5,6 @@ package features.monitoring
 
 import android.content.Context
 import android.os.SystemClock
-import app.modes.RunModeVpnService
-import app.modes.isRootRunMode
 import data.AndroidAppStateStore
 import engine.proxy.LocalProxyLoopbackAddress
 import engine.proxy.LocalProxyRuntime
@@ -235,9 +233,7 @@ internal class MonitoringRepository(
                 coroutineScope {
                     plan.resourceIntervalMillis?.let { interval ->
                         launch { collectProcessStats(interval, plan.recordResourceHistory) }
-                        if (runMode.isRootRunMode()) {
-                            launch { collectMemoryStats(maxOf(interval, MemoryMonitoringIntervalMillis)) }
-                        }
+                        launch { collectMemoryStats(maxOf(interval, MemoryMonitoringIntervalMillis)) }
                     }
                     plan.connectionIntervalMillis?.let { interval ->
                         launch { collectConnections(interval, plan.collectConnectionDetails) }
@@ -254,7 +250,6 @@ internal class MonitoringRepository(
             val appState = stateStore.state.value
             if (!appState.proxyRunning) return
             val reading = processStatsSource.read(appState)
-            val isVpnMode = appState.runMode == RunModeVpnService
             val baseline = previousProcessSnapshot.takeIf {
                 previousProcessSource == reading?.source
             }
@@ -268,9 +263,9 @@ internal class MonitoringRepository(
                     uptimeMillis = current.uptimeMillis,
                 )
             }
-            if (reading != null || isVpnMode) {
-                previousProcessSnapshot = reading?.snapshot
-                previousProcessSource = reading?.source
+            if (reading != null) {
+                previousProcessSnapshot = reading.snapshot
+                previousProcessSource = reading.source
             }
             val timestampMillis = System.currentTimeMillis()
             mutableState.update { current ->
@@ -278,12 +273,10 @@ internal class MonitoringRepository(
                 if (!latestAppState.proxyRunning || latestAppState.runMode != appState.runMode) {
                     return@update current
                 }
-                val fallbackResource = current.resource.takeUnless { isVpnMode }
-                val memoryBytes = if (isVpnMode) reading?.memoryBytes else current.resource.memoryBytes
                 val sample = ProcessStatsSample(
                     timestampMillis = timestampMillis,
                     cpuPercent = cpuPercent,
-                    memoryBytes = memoryBytes,
+                    memoryBytes = current.resource.memoryBytes,
                 )
                 val history = if (recordHistory) {
                     val previousSamples = current.resource.oneHourSamples.takeIf {
@@ -297,19 +290,17 @@ internal class MonitoringRepository(
                     resource = current.resource.copy(
                         cpuPercent = when {
                             cpuPercent != null -> cpuPercent
-                            reading == null || sameProcess -> fallbackResource?.cpuPercent
+                            reading == null || sameProcess -> current.resource.cpuPercent
                             else -> null
                         },
-                        memoryBytes = memoryBytes,
-                        memoryLimitBytes = if (isVpnMode) null else current.resource.memoryLimitBytes,
-                        source = reading?.source ?: fallbackResource?.source,
-                        uptimeMillis = reading?.uptimeMillis ?: fallbackResource?.uptimeMillis,
+                        source = reading?.source ?: current.resource.source,
+                        uptimeMillis = reading?.uptimeMillis ?: current.resource.uptimeMillis,
                         uptimeMeasuredAtElapsedMillis = if (reading?.uptimeMillis != null) {
                             SystemClock.elapsedRealtime()
                         } else {
-                            fallbackResource?.uptimeMeasuredAtElapsedMillis ?: 0L
+                            current.resource.uptimeMeasuredAtElapsedMillis
                         },
-                        processId = reading?.snapshot?.pid ?: fallbackResource?.processId,
+                        processId = reading?.snapshot?.pid ?: current.resource.processId,
                         sampleIntervalMillis = intervalMillis,
                         fifteenMinuteSamples = history?.fifteenMinutes.orEmpty(),
                         oneHourSamples = history?.oneHour.orEmpty(),
@@ -323,7 +314,7 @@ internal class MonitoringRepository(
     private suspend fun collectMemoryStats(intervalMillis: Long) {
         while (currentCoroutineContext().isActive) {
             val appState = stateStore.state.value
-            if (!appState.proxyRunning || !appState.runMode.isRootRunMode()) return
+            if (!appState.proxyRunning) return
             val memoryBytes = singBoxRuntime.refreshMemoryNow(appState)
             val memoryLimitBytes = singBoxRuntime.state.value.memory.osLimitBytes.takeIf { it > 0L }
             mutableState.update { current ->
@@ -359,11 +350,7 @@ internal class MonitoringRepository(
                 } else {
                     val runtimeTraffic = runtime.traffic
                     val observedAt = runtimeTraffic.latest.timestampMillis
-                    val sourceId = if (appState.runMode.isRootRunMode()) {
-                        "root:${appState.runMode}"
-                    } else {
-                        "embedded:${appState.runMode}"
-                    }
+                    val sourceId = "root:${appState.runMode}"
                     val serviceStartedAtMillis = runtime.serviceStartedAtMillis
                     val ledger = if (serviceStartedAtMillis > 0L) {
                         trafficLedgerStore.update(

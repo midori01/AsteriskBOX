@@ -320,7 +320,7 @@ internal fun OutboundGroupListPage(
                 val uri = services.importFilePicker() ?: return@launch
                 val file = withContext(Dispatchers.IO) { appContext.readGroupImportFile(uri) }
                 stage = ImportStage.PARSE
-                val formatter = appContext.singBoxOutboundConfigFormatter(stateStore.state.value.runMode)
+                val formatter = appContext.singBoxOutboundConfigFormatter()
                 val parsed = withContext(Dispatchers.Default) {
                     parseOutboundImportContent(file.content, formatter)
                 }
@@ -444,10 +444,7 @@ internal fun OutboundGroupListPage(
         serviceOperationState.operation = HomeServiceOperation.Applying
         services.appScope.launch(Dispatchers.Main.immediate) {
             try {
-                val result = services.proxyServiceUseCase.applyConfiguration(
-                    snapshot,
-                    services.singBoxRuntime::reloadVpnConfiguration,
-                )
+                val result = services.proxyServiceUseCase.applyConfiguration(snapshot)
                 when (result) {
                     is ProxyServiceResult.Success -> {
                         updateAppState { state ->

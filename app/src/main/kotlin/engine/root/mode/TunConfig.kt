@@ -1,22 +1,20 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-package engine.vpn
+package engine.root.mode
 
 import app.AppState
 import engine.network.NetworkCidrAddress
-import engine.network.isIpAddress
 import engine.network.parseCidrAddressOrNull
 import utils.toIntInRangeOrDefault
 
-internal val defaultIpv4TunAddress = VpnDefaults.IPV4_CIDR.toNetworkCidrAddress()
-internal val defaultIpv6TunAddress = VpnDefaults.IPV6_CIDR.toNetworkCidrAddress()
+internal val defaultIpv4TunAddress = TunDefaults.IPV4_CIDR.toNetworkCidrAddress()
+internal val defaultIpv6TunAddress = TunDefaults.IPV6_CIDR.toNetworkCidrAddress()
 
 internal data class TunOptions(
     val mtu: Int,
     val ipv4Address: NetworkCidrAddress,
     val ipv6Address: NetworkCidrAddress,
-    val dnsServers: List<String>,
 )
 
 internal fun AppState.toTunOptions(): TunOptions {
@@ -24,16 +22,11 @@ internal fun AppState.toTunOptions(): TunOptions {
         mtu = tunMtuValue(),
         ipv4Address = tunIpv4Address(),
         ipv6Address = tunIpv6Address(),
-        dnsServers = listOf(
-            tunVpnDns.trim()
-                .takeIf(::isIpAddress)
-                ?: VpnDefaults.IPV4_DNS,
-        ),
     )
 }
 
 private fun AppState.tunMtuValue(): Int {
-    return tunMtu.toIntInRangeOrDefault(VpnDefaults.MTU_MIN..VpnDefaults.MTU_MAX, default = VpnDefaults.MTU)
+    return tunMtu.toIntInRangeOrDefault(TunDefaults.MTU_MIN..TunDefaults.MTU_MAX, default = TunDefaults.MTU)
 }
 
 private fun AppState.tunIpv4Address(): NetworkCidrAddress {
@@ -49,6 +42,6 @@ private fun AppState.tunIpv6Address(): NetworkCidrAddress {
 }
 
 private fun String.toNetworkCidrAddress(): NetworkCidrAddress {
-    return parseCidrAddressOrNull(this) ?: error("Invalid VPN CIDR: $this")
+    return parseCidrAddressOrNull(this) ?: error("Invalid TUN CIDR: $this")
 }
 

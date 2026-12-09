@@ -7,9 +7,6 @@ import app.isManagedSingBoxTag
 import engine.singbox.config.SingBoxDeprecatedConfigValidator
 import engine.singbox.config.SingBoxJson
 import engine.singbox.config.normalizedOutboundOptions
-import engine.singbox.plugin.invalidSudokuField
-import engine.singbox.plugin.normalizedVlessTransport
-import engine.singbox.plugin.withPreferredVlessImportFlow
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportIssueSeverity
@@ -27,6 +24,7 @@ import features.outbound.model.withHysteria2ChromeParrotDefault
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import utils.stringOrNull
 
 internal object SingBoxOutboundImporter {
@@ -144,14 +142,10 @@ internal object SingBoxOutboundImporter {
         sourceIndex: Int,
         formatter: SingBoxOutboundConfigFormatter = PassthroughSingBoxOutboundConfigFormatter,
     ): ImportedSingBoxOutbound {
-        // Resolve the flow before plugin detection and defaults before formatting drops explicit false.
+        // Resolve defaults before formatting drops explicit false.
         val prepared = outbound.normalizedOutboundOptions()
-            .normalizedVlessTransport()
             .withPreferredVlessImportFlow()
             .withHysteria2ChromeParrotDefault()
-        if (prepared.stringOrNull("type") == "sudoku") {
-            require(prepared.invalidSudokuField() == null) { "Invalid Sudoku options" }
-        }
         val normalized = formatter.format(prepared)
         SingBoxDeprecatedConfigValidator.validate(normalized.asOutboundConfig())
         val type = normalized.stringOrNull("type")
@@ -178,3 +172,10 @@ private val ExpectedIgnoredSingBoxOutboundTypes = setOf(
     "urltest",
     "direct",
 )
+
+private fun JsonObject.withPreferredVlessImportFlow(): JsonObject =
+    if (stringOrNull("type") == "vless" && stringOrNull("flow") == "xtls-rprx-vision-udp443") {
+        JsonObject(this + ("flow" to JsonPrimitive("xtls-rprx-vision")))
+    } else {
+        this
+    }

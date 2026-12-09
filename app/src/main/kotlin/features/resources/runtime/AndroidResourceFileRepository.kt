@@ -11,16 +11,11 @@ import app.R
 import app.AppState
 import app.CustomResourceFileState
 import app.ResourceFileKind
-import app.ResourceFileUpdateSource
 import app.ResourceFilesStatus
-import app.urlFor
-import app.modes.isRootRunMode
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import features.resources.ResourceFileUpdateOptions
-import features.resources.isDirectCidrResource
-import features.resources.requireValidCidrResource
 import features.resources.ResourceTextEditorSnapshot
 import features.resources.ResourceTextFileOrigin
 import engine.root.publication.RootCoreRemovalCommand
@@ -32,7 +27,6 @@ import features.resources.SingBoxRuleSetFileFormat
 import features.resources.singBoxRuleSetFormatOrNull
 import engine.singbox.readSingBoxBinaryRuleSet
 import java.io.File
-import features.resources.runtime.writeResourceAtomically as writeAtomically
 import features.resources.requireValidHostsResource
 import features.resources.InvalidSingBoxJsonRuleSetException
 import features.resources.resourceTextEditorSnapshot
@@ -54,27 +48,6 @@ internal class AndroidResourceFileRepository(
     suspend fun status(customResourceFiles: List<CustomResourceFileState> = emptyList()): ResourceFilesStatus =
         withContext(Dispatchers.IO) {
             store.status(customResourceFiles)
-        }
-
-    suspend fun hasCustomSingBoxCore(): Boolean = withContext(Dispatchers.IO) {
-        store.hasCustomSingBoxCore()
-    }
-
-    suspend fun readCidrText(kind: ResourceFileKind): String = withContext(Dispatchers.IO) {
-        require(kind.isDirectCidrResource())
-        store.file(kind).readText()
-    }
-
-    suspend fun saveCidrText(kind: ResourceFileKind, original: String, content: String) =
-        withContext(Dispatchers.IO) {
-            requireValidCidrResource(kind, content)
-            val target = store.file(kind)
-            writeAtomically(target) { output ->
-                if (!target.isFile || target.readText() != original) {
-                    throw ResourceFileChangedException(target.name)
-                }
-                output.write(content.toByteArray())
-            }
         }
 
     suspend fun restoreBundledDefaults(resourceFileSource: Int): ResourceFilesStatus = withContext(Dispatchers.IO) {
@@ -124,26 +97,11 @@ internal class AndroidResourceFileRepository(
     }
 
     suspend fun update(
-        source: ResourceFileUpdateSource,
         options: ResourceFileUpdateOptions,
         customResourceFiles: List<CustomResourceFileState> = emptyList(),
     ): ResourceFilesStatus = withContext(Dispatchers.IO) {
         updateTargets(
-            downloads = ResourceFileKind.entries.mapNotNull { kind -> kind.toDownloadTargetOrNull(source) } +
-                customResourceFiles.mapNotNull { customFile -> customFile.toDownloadTargetOrNull() },
-            options = options,
-            customResourceFiles = customResourceFiles,
-        )
-    }
-
-    suspend fun update(
-        kind: ResourceFileKind,
-        source: ResourceFileUpdateSource,
-        options: ResourceFileUpdateOptions,
-        customResourceFiles: List<CustomResourceFileState> = emptyList(),
-    ): ResourceFilesStatus = withContext(Dispatchers.IO) {
-        updateTargets(
-            downloads = listOfNotNull(kind.toDownloadTargetOrNull(source)),
+            downloads = customResourceFiles.mapNotNull { customFile -> customFile.toDownloadTargetOrNull() },
             options = options,
             customResourceFiles = customResourceFiles,
         )
@@ -204,7 +162,7 @@ internal class AndroidResourceFileRepository(
                         ),
                     )
                 }
-                download.publishCandidate?.invoke(workingFile) ?: download.applyPermissions()
+                download.publishCandidate?.invoke(workingFile)
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
                 if (error is AndroidResourceFileDownloadCancelledException) throw error
@@ -213,23 +171,9 @@ internal class AndroidResourceFileRepository(
                 if (download.candidateFactory != null) workingFile.delete()
             }
         }
-        suspend fun download(indexed: IndexedValue<ResourceFileDownloadTarget>) {
-            val download = indexed.value
-            try {
-                downloadOnly(indexed)
-                if (download.coreCandidate) {
-                    installOrPublishCoreCandidate {
-                        store.normalizeSingBoxCoreCandidate(download.targetFile)
-                    }
-                }
-            } finally {
-                if (download.coreCandidate) download.targetFile.delete()
-            }
-        }
         val indexedDownloads = downloads.withIndex().toList()
         val result = runCatching {
             if (continueAfterFailure) {
-                require(indexedDownloads.none { it.value.coreCandidate })
                 val batchResult = runResourceFileBatch(indexedDownloads, ::downloadOnly)
                 if (batchResult.failures.isNotEmpty()) {
                     throw ResourceFileBatchDownloadFailedException(
@@ -243,7 +187,7 @@ internal class AndroidResourceFileRepository(
                     )
                 }
             } else {
-                indexedDownloads.forEach { indexed -> download(indexed) }
+                indexedDownloads.forEach { indexed -> downloadOnly(indexed) }
             }
             store.currentStatus(customResourceFiles)
         }
@@ -304,19 +248,6 @@ internal class AndroidResourceFileRepository(
                     expectedTargetRevision = expectedTargetRevision,
                 )
             },
-        )
-    }
-
-    private fun ResourceFileKind.toDownloadTargetOrNull(source: ResourceFileUpdateSource): ResourceFileDownloadTarget? {
-        val updateUrl = source.urlFor(this)?.trim().orEmpty()
-        if (updateUrl.isBlank()) return null
-        val coreCandidate = this == ResourceFileKind.SingBoxCore
-        return ResourceFileDownloadTarget(
-            displayName = displayName,
-            url = updateUrl,
-            targetFile = if (coreCandidate) store.createSingBoxCoreDownloadCandidate() else store.file(this),
-            applyPermissions = { if (!coreCandidate) store.applyPermissions(this) },
-            coreCandidate = coreCandidate,
         )
     }
 
@@ -399,7 +330,6 @@ internal class AndroidResourceFileRepository(
         val target = store.file(ResourceFileKind.SingBoxCore)
         sharedCoreReplacementCoordinator.execute(
             targetOwnerUid = target::coreBinaryOwnerUidOrNull,
-            rootModeActive = { currentAppState().runMode.isRootRunMode() },
             candidateFactory = { },
             installInitial = {},
             replaceAppOwned = { check(target.delete()) { "Failed to remove the custom sing-box core" } },
@@ -410,31 +340,19 @@ internal class AndroidResourceFileRepository(
                 )
                 check(result.errno == 0) { result.stderr.ifBlank { "Failed to remove the custom sing-box core" } }
             },
-            deferRootOwned = { error(appContext.getString(R.string.settings_root_required)) },
         )
     }
 
     private suspend fun installOrPublishCoreCandidate(
         candidateFactory: () -> File,
     ) {
-        executeCoreCandidateInstall(candidateFactory) {
-            error(appContext.getString(R.string.settings_root_required))
-        }
-    }
-
-    private suspend fun executeCoreCandidateInstall(
-        candidateFactory: () -> File,
-        deferRootOwned: suspend () -> Unit,
-    ) {
         val target = store.file(ResourceFileKind.SingBoxCore)
         sharedCoreReplacementCoordinator.execute(
             targetOwnerUid = target::coreBinaryOwnerUidOrNull,
-            rootModeActive = { currentAppState().runMode.isRootRunMode() },
             candidateFactory = candidateFactory,
             installInitial = { candidate -> installInitialCoreCandidate(candidate) },
             replaceAppOwned = { candidate -> replaceAppOwnedCoreCandidate(candidate) },
             replaceWithRoot = { candidate -> replaceCoreCandidateWithRoot(candidate) },
-            deferRootOwned = deferRootOwned,
         )
     }
 
@@ -551,8 +469,6 @@ private data class ResourceFileDownloadTarget(
     val displayName: String,
     val url: String,
     val targetFile: File,
-    val applyPermissions: () -> Unit = {},
-    val coreCandidate: Boolean = false,
     val candidateFactory: (() -> File)? = null,
     val publishCandidate: ((File) -> Unit)? = null,
 )

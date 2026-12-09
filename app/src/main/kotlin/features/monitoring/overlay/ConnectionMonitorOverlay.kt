@@ -100,7 +100,6 @@ internal class ConnectionMonitorOverlay(
             windowContext, windows, view, type,
             title = context.getString(R.string.monitor_overlay_title),
             buttonTitle = context.getString(R.string.monitor_overlay_restore),
-            allowScreenshots = appState.value.allowScreenshots,
             savedButtonPosition = readButtonPosition(),
         )
         val layout = geometry.layout
@@ -144,11 +143,11 @@ internal class ConnectionMonitorOverlay(
             }
         }
         fun fitWindow() {
-            if (geometry.fit(appState.value.allowScreenshots)) updateWindow()
+            if (geometry.fit()) updateWindow()
         }
         val refitAfterInsets = Runnable { if (windowAttached) fitWindow() }
         fun toggleMinimized() {
-            if (geometry.toggleMinimized(appState.value.allowScreenshots)) updateWindow()
+            if (geometry.toggleMinimized()) updateWindow()
         }
         fun drag(dx: Float, dy: Float) {
             if (geometry.drag(dx, dy)) fitWindow()
@@ -219,7 +218,7 @@ internal class ConnectionMonitorOverlay(
                     hasCustomSize = geometry.hasCustomSize,
                     onMinimize = ::toggleMinimized,
                     onMinimizeFinished = {
-                        if (geometry.finishMinimizing(appState.value.allowScreenshots)) updateWindow()
+                        if (geometry.finishMinimizing()) updateWindow()
                     },
                     onDrag = ::drag,
                     onDragFinished = ::saveButtonPosition,
@@ -271,7 +270,7 @@ internal class ConnectionMonitorOverlay(
 
         val observation = monitoring.observeWhileStarted(MonitoringIntent.ConnectionOverlay, owner.lifecycle)
         val runtimePresence = scope.launch(Dispatchers.Main.immediate, start = CoroutineStart.LAZY) {
-            appState.map { it.proxyRunning to it.allowScreenshots }.distinctUntilChanged().collect { [running, _] ->
+            appState.map { it.proxyRunning }.distinctUntilChanged().collect { running ->
                 if (!running) {
                     dismiss()
                     return@collect

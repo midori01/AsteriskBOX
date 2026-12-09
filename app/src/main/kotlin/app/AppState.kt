@@ -11,9 +11,7 @@ import app.modes.NetworkActivityStyleDotted
 import app.modes.OutboundListLayoutAuto
 import app.modes.OutboundListSortDefault
 import app.modes.ProxyAppListModeGlobal
-import app.modes.isRootRunMode
-import app.modes.supportsAppListEnhancement
-import app.modes.RunModeVpnService
+import app.modes.RunModeEbpf
 import app.modes.SingBoxModeRule
 import app.modes.SingBoxProxyGroupLayoutTabs
 import app.modes.SingBoxProxyLayoutAuto
@@ -33,10 +31,8 @@ import engine.singbox.DefaultSingBoxRouteDefaultDomainResolver
 import engine.singbox.DefaultSingBoxRouteRules
 import engine.singbox.DefaultSingBoxSnifferProtocols
 import engine.singbox.DefaultSingBoxSnifferTimeout
+import engine.root.mode.TunDefaults
 import engine.singbox.config.withIpv4FakeIpSettings
-import engine.proxy.DefaultRootSocks5Port
-import engine.root.RootModeEngine
-import engine.vpn.VpnDefaults
 import features.resources.ResourceFileSourceDefault
 import features.settings.DefaultConnectionTestConcurrent
 import features.settings.DefaultConnectionTestIgnoreHandshakeTime
@@ -50,9 +46,6 @@ data class AppState(
     val languageMode: Int = LanguageModeSystem,
     val seedIndex: Int = 0,
     val networkActivityStyle: Int = NetworkActivityStyleDotted,
-    val hideRecentTasks: Boolean = false,
-    val allowScreenshots: Boolean = true,
-    val hideLauncherIcon: Boolean = false,
     val autoHideNavigationBar: Boolean = false,
     val navigationBarStyle: Int = NavigationBarStyleClassic,
     val mainSwitchLocation: Int = MainSwitchLocationNavigationBar,
@@ -80,7 +73,7 @@ data class AppState(
     val routeRules: List<SingBoxRouteRuleState> = DefaultSingBoxRouteRules,
     val nextRouteRuleId: Int =
         (DefaultSingBoxRouteRules.maxOfOrNull(SingBoxRouteRuleState::id) ?: 0) + 1,
-    val runMode: Int = RunModeVpnService,
+    val runMode: Int = RunModeEbpf,
     val singBoxMode: Int = SingBoxModeRule,
     val singBoxProxyLayout: Int = SingBoxProxyLayoutAuto,
     val singBoxProxyGroupLayout: Int = SingBoxProxyGroupLayoutTabs,
@@ -89,24 +82,14 @@ data class AppState(
     val singBoxControlSecret: String = "",
     val enableLocalDns: Boolean = true,
 
-    val localProxyPort: String = VpnDefaults.LOCAL_PROXY_PORT.toString(),
+    val localProxyPort: String = "10810",
     val enableDynamicLocalProxyPort: Boolean = false,
     val localProxyListenAllInterfaces: Boolean = false,
     val localProxyUsername: String = "",
     val localProxyPassword: String = "",
-    val enableVpnPrivateAddressBypass: Boolean = false,
-    val enableVpnAppendHttpProxy: Boolean = false,
-    val enableVpnHevTun: Boolean = false,
-
-    /**
-     * Starts the VPN Service by itself after boot or an app update. VPN Service mode only:
-     * ROOT modes bring their own boot entry ([enableRootBootScript]).
-     */
-    val enableAutoConnect: Boolean = false,
-    val tunMtu: String = VpnDefaults.MTU.toString(),
-    val tunVpnDns: String = VpnDefaults.IPV4_DNS,
-    val tunIpv4Cidr: String = VpnDefaults.IPV4_CIDR,
-    val tunIpv6Cidr: String = VpnDefaults.IPV6_CIDR,
+    val tunMtu: String = TunDefaults.MTU.toString(),
+    val tunIpv4Cidr: String = TunDefaults.IPV4_CIDR,
+    val tunIpv6Cidr: String = TunDefaults.IPV6_CIDR,
 
     val proxyRunning: Boolean = false,
 
@@ -124,8 +107,6 @@ data class AppState(
 
     val enableConfigOverrideScript: Boolean = false,
     val configOverrideScript: String = "const main = (config) => {\n  return config\n}",
-    /** Protocols the core also implements that run through their plugin instead. */
-    val pluginProtocols: List<String> = emptyList(),
     val coreLogLevel: String = DefaultSingBoxLogLevel,
     val enableTrafficStatsNotification: Boolean = false,
     val enableBroadcastControl: Boolean = false,
@@ -133,12 +114,9 @@ data class AppState(
     val enableResourceCoreAutoUpdate: Boolean = false,
     val resourceAutoUpdateInterval: String = "24",
     val resourceFileSource: Int = ResourceFileSourceDefault,
-    val customResourceFileGeositeCategoryAdsAllUrl: String = "",
     val customResourceFileGeositeGoogleUrl: String = "",
     val customResourceFileGeositeCnUrl: String = "",
     val customResourceFileGeoipCnUrl: String = "",
-    val customResourceFileDirectCidrIpv4Url: String = "",
-    val customResourceFileDirectCidrIpv6Url: String = "",
     val customResourceFiles: List<CustomResourceFileState> = emptyList(),
     val bundledRuleSetsInitialized: Boolean = false,
     val nextCustomResourceFileId: Int = 1,
@@ -167,29 +145,18 @@ data class AppState(
     val nextDnsRuleId: Int =
         (DefaultSingBoxDnsRules.maxOfOrNull(SingBoxDnsRuleState::id) ?: 0) + 1,
 
-    val transparentProxyPort: String = RootModeEngine.DefaultTproxyPort.toString(),
     val enableRootBootScript: Boolean = false,
-    val enableAppListEnhancement: Boolean = false,
-    val enableRootEbpfRules: Boolean = false,
-    val enableRootEbpfDirectCidrBypass: Boolean = false,
     val enableRootEbpfPrivateAddressBypass: Boolean = false,
     val ebpfLocalDataPlane: String = DefaultEbpfLocalDataPlane,
     val ebpfSharedDataPlane: String = DefaultEbpfSharedDataPlane,
     val ebpfLocalDnsMode: String = DefaultEbpfDnsMode,
     val ebpfSharedDnsMode: String = DefaultEbpfDnsMode,
     val tunBypassRuleSetTags: List<String> = emptyList(),
-    val enableRootDeepSleep: Boolean = false,
-    val enableRootFakeIcmp: Boolean = false,
     val enableRootIpv6Disabler: Boolean = false,
-    val socks5ProxyPort: String = DefaultRootSocks5Port.toString(),
-    val bpf2SocksBridgePort: String = RootModeEngine.DefaultBpf2SocksBridgePort.toString(),
 
     val serviceControl: ServiceControlSettings = ServiceControlSettings(),
 
-    val externalInterfaces: List<String> = emptyList(),
     val tunSharedNetworkInterfaces: List<String> = emptyList(),
-    val ignoredInterfaces: List<String> = emptyList(),
-    val privateAddressCidrs: List<String> = emptyList(),
 
     // Global connection-test settings used by the delay test.
     val connectionTestUrl: String = DefaultConnectionTestUrl,
@@ -243,15 +210,11 @@ internal fun AppState.withSettledConfigRestart(previous: AppState): AppState {
     return this
 }
 
-val AppState.rootIpv6DataPathEnabled: Boolean
-    get() = enableIpv6 || (enableLocalDns && !enableRootIpv6Disabler)
-
 val AppState.effectiveFakeIpEnabled: Boolean
     get() = enableLocalDns && enableFakeIp
 
 val AppState.requiresGlobalProxyAppMode: Boolean
-    get() = runMode.isRootRunMode() && effectiveFakeIpEnabled &&
-        !(enableAppListEnhancement && runMode.supportsAppListEnhancement())
+    get() = effectiveFakeIpEnabled
 
 internal fun AppState.withCompatibleProxyAppListMode(): AppState {
     val normalized = withIpv4FakeIpSettings()

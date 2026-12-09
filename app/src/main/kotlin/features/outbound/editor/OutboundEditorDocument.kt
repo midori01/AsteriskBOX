@@ -5,17 +5,10 @@ package features.outbound.editor
 
 import engine.singbox.config.SingBoxDeprecatedConfigValidator
 import engine.singbox.config.SingBoxJson
-import engine.singbox.config.withoutObsoleteSudokuOptions
 import engine.singbox.isNonNegativeSingBoxDuration
-import engine.singbox.plugin.SudokuV2TableModes
-import engine.singbox.plugin.invalidSudokuField
-import engine.singbox.plugin.normalizedVlessTransport
-import engine.singbox.plugin.usesXdriveTransport
 import features.outbound.model.HYSTERIA2_DISABLE_CHROME_PARROT
 import features.outbound.model.ImportedSingBoxOutbound
 import features.outbound.model.encodeHysteriaPortRange
-import features.outbound.model.isMieruCredential
-import features.outbound.model.isMieruMtu
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -24,7 +17,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
-import utils.normalizeCertificateFingerprint
 
 internal data class OutboundEditorValidationError(
     val path: String,
@@ -74,10 +66,6 @@ internal data class OutboundEditorDocument(
             .orEmpty()
 
     private val usesRealm: Boolean get() = type == "hysteria2" && value["realm"] is JsonObject
-    private val usesSudokuV2: Boolean get() = type == "sudoku" && text("server_key").isNotBlank()
-
-    // A stream override can select XDRIVE even when the transport field is empty.
-    val usesXdrive = type == "vless" && runCatching { value.usesXdriveTransport(text("tag")) }.getOrDefault(false)
 
     private val usesQuic: Boolean
         get() = when (type) {
@@ -87,12 +75,6 @@ internal data class OutboundEditorDocument(
         }
 
     fun isVisible(field: OutboundFieldSpec): Boolean {
-        if (usesXdrive) {
-            if (field.path == "flow") return false
-            // Keep incompatible switches visible until the user turns them off.
-            if (field.path == "tls.reality.enabled" && !boolean(field.path)) return false
-            if (field.path == "multiplex.enabled" && !boolean(field.path)) return false
-        }
         if ((field.path == "tls.fragment" || field.path == "tls.fragment_fallback_delay") && usesQuic) {
             return false
         }
@@ -103,10 +85,10 @@ internal data class OutboundEditorDocument(
             return text("transport.header_type") == "http"
         }
         return field.conditions.all { condition ->
-            val value = when {
-                condition.path == "version" && type == "http" -> effectiveHttpVersion().toString()
-                condition.path == "version" && type == "sudoku" -> if (usesSudokuV2) "2" else "1"
-                else -> text(condition.path)
+            val value = if (condition.path == "version" && type == "http") {
+                effectiveHttpVersion().toString()
+            } else {
+                text(condition.path)
             }
             value in condition.values
         }
@@ -124,7 +106,6 @@ internal data class OutboundEditorDocument(
         } == true
 
     fun selectOptions(field: OutboundFieldSpec): List<String> {
-        if (usesSudokuV2 && field.path == "ascii") return SudokuV2TableModes
         if (type != "snell") return field.options
         val version = text("version").toIntOrNull() ?: return field.options
         return when {
@@ -138,11 +119,6 @@ internal data class OutboundEditorDocument(
         val fields = when (type) {
             "http" -> OutboundEditorRegistry.schema(type).sections
                 .first { it.section == OutboundEditorSection.HTTP_VERSION_OPTIONS }.fields
-            "sudoku" -> return if (usesSudokuV2) {
-                listOf("aead", "custom_tables", "enable_pure_downlink", "multiplex", "httpmask")
-            } else {
-                listOf("udp_mode", "conns", "httpht")
-            }
             "snell" -> OutboundEditorRegistry.schema(type).fields.filter { field ->
                 field.conditions.any { it.path == "version" }
             }
@@ -154,12 +130,6 @@ internal data class OutboundEditorDocument(
     fun configurationForExport(): JsonObject {
         val inactivePaths = inactiveOptionPaths()
         var result = if (inactivePaths.isEmpty()) value else JsonObject(value - inactivePaths)
-        // Keep partial decimals such as "0." intact while the user is typing.
-        if (type == "sudoku") {
-            text("padding_rate").trim().toDoubleOrNull()?.takeIf { it.isFinite() }?.let { rate ->
-                result = result.setPath("padding_rate", JsonPrimitive(rate))
-            }
-        }
         val tls = result["tls"] as? JsonObject
         if (tls != null) {
             result = when {
@@ -173,7 +143,7 @@ internal data class OutboundEditorDocument(
                 else -> result
             }
         }
-        return result.withoutObsoleteSudokuOptions().normalizedVlessTransport()
+        return result
     }
 
     fun setText(path: String, text: String): OutboundEditorDocument {
@@ -203,13 +173,6 @@ internal data class OutboundEditorDocument(
         }
         if (path == "tls.fragment") {
             return copy(value = value.setPath("tls.record_fragment", null).setPath(path, element))
-        }
-        if (type == "vless" && path == "tls.pinned_peer_cert_sha256") {
-            // A single pin is native. Only multiple pins need the Xray extension.
-            val single = ',' !in normalized
-            val updated = value.setPath("tls.certificate_pin_sha256", element.takeIf { single })
-                .setPath(path, element.takeUnless { single })
-            return copy(value = updated)
         }
         return copy(value = value.setPath(path, element))
     }
@@ -286,46 +249,11 @@ internal data class OutboundEditorDocument(
             if (boolean("tls.enabled") && boolean("tls.reality.enabled") && boolean("tls.ech.enabled")) {
                 add(OutboundEditorValidationError("tls.ech.enabled", OutboundEditorValidationReason.REALITY_ECH_CONFLICT))
             }
-            if (usesXdrive) {
-                val encryption = text("encryption").trim()
-                if (encryption.isEmpty() || encryption.equals("none", ignoreCase = true)) {
-                    add(OutboundEditorValidationError("encryption", OutboundEditorValidationReason.REQUIRED))
-                }
-                if (boolean("tls.enabled") && boolean("tls.reality.enabled")) {
-                    add(OutboundEditorValidationError("tls.reality.enabled", OutboundEditorValidationReason.INVALID_VALUE))
-                }
-                if (boolean("multiplex.enabled")) {
-                    add(OutboundEditorValidationError("multiplex.enabled", OutboundEditorValidationReason.INVALID_VALUE))
-                }
-            }
-            if (type == "vless" && boolean("tls.enabled")) {
-                val pins = text("tls.pinned_peer_cert_sha256")
-                if (pins.isNotBlank() && (boolean("tls.insecure") || boolean("tls.reality.enabled") ||
-                        runCatching { pins.split(',').forEach(::normalizeCertificateFingerprint) }.isFailure)
-                ) {
-                    add(OutboundEditorValidationError("tls.pinned_peer_cert_sha256", OutboundEditorValidationReason.INVALID_VALUE))
-                }
-            }
             if (type == "snell") {
                 schema.fields.filter { it.path in setOf("network", "obfs_mode") && isVisible(it) }.forEach { field ->
                     if (text(field.path) !in selectOptions(field)) {
                         add(OutboundEditorValidationError(field.path, OutboundEditorValidationReason.INVALID_VALUE))
                     }
-                }
-            }
-            if (type == "mieru") {
-                if (text("mtu").isNotBlank() && text("mtu").toIntOrNull()?.isMieruMtu() != true) {
-                    add(OutboundEditorValidationError("mtu", OutboundEditorValidationReason.INVALID_VALUE))
-                }
-                for (field in listOf("username", "password")) {
-                    if (!text(field).isMieruCredential()) {
-                        add(OutboundEditorValidationError(field, OutboundEditorValidationReason.INVALID_VALUE))
-                    }
-                }
-            }
-            if (type == "sudoku") {
-                configurationForExport().invalidSudokuField()?.let { path ->
-                    add(OutboundEditorValidationError(path, OutboundEditorValidationReason.INVALID_VALUE))
                 }
             }
             if (type == "http") addAll(validateHttpOptions())

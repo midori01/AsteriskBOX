@@ -3,9 +3,6 @@
 
 package features.outbound.usecase.importer
 
-import engine.singbox.plugin.requireSupportedByVlessPlugin
-import engine.singbox.plugin.withPreferredVlessImportFlow
-import engine.singbox.plugin.xrayOnlyVlessFeatures
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportOutcome
@@ -31,10 +28,10 @@ import utils.putStringArrayIfNotEmpty
 import utils.stringOrNull
 import java.net.URI
 
-// Only types with a YAML converter may be accepted, including plugin outbounds.
+// Only types with a YAML converter may be accepted.
 private val MihomoOutboundTypes = setOf(
     "http", "socks", "naive", "shadowsocks", "vmess", "vless", "trojan", "hysteria", "hysteria2",
-    "tuic", "anytls", "shadowtls", "snell", "ssh", "mieru", "shadowquic", "sudoku",
+    "tuic", "anytls", "shadowtls", "snell", "ssh",
 )
 private val V2RayTypes = setOf("vmess", "vless", "trojan")
 
@@ -131,8 +128,7 @@ internal object MihomoYamlOutboundParser {
                 return@mapNotNull null
             }
             runCatching {
-                val outbound = if (type == "vless") proxy.prepareVless(converted) else converted
-                SingBoxOutboundImporter.parsePreparedOutbound(outbound, index, formatter)
+                SingBoxOutboundImporter.parsePreparedOutbound(converted, index, formatter)
             }.getOrElse {
                 issues += importParseError(
                     reason = ImportIssueReason.INVALID_ENTRY,
@@ -149,21 +145,6 @@ internal object MihomoYamlOutboundParser {
             accepted = accepted,
             issues = issues,
         )
-    }
-
-    private fun Map<*, *>.prepareVless(converted: JsonObject): JsonObject {
-        val preferred = converted.withPreferredVlessImportFlow()
-        if (preferred.xrayOnlyVlessFeatures().isEmpty()) return preferred
-        preferred.requireSupportedByVlessPlugin("Mihomo")
-        require(preferred.stringOrNull("packet_encoding") != "packetaddr")
-        val tls = preferred["tls"] as? JsonObject ?: return preferred
-        if (!stringOrEmpty("client-fingerprint").equals("none", true)) return preferred
-        // Xray needs an explicit "unsafe" fingerprint to use standard TLS instead of Chrome.
-        val standardTls = buildJsonObject {
-            put("enabled", true)
-            put("fingerprint", "unsafe")
-        }
-        return JsonObject(preferred + ("tls" to JsonObject(tls + ("utls" to standardTls))))
     }
 
     private fun Map<*, *>.toSingBoxOutbound(sourceType: String, type: String): JsonObject? {
@@ -190,15 +171,11 @@ internal object MihomoYamlOutboundParser {
         val transport = if (type in V2RayTypes) {
             when (val transportType = canonicalV2RayTransport(network)) {
                 "tcp" -> null
-                null -> when {
-                    type != "vless" -> return null
-                    network in setOf("xhttp", "splithttp") -> xhttpTransport()
-                    network in setOf("kcp", "mkcp") -> mkcpTransport()
-                    else -> return null
-                }
-                else -> buildTransport(network, transportType, isVless = type == "vless") ?: return null
+                null -> return null
+                else -> buildTransport(network, transportType) ?: return null
             }
         } else null
+        if (type == "vless" && stringOrEmpty("encryption").let { it.isNotBlank() && !it.equals("none", ignoreCase = true) }) return null
         if (type == "trojan" && map("ss-opts").bool("enabled")) return null
         if (type == "tuic" && stringOrEmpty("token").isNotBlank()) return null
         if (type == "vless" && stringOrEmpty("flow") !in setOf("", "xtls-rprx-vision", "xtls-rprx-vision-udp443")) return null
@@ -313,11 +290,6 @@ internal object MihomoYamlOutboundParser {
                     put("uuid", requiredScalar("uuid"))
                     putIfNotBlank("flow", stringOrEmpty("flow"))
                     putPacketEncoding(packetEncoding(type))
-                    // VLESS Encryption runs on the VLESS (Xray) plugin.
-                    putIfNotBlank(
-                        "encryption",
-                        stringOrEmpty("encryption").takeUnless { it.equals("none", ignoreCase = true) }.orEmpty(),
-                    )
                 }
                 "shadowtls" -> {
                     putIfPositive("version", intOrZero("version"))
@@ -375,9 +347,6 @@ internal object MihomoYamlOutboundParser {
                     putIfPositive("min_idle_session", intOrZero("min-idle-session"))
                 }
                 "snell" -> putMihomoSnell(this@toSingBoxOutbound)
-                "mieru" -> putMihomoMieru(this@toSingBoxOutbound)
-                "shadowquic" -> putMihomoShadowQuic(this@toSingBoxOutbound)
-                "sudoku" -> putMihomoSudoku(this@toSingBoxOutbound)
                 "ssh" -> {
                     put("user", stringOrEmpty("username").ifBlank { requiredScalar("user") })
                     val hostKeys = stringList("host-key")
@@ -516,12 +485,17 @@ internal object MihomoYamlOutboundParser {
         }
     }
 
-    private fun Map<*, *>.buildTransport(network: String, sourceType: String, isVless: Boolean): JsonObject? {
+    private fun Map<*, *>.buildTransport(network: String, sourceType: String): JsonObject? {
         val options = map("$network-opts").ifEmpty {
             if (sourceType == "http") map("h2-opts").ifEmpty { map("http-opts") } else map("$sourceType-opts")
         }
         // Validate the same options we emit, including transport aliases.
         when (sourceType) {
+            "grpc" -> {
+                val mode = options.stringOrEmpty("mode")
+                if (options.stringOrEmpty("authority").isNotBlank()) return null
+                if (mode.isNotBlank() && !mode.equals("gun", true)) return null
+            }
             "quic" -> if (options.isNotEmpty()) return null
             "http" -> if (options.stringList("path").size > 1) return null
         }
@@ -555,12 +529,6 @@ internal object MihomoYamlOutboundParser {
                     )
                 }
                 "grpc" -> {
-                    val mode = options.stringOrEmpty("mode").lowercase()
-                    val authority = options.stringOrEmpty("authority")
-                    if (mode !in setOf("", "gun", "multi")) return null
-                    if (!isVless && (authority.isNotBlank() || mode == "multi")) return null
-                    putIfNotBlank("authority", authority)
-                    putIfTrue("multi_mode", mode == "multi")
                     putIfNotBlank(
                         "service_name",
                         options.stringOrEmpty("grpc-service-name").ifBlank {

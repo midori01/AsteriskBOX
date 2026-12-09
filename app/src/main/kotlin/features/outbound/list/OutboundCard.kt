@@ -42,7 +42,6 @@ import features.outbound.share.AvailableOutboundShareUrl
 import features.outbound.share.OutboundShareAction
 import features.outbound.share.OutboundShareUrlResult
 import features.outbound.share.encodeOutboundShareUrl
-import features.outbound.share.mieruClientShareUrl
 import features.outbound.share.outboundShareActions
 import features.singbox.displaySingBoxProtocolName
 import ui.components.AsteriskExpressiveCard
@@ -258,20 +257,6 @@ private fun OutboundCardMenu(
                                 onClick = { level = OutboundCardMenuLevel.MAIN },
                             )
                             HorizontalDivider()
-                            if (outbound.type == "mieru") {
-                                remember(outbound.json, outbound.remarks) {
-                                    mieruClientShareUrl(outbound.json, outbound.remarks)
-                                }?.let { fullUrl ->
-                                    OutboundMenuItem(
-                                        text = stringResource(R.string.outbound_share_mieru_full_url),
-                                        icon = Icons.Rounded.Link,
-                                        onClick = {
-                                            dismissMenu()
-                                            onShare(OutboundShareAction.URL, AvailableOutboundShareUrl(fullUrl))
-                                        },
-                                    )
-                                }
-                            }
                             outboundShareActions(shareUrlResult).forEach { action ->
                                 val label = when (action) {
                                     OutboundShareAction.QR_CODE -> R.string.outbound_share_qr

@@ -3,51 +3,21 @@
 
 package app.modes
 
-import android.os.Build
-
-const val RunModeVpnService = 0
-const val RunModeTproxy = 1
-const val RunModeTun2Socks = 2
+// Keep persisted mode IDs stable across upgrades.
 const val RunModeTun = 3
-const val RunModeBpf2Socks = 4
 const val RunModeEbpf = 5
 
 fun Int.isRootRunMode(): Boolean {
-    return supportsRootEbpfMatcher() ||
-        this == RunModeTun ||
-        this == RunModeBpf2Socks ||
-        this == RunModeEbpf
+    return this == RunModeTun || this == RunModeEbpf
 }
 
 fun normalizeRunMode(value: Int): Int = when (value) {
-    RunModeTproxy,
     RunModeTun,
-    RunModeTun2Socks,
-    RunModeBpf2Socks,
     RunModeEbpf,
     -> value
 
-    else -> RunModeVpnService
+    else -> RunModeEbpf
 }
-
-internal fun Int.usesRootSocksBridge(): Boolean = this == RunModeTun2Socks || this == RunModeBpf2Socks
-
-fun Int.supportsRootEbpfMatcher(): Boolean {
-    return this == RunModeTproxy || this == RunModeTun2Socks
-}
-
-fun Int.supportsRootDeepSleep(): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && isRootRunMode()
-
-// AEN1 mode bits are independent of the application's run-mode identifiers.
-internal fun Int.enhancementModeBit(): Int = when (this) {
-    RunModeTproxy -> 1
-    RunModeTun2Socks -> 2
-    RunModeBpf2Socks -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 4 else 0
-    else -> 0
-}
-
-fun Int.supportsAppListEnhancement(): Boolean = enhancementModeBit() != 0
 
 const val SingBoxModeRule = 0
 const val SingBoxModeGlobal = 1

@@ -11,7 +11,6 @@ import app.CustomResourceFileStatus
 import app.ResourceFileKind
 import app.ResourceFileStatus
 import app.ResourceFilesStatus
-import app.modes.isRootRunMode
 import features.resources.ResourceFileSourceDefault
 import features.resources.bundledRuleSetOrNull
 import features.resources.hasSingBoxRuleSetExtension
@@ -198,8 +197,6 @@ internal class AndroidResourceFileStore(
         return normalizeSingBoxCoreCandidate(uploaded)
     }
 
-    fun createSingBoxCoreDownloadCandidate(): File = createSingBoxCoreCandidateFile("sing-box-download-")
-
     fun normalizeSingBoxCoreCandidate(uploaded: File): File {
         val extracted = createSingBoxCoreCandidateFile("sing-box-extracted-")
         try {
@@ -303,10 +300,6 @@ internal class AndroidResourceFileStore(
         }
     }
 
-    fun applyPermissions(kind: ResourceFileKind) {
-        kind.applyPermissions(file(kind))
-    }
-
     fun deleteCustom(customFile: CustomResourceFileState) {
         val target = file(customFile)
         if (ResourceFileKind.entries.any { kind -> kind.fileName == target.name }) return
@@ -324,12 +317,7 @@ internal class AndroidResourceFileStore(
             dataDir = dataDir.absolutePath,
             assetsDir = assetsDir.absolutePath,
             asteriskdPath = File(appContext.applicationInfo.nativeLibraryDir, AsteriskdLibraryName).absolutePath,
-            bpfMatcherPath = File(appContext.applicationInfo.nativeLibraryDir, BpfMatcherLibraryName).absolutePath,
-            bpf2socksPath = File(appContext.applicationInfo.nativeLibraryDir, Bpf2SocksLibraryName).absolutePath,
             singBoxCorePath = effectiveSingBoxCoreFile().absolutePath,
-            directCidrIpv4Path = file(ResourceFileKind.DirectCidrIpv4).absolutePath,
-            directCidrIpv6Path = file(ResourceFileKind.DirectCidrIpv6).absolutePath,
-            hevSocks5TunnelPath = File(appContext.applicationInfo.nativeLibraryDir, HevSocks5TunnelLibraryName).absolutePath,
         )
     }
 }
@@ -382,12 +370,7 @@ internal data class SingBoxResourceFilePaths(
     val dataDir: String,
     val assetsDir: String,
     val asteriskdPath: String,
-    val bpfMatcherPath: String,
-    val bpf2socksPath: String,
     val singBoxCorePath: String,
-    val directCidrIpv4Path: String,
-    val directCidrIpv6Path: String,
-    val hevSocks5TunnelPath: String,
 )
 
 internal fun Context.synchronizeResourceAssets(state: AppState): AppState {
@@ -417,8 +400,8 @@ internal fun Context.singBoxResourceFilePaths(): SingBoxResourceFilePaths {
  * A ROOT run with a user-supplied core skips checks made by the bundled core, which may reject
  * fields that only the custom core understands. That core reports its own errors when it starts.
  */
-internal fun Context.skipsBundledCoreConfigCheck(runMode: Int): Boolean =
-    runMode.isRootRunMode() && AndroidResourceFileStore(this).hasCustomSingBoxCore()
+internal fun Context.skipsBundledCoreConfigCheck(): Boolean =
+    AndroidResourceFileStore(this).hasCustomSingBoxCore()
 
 internal fun Context.singBoxRuleSetFiles(
     customResourceFiles: List<CustomResourceFileState>,
@@ -436,10 +419,7 @@ private fun Context.packageUpdatedAtMillis(): Long {
 }
 
 private const val AsteriskdLibraryName = "libasteriskd.so"
-private const val BpfMatcherLibraryName = "libbpf-matcher.so"
-private const val Bpf2SocksLibraryName = "libbpf2socks.so"
 private const val SingBoxCoreLibraryName = "libsing-box.so"
-private const val HevSocks5TunnelLibraryName = "libhev-socks5-tunnel-cli.so"
 private const val SingBoxHomeDirName = "sing-box"
 
 

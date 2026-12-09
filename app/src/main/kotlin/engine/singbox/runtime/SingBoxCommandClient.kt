@@ -171,10 +171,9 @@ internal class SingBoxCommandClient(
      * Measure one outbound with husi's custom URL test options.
      *
      * [CommandClient.urlTestWithOptions] sends the options as protobuf unknown
-     * fields on `daemon.StartedService/URLTest`. VPN uses `command.sock` across
-     * processes. ROOT uses the configured gRPC endpoint. The call blocks until
-     * the daemon stores the result or the measurement fails. The group
-     * subscription delivers the result to the UI.
+     * fields on `daemon.StartedService/URLTest`. ROOT uses the configured gRPC
+     * endpoint. The call blocks until the daemon stores the result or the
+     * measurement fails. The group subscription delivers the result to the UI.
      */
     fun urlTestWithOptions(
         outboundTag: String,
