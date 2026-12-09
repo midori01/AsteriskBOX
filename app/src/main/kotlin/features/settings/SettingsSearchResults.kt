@@ -182,11 +182,6 @@ internal fun settingsTopLevelSearchItems(
         ),
         SettingsSearchItem(
             SettingsSectionId.Tproxy,
-            stringResource(R.string.settings_root_ipv6_disabler),
-            stringResource(R.string.settings_root_ipv6_disabler_summary),
-        ),
-        SettingsSearchItem(
-            SettingsSectionId.Tproxy,
             stringResource(R.string.settings_tun_shared_network),
             tunSharedNetworkSummary,
         ),

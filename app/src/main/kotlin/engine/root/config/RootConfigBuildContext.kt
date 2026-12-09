@@ -53,8 +53,6 @@ private fun AppState.toRootStartConfig(
             workingDirectory = resourceFilePaths.dataDir,
             logDirectory = File(dataDirectory, "logs").absolutePath,
         ),
-        enableIpv6 = enableIpv6,
-        enableRootIpv6Disabler = enableRootIpv6Disabler,
         enableBoot = enableRootBootScript,
         serviceControl = serviceControl,
         notifyReceiver = notifyReceiver,

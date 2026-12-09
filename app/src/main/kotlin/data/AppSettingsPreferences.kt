@@ -247,10 +247,6 @@ internal class AppSettingsPreferences(
                 },
                 defaults.tunBypassRuleSetTags,
             ),
-            enableRootIpv6Disabler = preferences.getBoolean(
-                KeyEnableRootIpv6Disabler,
-                defaults.enableRootIpv6Disabler,
-            ),
             serviceControl = preferences.getServiceControl(defaults.serviceControl),
             tunSharedNetworkInterfaces = preferences.getStringList(
                 if (preferences.contains(KeyTunSharedNetworkInterfaces)) {
@@ -465,7 +461,6 @@ internal const val KeyEbpfLocalDnsMode = "ebpf_local_dns_mode"
 internal const val KeyEbpfSharedDnsMode = "ebpf_shared_dns_mode"
 internal const val KeyTunBypassRuleSetTags = "tun_bypass_rule_set_tags"
 private const val LegacyKeyEbpfBypassRuleSetTags = "ebpf_bypass_rule_set_tags"
-internal const val KeyEnableRootIpv6Disabler = "enable_root_ipv6_disabler"
 internal const val KeyServiceControlEnabled = "service_control_enabled"
 internal const val KeyServiceControlScheduleEnabled = "service_control_schedule_enabled"
 internal const val KeyServiceControlScheduleStartCron = "service_control_schedule_start_cron"

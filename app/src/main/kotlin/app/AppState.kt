@@ -150,7 +150,6 @@ data class AppState(
     val ebpfLocalDnsMode: String = DefaultEbpfDnsMode,
     val ebpfSharedDnsMode: String = DefaultEbpfDnsMode,
     val tunBypassRuleSetTags: List<String> = emptyList(),
-    val enableRootIpv6Disabler: Boolean = false,
 
     val serviceControl: ServiceControlSettings = ServiceControlSettings(),
 

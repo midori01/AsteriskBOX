@@ -268,8 +268,6 @@ internal fun SettingsProxyModeSections(
     tunSettingsSummary: String,
     enableRootBootScript: Boolean,
     tunBypassRuleSetsSummary: String,
-    enableIpv6: Boolean,
-    enableRootIpv6Disabler: Boolean,
     enableTrafficStatsNotification: Boolean,
     tunSharedNetworkSummary: String,
     onOpenLocalProxySettings: () -> Unit,
@@ -278,7 +276,6 @@ internal fun SettingsProxyModeSections(
     onOpenTunSettings: () -> Unit,
     onEnableRootBootScriptChange: (Boolean) -> Unit,
     onOpenTunBypassRuleSets: () -> Unit,
-    onEnableRootIpv6DisablerChange: (Boolean) -> Unit,
     onEnableTrafficStatsNotificationChange: (Boolean) -> Unit,
     onOpenTunSharedNetwork: () -> Unit,
     onOpenServiceControl: () -> Unit,
@@ -317,20 +314,6 @@ internal fun SettingsProxyModeSections(
                 onClick = onOpenTunBypassRuleSets,
                 accent = IconAccent.MaskGreen,
             )
-            AnimatedVisibility(
-                visible = !enableIpv6,
-                enter = AsteriskMotion.contentEnter(),
-                exit = AsteriskMotion.contentExit(),
-            ) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_root_ipv6_disabler),
-                    icon = Icons.Rounded.Public,
-                    summary = stringResource(R.string.settings_root_ipv6_disabler_summary),
-                    checked = enableRootIpv6Disabler,
-                    onCheckedChange = onEnableRootIpv6DisablerChange,
-                    accent = IconAccent.MaskBlue,
-                )
-            }
             AnimatedVisibility(
                 visible = runMode == RunModeEbpf,
                 enter = AsteriskMotion.contentEnter(),

@@ -118,7 +118,6 @@ internal data class AppBackupSettings(
     @SerialName("ebpfBypassRuleSetTags")
     val legacyEbpfBypassRuleSetTags: List<String> = emptyList(),
     val tunBypassRuleSetTags: List<String>? = null,
-    val enableRootIpv6Disabler: Boolean = BackupDefaults.enableRootIpv6Disabler,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("ebpfSharedNetworkInterfaces")
     val legacyEbpfSharedNetworkInterfaces: List<String> = emptyList(),

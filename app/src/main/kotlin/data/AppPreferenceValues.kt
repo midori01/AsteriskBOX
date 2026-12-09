@@ -104,7 +104,6 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     string(KeyEbpfLocalDnsMode, ebpfLocalDnsMode)
     string(KeyEbpfSharedDnsMode, ebpfSharedDnsMode)
     stringList(KeyTunBypassRuleSetTags, tunBypassRuleSetTags)
-    boolean(KeyEnableRootIpv6Disabler, enableRootIpv6Disabler)
     boolean(KeyServiceControlEnabled, serviceControl.enabled)
     boolean(KeyServiceControlScheduleEnabled, serviceControl.schedule.enabled)
     string(KeyServiceControlScheduleStartCron, serviceControl.schedule.startCron)

@@ -44,6 +44,8 @@ internal object SingBoxRouteCompiler {
         availableOutboundTags: Set<String>,
         dnsEnabled: Boolean,
         defaultDomainResolver: String?,
+        tunInbound: Boolean = false,
+        availableRuleSetTags: Set<String> = emptySet(),
     ): JsonObject {
         val finalOutbound = resolveRouteFinal(appState, availableOutboundTags)
         val networkStrategy = appState.routeDefaultNetworkStrategy
@@ -78,6 +80,7 @@ internal object SingBoxRouteCompiler {
                     },
                 )
             }
+            if (tunInbound) addAll(compileTunIpv6RouteRules(appState, availableRuleSetTags))
             add(
                 buildJsonObject {
                     put("clash_mode", "Global")
@@ -284,3 +287,32 @@ private fun JsonObjectBuilder.putPortArray(
 }
 
 private val RouteRejectMethods = setOf("default", "drop", "reply")
+
+// Local IPv6 traffic is routed into the TUN ahead of auto_redirect, so its address exclusions
+// arrive here and keep going direct, and IPv6 is refused while it is turned off.
+private fun compileTunIpv6RouteRules(
+    appState: AppState,
+    availableTags: Set<String>,
+): List<JsonObject> = buildList {
+    val bypassTags = appState.availableTunBypassRuleSetTags(availableTags)
+    if (bypassTags.isNotEmpty()) {
+        add(
+            buildJsonObject {
+                putJsonArray("inbound") { add(APP_TUN_INBOUND) }
+                put("ip_version", 6)
+                putJsonArray("rule_set") { bypassTags.forEach(::add) }
+                put("action", "route")
+                put("outbound", APP_DIRECT_OUTBOUND)
+            },
+        )
+    }
+    if (!appState.enableIpv6) {
+        add(
+            buildJsonObject {
+                putJsonArray("inbound") { add(APP_TUN_INBOUND) }
+                put("ip_version", 6)
+                put("action", SingBoxRouteRuleActionReject)
+            },
+        )
+    }
+}

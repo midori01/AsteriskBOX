@@ -147,7 +147,6 @@ private fun AppState.toBackupSettings(): AppBackupSettings =
         ebpfSharedDnsMode = ebpfSharedDnsMode,
         enableRootEbpfPrivateAddressBypass = enableRootEbpfPrivateAddressBypass,
         tunBypassRuleSetTags = tunBypassRuleSetTags,
-        enableRootIpv6Disabler = enableRootIpv6Disabler,
         tunSharedNetworkInterfaces = tunSharedNetworkInterfaces,
         serviceControl = serviceControl.toBackup(),
         proxyAppListMode = proxyAppListMode,
@@ -377,7 +376,6 @@ private fun AppBackupData.toAppState(): AppState {
         enableRootEbpfPrivateAddressBypass = settings.enableRootEbpfPrivateAddressBypass,
         tunBypassRuleSetTags = settings.tunBypassRuleSetTags
             ?: settings.legacyEbpfBypassRuleSetTags,
-        enableRootIpv6Disabler = settings.enableRootIpv6Disabler,
         tunSharedNetworkInterfaces = settings.tunSharedNetworkInterfaces
             ?: settings.legacyEbpfSharedNetworkInterfaces,
         serviceControl = normalizeServiceControlSettings(settings.serviceControl.toState()),

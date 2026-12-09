@@ -14,6 +14,7 @@ import app.ManagedRootInboundTag
 import app.ManagedTunInboundTag
 import app.effectiveFakeIpEnabled
 import app.managedRuleSetChoices
+import app.modes.RunModeTun
 import app.withCanonicalManagedTagReferences
 import app.withPrunedDnsServerReferences
 import app.withResolvedSelectorRegexMembers
@@ -127,12 +128,13 @@ internal object SingBoxConfigCompiler {
         hostsResourcePaths: Map<Int, String>,
     ): JsonObject {
         val dnsResult = SingBoxDnsCompiler.compile(appState, hostsResourcePaths)
+        val availableRuleSetTags = managedRuleSets.mapTo(linkedSetOf(), SingBoxManagedRuleSet::tag)
         val inbounds = SingBoxInboundCompiler.compile(
             appState = appState,
             runMode = runMode,
             exposePorts = exposePorts,
             rootUidPolicy = rootUidPolicy,
-            availableRuleSetTags = managedRuleSets.mapTo(linkedSetOf(), SingBoxManagedRuleSet::tag),
+            availableRuleSetTags = availableRuleSetTags,
         )
         val outboundResult = SingBoxOutboundCompiler.compile(appState)
         val route = SingBoxRouteCompiler.compile(
@@ -141,6 +143,8 @@ internal object SingBoxConfigCompiler {
             availableOutboundTags = outboundResult.availableTags,
             dnsEnabled = dnsResult != null,
             defaultDomainResolver = dnsResult?.defaultDomainResolver,
+            tunInbound = exposePorts && runMode == RunModeTun,
+            availableRuleSetTags = availableRuleSetTags,
         )
         // Preserve the key order seen by override scripts and bytewise config comparisons.
         val routeFirst = managedRuleSets.isNotEmpty()
