@@ -55,6 +55,8 @@ internal sealed interface PublicProbeAttempt {
         val asn: String = "",
         val colo: String = "",
         val warp: String = "",
+        val latitude: Double? = null,
+        val longitude: Double? = null,
     ) : PublicProbeAttempt
 
     data class Failure(
@@ -76,6 +78,8 @@ internal data class PublicAddressProbeResult(
     val asn: String = "",
     val colo: String = "",
     val warp: String = "",
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 ) {
     fun locationSummary(coloLabel: String): String {
         val parts = mutableListOf<String>()
@@ -133,6 +137,8 @@ internal data class ParsedPublicProbeAddress(
     val colo: String = "",
     val warp: String = "",
     val asn: String = "",
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 internal fun countryCodeToEmoji(countryCode: String?): String {
@@ -222,6 +228,10 @@ internal fun parsePublicProbeOutcome(
                 ?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
             val asn = (json["asn"] as? JsonPrimitive)?.contentOrNull?.toUIntOrNull()
                 ?.let { "AS$it" }.orEmpty()
+            val latitude = (json["latitude"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
+                ?.takeIf { it.isFinite() && it in -90.0..90.0 }
+            val longitude = (json["longitude"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
+                ?.takeIf { it.isFinite() && it in -180.0..180.0 }
 
             PublicProbeParseOutcome.Success(
                 ParsedPublicProbeAddress(
@@ -232,6 +242,8 @@ internal fun parsePublicProbeOutcome(
                     city = city,
                     isp = isp,
                     asn = asn,
+                    latitude = latitude,
+                    longitude = longitude,
                 ),
             )
         }.getOrDefault(PublicProbeParseOutcome.Invalid)
@@ -307,6 +319,8 @@ internal fun PublicProbeAttempt.toResult(): PublicAddressProbeResult =
             asn = asn,
             colo = colo,
             warp = warp,
+            latitude = latitude,
+            longitude = longitude,
         )
 
         is PublicProbeAttempt.Failure -> PublicAddressProbeResult(
