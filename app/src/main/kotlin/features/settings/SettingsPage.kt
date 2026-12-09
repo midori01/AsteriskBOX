@@ -206,6 +206,7 @@ private fun SettingsContent(
     val rootRequiredMessage = stringResource(R.string.settings_root_required)
     val rootBootScriptFailedMessage = stringResource(R.string.settings_root_boot_script_failed)
     val serviceStoppedMessage = stringResource(R.string.proxy_service_stopped)
+    val serviceStartedMessage = stringResource(R.string.proxy_service_started)
     val logLevelFailedMessage = stringResource(R.string.settings_log_level)
     val backupExportedMessage = stringResource(R.string.settings_backup_exported)
     val backupExportFailedMessage = stringResource(R.string.settings_backup_export_failed)
@@ -421,8 +422,32 @@ private fun SettingsContent(
                                                 enableRootBootScript = state.enableRootBootScript && result.runMode.isRootRunMode(),
                                             ).withPrunedManagedInboundReferences()
                                         }
+                                        if (stateSnapshot.proxyRunning) {
+                                            val newState = stateSnapshot.copy(
+                                                runMode = result.runMode,
+                                                proxyRunning = false,
+                                            ).withPrunedManagedInboundReferences()
+                                            services.appScope.launch {
+                                                val startResult = proxyServiceUseCase.restart(newState)
+                                                when (startResult) {
+                                                    is ProxyServiceResult.Success -> {
+                                                        updateAppState { state ->
+                                                            state.copy(
+                                                                proxyRunning = startResult.proxyRunning,
+                                                                localProxyPort = startResult.appState?.localProxyPort ?: state.localProxyPort,
+                                                                singBoxControlPort = startResult.appState?.singBoxControlPort ?: state.singBoxControlPort,
+                                                            )
+                                                        }
+                                                        tipNotifier.show(serviceStartedMessage)
+                                                    }
+                                                    is ProxyServiceResult.Failed -> {
+                                                        updateAppState { state -> state.copy(proxyRunning = false) }
+                                                        tipNotifier.showError(startResult.error, serviceStartedMessage)
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
-
                                     is SwitchRunModeResult.RootUnavailable -> {
                                         updateAppState { state -> state.copy(proxyRunning = result.proxyRunning) }
                                         tipNotifier.show(rootRequiredMessage)
