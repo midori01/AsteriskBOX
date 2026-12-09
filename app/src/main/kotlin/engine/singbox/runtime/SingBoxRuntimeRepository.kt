@@ -415,7 +415,7 @@ internal class SingBoxRuntimeRepository(
                 updateIfCurrent(listenerGeneration) { current ->
                     current.copy(
                         running = true,
-                        version = SingBoxVersionState(currentClient?.version ?: ProjectInfo.ANDROID_LIB_BOX_LITE_VERSION),
+                        version = SingBoxVersionState(currentClient?.version ?: ProjectInfo.SING_BOX_VERSION),
                         // Keep refreshing until this session supplies its proxy snapshot.
                         lastError = "",
                     )

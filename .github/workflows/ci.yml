@@ -1,30 +1,179 @@
 name: CI Build
 
+run-name: sing-box branch - ${{ github.event.inputs.core_branch || 'core' }}
+
 on:
-  pull_request:
+  push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      core_branch:
+        description: "sing-box branch"
+        required: true
+        type: choice
+        default: "core"
+        options:
+          - "core"
+          - "core-next"
+          - "core-stable"
 
+
+# Read-only by default; only the publish job below can write releases.
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  build-sing-box:
+    name: Build (${{ matrix.target.goarch }})
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - goarch: arm64
+            compiler: aarch64-linux-android35-clang
+    env:
+      BASE_TAGS: with_quic,with_ebpf,with_wireguard,with_tailscale,badlinkname,tfogo_checklinkname0
+    steps:
+      - name: Resolve core commit SHA
+        id: core-ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CORE_BRANCH: ${{ github.event.inputs.core_branch || 'core' }}
+          COMPILER: ${{ matrix.target.compiler }}
+        run: |
+          sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${CORE_BRANCH}" --jq '.sha')"
+          if [ -z "$sha" ]; then
+            echo "::error::Unable to resolve commit SHA for branch ${CORE_BRANCH}."
+            exit 1
+          fi
+          tags_hash="$(printf '%s|%s' "$BASE_TAGS" "$COMPILER" | sha256sum | cut -c1-12)"
+          echo "branch=${CORE_BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "tags_hash=${tags_hash}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache sing-box binary
+        id: core-cache
+        uses: actions/cache@v4
+        with:
+          path: sing-box.xz
+          key: sing-box-${{ matrix.target.goarch }}-${{ steps.core-ref.outputs.branch }}-${{ steps.core-ref.outputs.sha }}-r29-${{ steps.core-ref.outputs.tags_hash }}
+
+      - name: Checkout sing-box
+        if: steps.core-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.core-ref.outputs.sha }}
+          fetch-depth: 0
+          # Third-party build scripts and Go modules run in this job; don't leave a token in .git/config.
+          persist-credentials: false
+
+      - name: Setup Go
+        if: steps.core-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Android NDK
+        if: steps.core-cache.outputs.cache-hit != 'true'
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r29
+
+      - name: Build with eBPF
+        if: steps.core-cache.outputs.cache-hit != 'true'
+        env:
+          CGO_ENABLED: "1"
+          GOOS: android
+          GOARCH: ${{ matrix.target.goarch }}
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          CC: ${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.target.compiler }}
+          CGO_CFLAGS: "-O3 -DNDEBUG -fvisibility=hidden -ffunction-sections -fdata-sections"
+        run: |
+          tags="${BASE_TAGS}"
+          if tr ',' '\n' < release/DEFAULT_BUILD_TAGS_OTHERS | grep -qx with_gvisor; then
+            tags="${tags},with_gvisor"
+          fi
+          export TAGS="${tags}"
+          make build
+          "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" -s sing-box || llvm-strip -s sing-box || strip -s sing-box
+          # ARM64 BCJ filter shrinks the stripped binary by ~9% (decoded by org.tukaani:xz >= 1.10).
+          # 8 MiB dictionary: the app decodes on the Java heap
+          xz --arm64 --lzma2=preset=9e,dict=8MiB sing-box
+
+      - name: Upload sing-box binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: sing-box-arm64
+          path: sing-box.xz
+
+  build-boxd:
+    name: Build boxd
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: boxd/src/main/rust
+
+      - name: Build boxd
+        run: |
+          set -euo pipefail
+
+          min_sdk="$(sed -n 's/^[[:space:]]*const val MIN_SDK = \([0-9]\+\).*/\1/p' buildSrc/src/main/kotlin/BuildConfig.kt | head -n 1)"
+          if [ -z "$min_sdk" ]; then
+            echo "::error::Unable to read ProjectConfig.MIN_SDK from buildSrc/src/main/kotlin/BuildConfig.kt."
+            exit 1
+          fi
+          linker="${ANDROID_NDK_LATEST_HOME:?ANDROID_NDK_LATEST_HOME is not set}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${min_sdk}-clang"
+          if [ ! -x "$linker" ]; then
+            echo "::error::Android NDK linker was not found or is not executable: $linker"
+            exit 1
+          fi
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$linker"
+          cargo build --release --locked --target aarch64-linux-android --manifest-path boxd/src/main/rust/Cargo.toml
+          cp boxd/src/main/rust/target/aarch64-linux-android/release/boxd libboxd.so
+
+      - name: Upload boxd binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: boxd-arm64
+          path: libboxd.so
+          if-no-files-found: error
+
   compile:
-    name: Compile Check
+    name: Build MidoriBOX APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          # Initialize submodules before parallel Gradle sync tasks can contend for .git/config.
-          submodules: recursive
+          persist-credentials: false
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -99,5 +248,268 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk_version" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$ndk_version" >> "$GITHUB_ENV"
 
-      - name: Assemble release APKs
-        run: ./gradlew --no-daemon :app:assembleRelease
+      - name: Assemble APK
+        run: ./gradlew --no-daemon :app:assembleRelease -x lintVitalRelease -Dorg.gradle.jvmargs="-Xmx7168M -Dfile.encoding=UTF-8" -Pandroid.splits.abi.include=arm64-v8a -Psingbox.external=true -Pboxd.external=true
+
+      - name: Upload unsigned APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-unsigned
+          path: app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
+          if-no-files-found: error
+
+  package:
+    name: Package and sign APK
+    needs: [build-sing-box, build-boxd, compile]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version_code: ${{ steps.sign.outputs.version_code }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download sing-box binary
+        uses: actions/download-artifact@v8
+        with:
+          name: sing-box-arm64
+          path: sing-box
+
+      - name: Download boxd binary
+        uses: actions/download-artifact@v8
+        with:
+          name: boxd-arm64
+          path: boxd-artifact
+
+      - name: Download unsigned APK
+        uses: actions/download-artifact@v8
+        with:
+          name: apk-unsigned
+          path: app/build/outputs/apk/release
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "26"
+
+      - name: Set up Android command-line tools
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: false
+          packages: ""
+
+      - name: Install Android build-tools
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          android_sdk=(android --no-metrics --sdk="$ANDROID_HOME" sdk)
+
+          build_tools_version="$(sed -n 's/^[[:space:]]*const val BUILD_TOOLS_VERSION = "\([^"]\+\)".*/\1/p' buildSrc/src/main/kotlin/BuildConfig.kt | head -n 1)"
+          available_packages="$("${android_sdk[@]}" list --all | awk '{ print $1 }')"
+          build_tools_package="build-tools/$build_tools_version"
+
+          if ! grep -Fxq "$build_tools_package" <<< "$available_packages"; then
+            echo "::error::Android build-tools package $build_tools_package requested by ProjectConfig.BUILD_TOOLS_VERSION is not available from Android CLI."
+            exit 1
+          fi
+          "${android_sdk[@]}" install "$build_tools_package"
+          echo "ANDROID_BUILD_TOOLS_VERSION=$build_tools_version" >> "$GITHUB_ENV"
+
+      - name: Insert boxd and sing-box
+        run: |
+          set -euo pipefail
+          export TZ=UTC
+
+          apk="$PWD/app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk"
+          payloads=(lib/arm64-v8a/libboxd.so assets/sing-box/sing-box.xz)
+          entries="$(unzip -Z1 "$apk")"
+          for payload in "${payloads[@]}"; do
+            if grep -Fxq "$payload" <<< "$entries"; then
+              echo "::error::APK already contains $payload."
+              exit 1
+            fi
+          done
+
+          staging="$(mktemp -d)"
+          trap 'rm -rf "$staging"' EXIT
+          mkdir -p "$staging/lib/arm64-v8a" "$staging/assets/sing-box"
+          cp boxd-artifact/libboxd.so "$staging/${payloads[0]}"
+          cp sing-box/sing-box.xz "$staging/${payloads[1]}"
+          (
+            cd "$staging"
+            touch -t 198101010101 "${payloads[@]}"
+            zip -X -9 "$apk" "${payloads[@]}"
+          )
+          listing="$(unzip -lv "$apk" "${payloads[@]}")"
+          printf '%s\n' "$listing"
+          if ! awk '$2 ~ /^Defl:/ { count++ } END { exit (count != 2) }' <<< "$listing"; then
+            echo "::error::APK must contain both boxd and sing-box as deflated entries."
+            exit 1
+          fi
+
+      - name: Sign APK
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Signing secret for $name is not configured."
+              exit 1
+            fi
+          done
+          keystore="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$keystore"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          APK="app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk"
+          SIGNED="app/build/outputs/apk/release/app-arm64-v8a-release-signed.apk"
+          zipalign="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION/zipalign"
+          apksigner="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION/apksigner"
+
+          if [ ! -x "$zipalign" ]; then
+            echo "::error::zipalign was not found in Android build-tools."
+            exit 1
+          fi
+          if [ ! -x "$apksigner" ]; then
+            echo "::error::apksigner was not found in Android build-tools."
+            exit 1
+          fi
+          "$zipalign" -p -f 4 "$APK" "${APK}.aligned"
+          # env: keeps passwords out of the process argument list.
+          "$apksigner" -J-enable-native-access=ALL-UNNAMED sign \
+            --ks "$keystore" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass env:KEY_PASSWORD \
+            --out "$SIGNED" \
+            "${APK}.aligned"
+          "$apksigner" -J-enable-native-access=ALL-UNNAMED verify "$SIGNED"
+          mv "$SIGNED" "$APK"
+          VERSION_CODE=$(git rev-list --count HEAD)
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          RENAMED="app/build/outputs/apk/release/MidoriBOX-${VERSION_CODE}-arm64-v8a-release.apk"
+          mv "$APK" "$RENAMED"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: MidoriBOX-${{ env.VERSION_CODE }}
+          path: app/build/outputs/apk/release/MidoriBOX-${{ env.VERSION_CODE }}-arm64-v8a-release.apk
+          if-no-files-found: error
+          archive: false
+
+  publish:
+    name: Publish ci-latest release
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # A newer push must not cancel this job between removing old assets and finishing the new release.
+    concurrency:
+      group: publish-ci-latest
+      cancel-in-progress: false
+    env:
+      VERSION_CODE: ${{ needs.package.outputs.version_code }}
+
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v8
+        with:
+          pattern: MidoriBOX-${{ needs.package.outputs.version_code }}*
+          merge-multiple: true
+          path: apk
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk_file="$(find apk -name "MidoriBOX-${VERSION_CODE}-arm64-v8a-release.apk" -print -quit)"
+          if [ -z "$apk_file" ]; then
+            echo "::error::Signed APK for VERSION_CODE=${VERSION_CODE} was not found."
+            exit 1
+          fi
+          apk_name="$(basename "$apk_file")"
+          commit_subject="$(gh api "repos/${GH_REPO}/commits/${GITHUB_SHA}" --jq '.commit.message | split("\n")[0]')"
+          # The in-app updater parses the trailing commit hash.
+          release_notes="Release Build (${VERSION_CODE}): ${commit_subject} (${GITHUB_SHA::7})"
+
+          gh_retry() {
+            local n=1 max=5 delay=5
+            while true; do
+              if "$@"; then
+                return 0
+              elif [[ $n -lt $max ]]; then
+                ((n++))
+                echo "Command '$1' failed. Retrying in $delay seconds..." >&2
+                sleep $delay
+                delay=$((delay * 2))
+              else
+                echo "Command '$1' failed after $max attempts." >&2
+                return 1
+              fi
+            done
+          }
+
+          check_release() {
+            local n=1 max=5 delay=5
+            while true; do
+              local err exit_code
+              err=$(gh release view ci-latest 2>&1 >/dev/null) && exit_code=0 || exit_code=$?
+              if [[ $exit_code -eq 0 ]]; then return 0; fi
+              if [[ "$err" == *"release not found"* || "$err" == *"HTTP 404"* ]]; then return 1; fi
+              if [[ $n -lt $max ]]; then
+                ((n++))
+                echo "gh release view failed: $err. Retrying in $delay seconds..." >&2
+                sleep $delay
+                delay=$((delay * 2))
+              else
+                echo "gh release view failed after $max attempts: $err" >&2
+                return 2
+              fi
+            done
+          }
+
+          release_status=0
+          check_release || release_status=$?
+          if [[ $release_status -eq 2 ]]; then exit 1; fi
+
+          if [[ $release_status -eq 0 ]]; then
+            # Move the tag to this commit; `gh release edit --target` only applies when the tag is created.
+            gh_retry gh api -X PATCH "repos/${GH_REPO}/git/refs/tags/ci-latest" -f sha="$GITHUB_SHA" -F force=true
+
+            # Upload first, then prune: the release never lacks an installable APK.
+            gh_retry gh release upload ci-latest "$apk_file" --clobber
+            gh_retry gh release edit ci-latest \
+              --title "MidoriBOX (${VERSION_CODE})" \
+              --notes "$release_notes" \
+              --prerelease=false \
+              --latest
+            assets=$(gh_retry gh release view ci-latest --json assets --jq '.assets[].name')
+            while IFS= read -r asset; do
+              if [[ -n "$asset" && "$asset" == *.apk && "$asset" != "$apk_name" ]]; then
+                echo "Removing previous release asset: $asset"
+                gh_retry gh release delete-asset ci-latest "$asset" -y
+              fi
+            done <<< "$assets"
+          else
+            gh_retry gh release create ci-latest "$apk_file" \
+              --target "$GITHUB_SHA" \
+              --title "MidoriBOX (${VERSION_CODE})" \
+              --notes "$release_notes" \
+              --latest
+          fi

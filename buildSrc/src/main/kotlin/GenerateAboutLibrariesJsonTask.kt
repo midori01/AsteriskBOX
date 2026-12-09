@@ -36,7 +36,7 @@ abstract class GenerateAboutLibrariesJsonTask : DefaultTask() {
 fun aboutLibrariesJson(project: Project): Provider<String> =
     project.providers.provider {
         val library =
-            { id: String, version: String?, name: String, description: String, website: String, scmUrl: String, licenses: List<String> ->
+            { id: String, version: String, name: String, description: String, website: String, scmUrl: String, licenses: List<String> ->
                 mapOf(
                     "uniqueId" to id,
                     "artifactVersion" to version,
@@ -73,18 +73,6 @@ fun aboutLibrariesJson(project: Project): Provider<String> =
                         listOf("Apache-2.0"),
                     )
                 },
-            "com.github.asterisk4magisk:libbox" to
-                { version: String ->
-                    library(
-                        "com.github.asterisk4magisk:libbox",
-                        version,
-                        "AndroidLibBoxLite",
-                        "Pinned Android JNI and command API bindings for sing-box.",
-                        "https://github.com/Asterisk4Magisk/AndroidLibBoxLite",
-                        "https://github.com/Asterisk4Magisk/AndroidLibBoxLite",
-                        listOf("LGPL-3.0"),
-                    )
-                },
         )
         val bundledRuntimeLibraries = listOf(
             library(
@@ -97,25 +85,13 @@ fun aboutLibrariesJson(project: Project): Provider<String> =
                 listOf("MIT"),
             ),
             library(
+                "github:reF1nd/sing-box-releases",
+                ProjectConfig.SING_BOX_VERSION,
+                "sing-box reF1nd build",
+                "A reF1nd build of the sing-box proxy platform used by AsteriskBOX ROOT modes.",
+                "https://github.com/reF1nd/sing-box-releases",
+                "https://github.com/reF1nd/sing-box-releases",
                 listOf("GPL-3.0"),
-            ),
-            library(
-                "github:reF1nd/sing-box",
-                null,
-                "sing-box (reF1nd)",
-                "The sing-box proxy core shared by VPN and ROOT through AndroidLibBoxLite.",
-                "https://github.com/reF1nd/sing-box",
-                "https://github.com/reF1nd/sing-box",
-                listOf("GPL-3.0"),
-            ),
-            library(
-                "github:heiher/hev-socks5-tunnel",
-                ProjectConfig.HEV_SOCKS5_TUNNEL_VERSION,
-                "hev-socks5-tunnel",
-                "A tun2socks tunnel that forwards TUN traffic to a SOCKS5 server.",
-                "https://github.com/heiher/hev-socks5-tunnel",
-                "https://github.com/heiher/hev-socks5-tunnel",
-                listOf("MIT"),
             ),
         )
 

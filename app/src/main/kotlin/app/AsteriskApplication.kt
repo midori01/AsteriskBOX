@@ -317,6 +317,15 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
                 if (result is ResourceFileUpdateResult.Success) runningConfigurationApplier.request()
             }
         }
+        // Boot scripts, tiles and broadcasts can start the proxy without the UI ever composing
+        // ResourceFileSynchronizer, so make sure the bundled core is extracted at process start too.
+        appScope.launch {
+            runCatching {
+                resourceFileUseCase.restoreBundledDefaults(stateStore.state.value.resourceFileSource)
+            }.onFailure { error ->
+                AndroidAppLogger.warn("AsteriskApplication", "Failed to restore bundled resources", error)
+            }
+        }
         appScope.launch {
             val scheduler = ResourceAutoUpdateScheduler(applicationContext)
             stateStore.state

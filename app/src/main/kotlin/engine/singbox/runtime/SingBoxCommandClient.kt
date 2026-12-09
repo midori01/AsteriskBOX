@@ -83,7 +83,7 @@ internal class SingBoxCommandClient(
     private val connectionsLock = Any()
     private val connectionMap = linkedMapOf<String, MutableConnection>()
 
-    var version: String = ProjectInfo.ANDROID_LIB_BOX_LITE_VERSION
+    var version: String = ProjectInfo.SING_BOX_VERSION
         private set
 
     @JvmOverloads
