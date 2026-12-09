@@ -26,7 +26,7 @@ internal fun ManagedOutboundChoice.localizedLabel(includeGroupName: Boolean = tr
         ManagedOutboundChoiceKind.Selector ->
             stringResource(R.string.selector_type_selector)
         ManagedOutboundChoiceKind.UrlTest ->
-            stringResource(R.string.selector_type_urltest)
+            stringResource(if (isFailover) R.string.selector_type_failover else R.string.selector_type_urltest)
         ManagedOutboundChoiceKind.Endpoint ->
             stringResource(R.string.outbound_choice_type_endpoint)
         else -> null

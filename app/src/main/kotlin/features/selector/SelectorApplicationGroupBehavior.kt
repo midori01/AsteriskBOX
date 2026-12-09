@@ -14,6 +14,7 @@ internal enum class SelectorTargetKind {
     GroupSelector,
     Selector,
     UrlTest,
+    Failover,
     Direct,
     Endpoint,
     Outbound,
@@ -25,6 +26,7 @@ internal data class SelectorTarget(
     val tag: String,
     val label: String,
     val groupName: String? = null,
+    val protocolType: String? = null,
     val kind: SelectorTargetKind,
 ) {
     val reference = if (kind == SelectorTargetKind.GroupSelector) groupSelectorReference(tag) else tag
@@ -35,13 +37,13 @@ internal fun buildSelectorTargets(choices: List<ManagedOutboundChoice>): List<Se
         val kind = when (choice.kind) {
             ManagedOutboundChoiceKind.Group -> SelectorTargetKind.Group
             ManagedOutboundChoiceKind.Selector -> SelectorTargetKind.Selector
-            ManagedOutboundChoiceKind.UrlTest -> SelectorTargetKind.UrlTest
+            ManagedOutboundChoiceKind.UrlTest -> if (choice.isFailover) SelectorTargetKind.Failover else SelectorTargetKind.UrlTest
             ManagedOutboundChoiceKind.Outbound -> SelectorTargetKind.Outbound
             ManagedOutboundChoiceKind.Endpoint -> SelectorTargetKind.Endpoint
             ManagedOutboundChoiceKind.Direct -> SelectorTargetKind.Direct
             ManagedOutboundChoiceKind.GlobalSelector -> SelectorTargetKind.GlobalSelector
         }
-        val target = SelectorTarget(choice.tag, choice.label, choice.groupName, kind)
+        val target = SelectorTarget(tag = choice.tag, label = choice.label, groupName = choice.groupName, kind = kind)
         add(target)
         if (kind == SelectorTargetKind.Group) add(target.copy(kind = SelectorTargetKind.GroupSelector))
     }
