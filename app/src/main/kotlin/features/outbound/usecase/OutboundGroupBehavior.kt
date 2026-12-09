@@ -37,12 +37,42 @@ internal fun AppState.withSavedOutboundGroup(group: OutboundGroupState): AppStat
     ) {
         updated.withReplacedManagedTag(previousSelectorTag, savedSelectorTag)
     } else updated
-    if (previous?.enabled != true || savedGroup.enabled) return referenceUpdated
-
-    val removedTags = outbounds
-        .filter { outbound -> outbound.groupId == savedGroup.id }
-        .mapTo(mutableSetOf()) { outbound -> outbound.tag }
-    removedTags += managedOutboundGroupSelectorTag(savedGroup.id, savedGroup.name)
-    removedTags += managedOutboundGroupSelectorTag(previous.id, previous.name)
-    return referenceUpdated.withRemovedManagedOutboundTags(removedTags)
+    if (previous?.enabled == true && !savedGroup.enabled) {
+        val removedTags = outbounds
+            .filter { outbound -> outbound.groupId == savedGroup.id }
+            .mapTo(mutableSetOf()) { outbound -> outbound.tag }
+        removedTags += managedOutboundGroupSelectorTag(savedGroup.id, savedGroup.name)
+        removedTags += managedOutboundGroupSelectorTag(previous.id, previous.name)
+        return referenceUpdated.withRemovedManagedOutboundTags(removedTags)
+    }
+    if (previous?.exposeSelector != false && !savedGroup.exposeSelector) {
+        val removedGroupTags = setOfNotNull(
+            managedOutboundGroupSelectorTag(savedGroup.id, savedGroup.name),
+            previous?.let { managedOutboundGroupSelectorTag(it.id, it.name) },
+        )
+        val groupMemberTags = referenceUpdated.outbounds
+            .filter { outbound -> outbound.groupId == savedGroup.id }
+            .map { outbound -> outbound.tag }
+            .distinct()
+        val expandedSelectors = referenceUpdated.selectors.map { selector ->
+            if (selector.outbounds.any(removedGroupTags::contains)) {
+                val expanded = selector.outbounds.flatMap { member ->
+                    if (member in removedGroupTags) groupMemberTags else listOf(member)
+                }.distinct()
+                selector.copy(
+                    outbounds = expanded,
+                    default = if (selector.default in removedGroupTags) {
+                        expanded.firstOrNull().orEmpty()
+                    } else {
+                        selector.default
+                    },
+                )
+            } else {
+                selector
+            }
+        }
+        return referenceUpdated.copy(selectors = expandedSelectors)
+            .withRemovedManagedOutboundTags(removedGroupTags)
+    }
+    return referenceUpdated
 }

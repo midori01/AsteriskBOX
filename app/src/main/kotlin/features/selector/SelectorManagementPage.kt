@@ -155,12 +155,14 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
     val failoverLabel = stringResource(R.string.selector_type_failover)
     val managedGroups = remember(appState.outboundGroups, appState.outbounds, normalizedQuery) {
         appState.outboundGroups.filter { group ->
-            normalizedQuery.isEmpty() ||
-                group.name.contains(normalizedQuery, ignoreCase = true) ||
-                appState.outbounds.any { outbound ->
-                    outbound.groupId == group.id &&
-                        outbound.remarks.contains(normalizedQuery, ignoreCase = true)
-                }
+            group.exposeSelector && (
+                normalizedQuery.isEmpty() ||
+                    group.name.contains(normalizedQuery, ignoreCase = true) ||
+                    appState.outbounds.any { outbound ->
+                        outbound.groupId == group.id &&
+                            outbound.remarks.contains(normalizedQuery, ignoreCase = true)
+                    }
+                )
         }
     }
     val customSelectors = remember(
