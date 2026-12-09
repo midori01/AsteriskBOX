@@ -60,6 +60,9 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.LocalHomeRadarCache
@@ -350,6 +353,7 @@ internal fun HomeRadarMapBackdrop(
     hintBounds: () -> Rect,
     hudWidth: () -> Float,
     hudBottomY: () -> Float = { Float.NaN },
+    requestsPaneEdge: Float,
     running: Boolean,
     systemVpnMode: HomeSystemVpnMode,
     exitCountryCode: String?,
@@ -552,6 +556,15 @@ internal fun HomeRadarMapBackdrop(
         } while (mapCache.hasMovingArcs || trackedFlows.any { !it.present || it.visibility < 1f })
     }
 
+    val fadeWidth = with(LocalDensity.current) { 64.dp.toPx() }
+    val direction = LocalLayoutDirection.current
+    val paneFade = remember(requestsPaneEdge, fadeWidth, direction) {
+        if (requestsPaneEdge.isNaN()) null else Brush.horizontalGradient(
+            colors = listOf(Color.Black, Color.Transparent),
+            startX = requestsPaneEdge + if (direction == LayoutDirection.Ltr) -fadeWidth else fadeWidth,
+            endX = requestsPaneEdge,
+        )
+    }
     Spacer(
         modifier = modifier.drawBehind {
             val center = centerOffset()
@@ -577,6 +590,7 @@ internal fun HomeRadarMapBackdrop(
                 outerRadius = radius,
                 mapRadius = mapRadius,
                 hudBottomY = hudBottomY(),
+                paneFade = paneFade,
                 hintBounds = hintBounds(),
                 hudWidth = hudWidth(),
                 mapAlpha = mapAlpha,
@@ -850,6 +864,7 @@ internal class HomeRadarMapCache {
         outerRadius: Float,
         mapRadius: Float,
         hudBottomY: Float,
+        paneFade: Brush?,
         hintBounds: Rect,
         hudWidth: Float,
         mapAlpha: Float,
@@ -1073,6 +1088,9 @@ internal class HomeRadarMapCache {
                     size = Size(size.width, fadeBottomY),
                     blendMode = BlendMode.DstIn,
                 )
+                if (paneFade != null) {
+                    drawRect(paneFade, size = layerBounds.size, blendMode = BlendMode.DstIn)
+                }
                 canvas.restore()
             }
 

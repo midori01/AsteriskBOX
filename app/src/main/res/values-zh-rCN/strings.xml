@@ -89,11 +89,15 @@
     <string name="home_hero_vpn_exit">VPN 接管</string>
     <string name="home_hero_vpn_upstream">VPN 前置</string>
     <string name="home_hero_running">运行中</string>
+    <string name="home_requests_endpoint_bypass_empty">VPN 端点绕过已生效，当前流量不经过 sing-box 核心</string>
+    <string name="home_requests_open_full">打开完整连接监控</string>
     <string name="home_requests_sort_newest">最新</string>
+    <string name="home_requests_sort_rate">速率</string>
     <string name="home_radar_summary">出口 %1$s。目的地国家和地区数：%2$d。%3$s</string>
     <string name="home_radar_enter_hint">双击进入自由模式</string>
     <string name="home_radar_exit_hint">再次双击退出自由模式</string>
     <string name="home_radar_recenter">重新居中</string>
+    <string name="home_requests_title">请求</string>
     <string name="home_hero_start_failed">启动失败</string>
     <string name="home_hero_not_running">未运行</string>
     <string name="home_stat_session_traffic">流量</string>
@@ -1623,6 +1627,8 @@
     <string name="option_dark">深色</string>
     <string name="option_english">English</string>
     <string name="option_follow_system">跟随系统</string>
+    <string name="option_japanese">日本語</string>
+    <string name="option_korean">한국어</string>
     <string name="option_light">浅色</string>
     <string name="option_nav_bar_classic">经典</string>
     <string name="option_nav_bar_compact">紧凑</string>

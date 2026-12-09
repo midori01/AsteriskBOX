@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +79,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -129,6 +131,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import ui.LocalSystemBarOverride
+import ui.components.AsteriskModalBottomSheet
 import ui.components.AsteriskScaffold
 import ui.theme.LocalReduceMotion
 import ui.icons.AsteriskIcons as Icons
@@ -419,6 +422,7 @@ fun SingBoxDashboardPage(
     )
     var rootOriginInRoot by remember { mutableStateOf(Offset.Zero) }
     var radarCenterInRoot by remember { mutableStateOf(Offset.Unspecified) }
+    var requestsPaneEdge by remember { mutableFloatStateOf(Float.NaN) }
     var radarOuterRadiusPx by remember { mutableFloatStateOf(0f) }
     var radarHudBottomInRoot by remember { mutableFloatStateOf(Float.NaN) }
     var capsuleWidth by remember { mutableFloatStateOf(0f) }
@@ -636,6 +640,7 @@ fun SingBoxDashboardPage(
             hintBounds = { hintBounds },
             hudWidth = { maxOf(capsuleWidth, clockWidth) },
             hudBottomY = { radarHudBottomInRoot - rootOriginInRoot.y },
+            requestsPaneEdge = requestsPaneEdge,
             running = appState.proxyRunning,
             systemVpnMode = systemVpnState.mode,
             exitCountryCode = monitoringOverviewState.exitCountryCode,
@@ -664,6 +669,7 @@ fun SingBoxDashboardPage(
                     contentPadding.calculateStartPadding(layoutDirection) - contentPadding.calculateEndPadding(layoutDirection)
                 val isWide = (LocalIsWideScreen.current || maxWidth > maxHeight) &&
                     paneWidth >= 600.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.35f)
+                val requestsState = rememberSaveableStateHolder()
                 val statusBarExtra = (statusBarTop - contentPadding.calculateTopPadding()).coerceAtLeast(0.dp)
                 val listPadding = pageListPadding(
                     contentPadding,
@@ -779,6 +785,9 @@ fun SingBoxDashboardPage(
                 }
 
                 if (isWide) {
+                    DisposableEffect(Unit) {
+                        onDispose { requestsPaneEdge = Float.NaN }
+                    }
                     val wideVerticalPadding = PaddingValues(
                         top = listPadding.calculateTopPadding(),
                         bottom = listPadding.calculateBottomPadding(),
@@ -805,9 +814,42 @@ fun SingBoxDashboardPage(
                                 modifier = Modifier.weight(1f),
                                 contentPadding = wideVerticalPadding,
                             )
+                            requestsState.SaveableStateProvider("homeRequests") {
+                                HomeRequestsPane(
+                                    destination = radarCamera.selected,
+                                    onClearDestination = { radarCamera.selected = null },
+                                    appState = appState,
+                                    endpointBypassActive = systemVpnState.isEndpointBypass,
+                                    modifier = Modifier
+                                        .weight(if (paneWidth >= 960.dp) 1.15f else 1f)
+                                        .fillMaxHeight()
+                                        .padding(wideVerticalPadding)
+                                        .onGloballyPositioned { pane ->
+                                            val left = pane.positionInRoot().x - rootOriginInRoot.x
+                                            requestsPaneEdge = if (layoutDirection == LayoutDirection.Ltr) left else left + pane.size.width
+                                        },
+                                )
+                            }
                         }
                     }
                 } else {
+                    AsteriskModalBottomSheet(
+                        show = radarCamera.selected != null && navigator.current() is AppRoute.Main,
+                        allowPartialExpansion = true,
+                        foldedDismissGestures = true,
+                        modifier = Modifier.fillMaxHeight(0.9f),
+                        onDismissRequest = { radarCamera.selected = null },
+                    ) {
+                        BackHandler { radarCamera.selected = null }
+                        val destination = remember { radarCamera.selected }
+                        HomeRequestsPane(
+                            appState = appState,
+                            destination = destination,
+                            inBottomSheet = true,
+                            onClearDestination = { radarCamera.selected = null },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                     HomePortraitDashboardColumn(
                         scrollState = narrowScrollState,
                         modifier = Modifier.fillMaxSize(),
