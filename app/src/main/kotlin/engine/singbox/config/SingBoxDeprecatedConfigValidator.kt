@@ -26,7 +26,7 @@ internal object SingBoxDeprecatedConfigValidator {
     private fun validateExperimental(experimental: JsonObject?) {
         if (experimental == null) return
         experimental.forEach { [name, _] ->
-            if (name != "cache_file") {
+            if (name !in AllowedExperimentalFields) {
                 deprecated("/experimental/${jsonPointerToken(name)}")
             }
         }
@@ -175,6 +175,11 @@ internal object SingBoxDeprecatedConfigValidator {
 
 private fun jsonPointerToken(value: String): String =
     value.replace("~", "~0").replace("/", "~1")
+
+private val AllowedExperimentalFields = setOf(
+    "cache_file",
+    "urltest_unified_delay",
+)
 
 private val AllowedCacheFileFields = setOf(
     "enabled",

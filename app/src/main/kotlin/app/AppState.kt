@@ -62,7 +62,7 @@ data class AppState(
     val selectors: List<SingBoxSelectorState> = emptyList(),
     val nextSelectorId: Int = 1,
     val selectorSelections: Map<String, String> = emptyMap(),
-    val routeAutoDetectInterface: Boolean = false,
+    val routeAutoDetectInterface: Boolean = true,
     val routeOverrideAndroidVpn: Boolean = false,
     val routeDefaultNetworkStrategy: String = "",
     val routeDefaultNetworkTypes: List<String> = emptyList(),
@@ -124,7 +124,7 @@ data class AppState(
     val snifferProtocols: List<String> = DefaultSingBoxSnifferProtocols,
     val snifferTimeout: String = DefaultSingBoxSnifferTimeout,
 
-    val enableIpv6: Boolean = false,
+    val enableIpv6: Boolean = true,
     val enableIpv6Prefer: Boolean = false,
 
     val dnsFinal: String = DefaultSingBoxDnsFinal,
@@ -199,7 +199,7 @@ internal fun AppState.runtimeConfigChangedFrom(previous: AppState): Boolean {
     if (dynamicVpnTetheringBypass != previous.dynamicVpnTetheringBypass ||
         (dynamicVpnTetheringBypass && tunSharedNetworkInterfaces != previous.tunSharedNetworkInterfaces)
     ) return true
-    return false
+    return connectionTestUnifiedDelay != previous.connectionTestUnifiedDelay
 }
 
 /** Marks the running core as stale after an outbound-side edit. */
