@@ -153,6 +153,7 @@
     <string name="monitor_connections_download">下载</string>
     <string name="monitor_connections_empty">暂无活动连接</string>
     <string name="monitor_connections_focus_routes">代理 %1$d · 直连 %2$d</string>
+    <string name="monitor_connections_inbound">入站</string>
     <string name="monitor_connections_network">网络协议</string>
     <string name="monitor_connections_no_match">没有匹配的连接</string>
     <string name="monitor_connections_pause">暂停连接监控</string>
@@ -236,7 +237,6 @@
     <string name="monitor_traffic_local_notice">流量历史仅记录在应用私有本地存储中，不会发送到探测服务或订阅源。</string>
     <string name="monitor_traffic_runtime">运行时长</string>
     <string name="monitor_traffic_session">本次服务累计</string>
-    <string name="monitor_traffic_session_total">本次合计</string>
     <string name="monitor_traffic_title">流量统计</string>
     <string name="monitor_traffic_today">今日总量</string>
     <string name="monitor_traffic_total">合计</string>

@@ -103,9 +103,10 @@ import utils.toReadableBytes
 import ui.icons.AsteriskIcons as Icons
 
 private enum class ConnectionMonitorTab(val routeFilter: ConnectionRouteKind? = null) {
-    App,
+    All,
     Proxy(ConnectionRouteKind.Proxy),
     Direct(ConnectionRouteKind.Direct),
+    App,
     Dns;
 
     val replacesConnections: Boolean
@@ -130,11 +131,11 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
     val tabs = remember(dnsAvailable) {
         ConnectionMonitorTab.entries.filter { it != ConnectionMonitorTab.Dns || dnsAvailable == true }
     }
-    var selectedTab by rememberSaveable { mutableStateOf(ConnectionMonitorTab.App) }
-    val tab = selectedTab.takeIf { it in tabs } ?: ConnectionMonitorTab.App
+    var selectedTab by rememberSaveable { mutableStateOf(ConnectionMonitorTab.All) }
+    val tab = selectedTab.takeIf { it in tabs } ?: ConnectionMonitorTab.All
     LaunchedEffect(dnsAvailable) {
         if (dnsAvailable == false && selectedTab == ConnectionMonitorTab.Dns) {
-            selectedTab = ConnectionMonitorTab.App
+            selectedTab = ConnectionMonitorTab.All
         }
     }
     val showDns = tab == ConnectionMonitorTab.Dns
@@ -238,7 +239,7 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
         connection: SingBoxConnection,
         modifier: Modifier = Modifier,
     ) {
-        val app = if (tab.routeFilter != null) {
+        val app = if (tab != ConnectionMonitorTab.App) {
             key(connection.uid, connection.process, connection.processPath) {
                 val identity by produceState<ConnectionAppIdentity?>(null, appResolver) {
                     value = withContext(ConnectionAppLookupDispatcher) { appResolver.resolve(connection) }
@@ -704,7 +705,8 @@ private fun ConnectionCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = listOf(
+                    text = listOfNotNull(
+                        connection.inboundType.takeIf { it.isNotBlank() },
                         connection.network.uppercase().ifBlank { stringResource(R.string.common_unknown) },
                         formatDuration(connection.startedAtMillis, detectedClosedAt),
                     ).joinToString(" · "),
@@ -754,6 +756,7 @@ private fun ConnectionDetails(
         )
     }
     DetailRow(stringResource(R.string.monitor_connections_source), connection.sourceAddress)
+    DetailRow(stringResource(R.string.monitor_connections_inbound), connection.inboundType)
     DetailRow(stringResource(R.string.monitor_connections_target), connection.destinationAddress)
     DetailRow(stringResource(R.string.monitor_connections_process), connection.process)
     DetailRow(stringResource(R.string.monitor_connections_network), connection.network.uppercase())
@@ -804,9 +807,10 @@ internal fun StatusCard(message: String, loading: Boolean = false) {
 @Composable
 private fun connectionMonitorTabLabel(tab: ConnectionMonitorTab): String = stringResource(
     when (tab) {
-        ConnectionMonitorTab.App -> R.string.monitor_filter_app
+        ConnectionMonitorTab.All -> R.string.common_all
         ConnectionMonitorTab.Proxy -> R.string.monitor_filter_proxy
         ConnectionMonitorTab.Direct -> R.string.monitor_filter_direct
+        ConnectionMonitorTab.App -> R.string.monitor_filter_app
         ConnectionMonitorTab.Dns -> R.string.monitor_filter_dns
     },
 )

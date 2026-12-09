@@ -317,6 +317,13 @@ internal class MonitoringRepository(
                         ),
                     )
                 }
+                val nextDelayMillis = if (baseline == null && reading != null) {
+                    minOf(intervalMillis, InitialCpuSampleGapMillis)
+                } else {
+                    intervalMillis
+                }
+                delay(nextDelayMillis.milliseconds)
+                continue
             }
             delay(intervalMillis.milliseconds)
         }
@@ -335,7 +342,8 @@ internal class MonitoringRepository(
                     )
                 }
             } else if (appState.runMode.isRootRunMode()) {
-                val memoryBytes = singBoxRuntime.refreshMemoryNow(appState)
+                val statusMemoryBytes = singBoxRuntime.state.value.memory.inUseBytes.takeIf { it > 0L }
+                val memoryBytes = singBoxRuntime.refreshMemoryNow(appState) ?: statusMemoryBytes
                 val memoryLimitBytes = singBoxRuntime.state.value.memory.osLimitBytes.takeIf { it > 0L }
                 mutableState.update { current ->
                     val latestAppState = stateStore.state.value
@@ -348,6 +356,10 @@ internal class MonitoringRepository(
                             memoryLimitBytes = memoryLimitBytes ?: current.resource.memoryLimitBytes,
                         ),
                     )
+                }
+                if (mutableState.value.resource.memoryBytes == null) {
+                    delay(minOf(intervalMillis, FastInitialRetryMillis).milliseconds)
+                    continue
                 }
             }
             delay(intervalMillis.milliseconds)
@@ -418,7 +430,10 @@ internal class MonitoringRepository(
     ) {
         while (currentCoroutineContext().isActive) {
             refreshConnections(includeDetails)
-            delay(intervalMillis.milliseconds)
+            val appState = stateStore.state.value
+            val needsFastRetry = appState.proxyRunning && mutableState.value.connections.activeCount == null
+            val nextDelay = if (needsFastRetry) minOf(intervalMillis, FastInitialRetryMillis) else intervalMillis
+            delay(nextDelay.milliseconds)
         }
     }
 
@@ -655,4 +670,6 @@ private fun List<SingBoxConnection>.sumKnownRates(selector: (SingBoxConnection) 
 }
 
 private const val MemoryMonitoringIntervalMillis = 3_000L
+private const val InitialCpuSampleGapMillis = 250L
+private const val FastInitialRetryMillis = 300L
 private const val LogTag = "MonitoringRepository"

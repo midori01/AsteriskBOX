@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
@@ -81,6 +82,7 @@ internal class SingBoxRuntimeRepository(
     private var generation = 0L
     @Volatile
     private var latestConnections = SingBoxConnectionsState()
+    private val mutableConnectionsRevision = MutableStateFlow(0L)
     @Volatile
     private var desiredMode = "rule"
     @Volatile
@@ -141,6 +143,7 @@ internal class SingBoxRuntimeRepository(
             appScope.launch(Dispatchers.IO) { previous.disconnect() }
         }
         latestConnections = SingBoxConnectionsState()
+        mutableConnectionsRevision.value = 0L
         if (resetSnapshots) {
             synchronized(trafficHistoryLock) { trafficHistory.clear() }
         }
@@ -164,34 +167,50 @@ internal class SingBoxRuntimeRepository(
         }
     }
 
-    suspend fun refresh(appState: AppState): Result<Unit> = runCatching {
-        requireActiveSession(appState)
+    suspend fun refresh(appState: AppState): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            requireActiveSession(appState)
+            Unit
+        }
     }
 
-    suspend fun refreshProxies(appState: AppState): Result<Unit> = runCatching {
-        requireActiveSession(appState)
-        require(state.value.proxies.updatedAtMillis > 0L) { "sing-box proxy groups are not available" }
+    suspend fun refreshProxies(appState: AppState): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            requireActiveSession(appState)
+            require(state.value.proxies.updatedAtMillis > 0L) { "sing-box proxy groups are not available" }
+        }
     }
 
     suspend fun readRunningProxyGroups(appState: AppState): SingBoxProxiesState? =
         SingBoxCommandClient.readProxyGroups(appState.commandTarget())
 
-    suspend fun getConnections(appState: AppState): Result<SingBoxConnectionsState> = runCatching {
-        requireActiveSession(appState)
-        latestConnections
+    suspend fun getConnections(appState: AppState): Result<SingBoxConnectionsState> = withContext(Dispatchers.IO) {
+        runCatching {
+            requireActiveSession(appState)
+            if (latestConnections.updatedAtMillis == 0L) {
+                val _ = withTimeoutOrNull(1_500L) {
+                    mutableConnectionsRevision.first { it > 0L }
+                }
+            }
+            latestConnections
+        }
     }
 
     suspend fun getConnectionCounts(appState: AppState): Result<ConnectionCounts> =
         getConnections(appState).map { it.connections.connectionCounts() }
 
-    suspend fun closeConnection(appState: AppState, connectionId: String): Result<Boolean> = runCatching {
-        val active = requireActiveSession(appState)
-        active.closeConnection(connectionId)
-        true
+    suspend fun closeConnection(appState: AppState, connectionId: String): Result<Boolean> = withContext(Dispatchers.IO) {
+        runCatching {
+            val active = requireActiveSession(appState)
+            active.closeConnection(connectionId)
+            true
+        }
     }
 
-    suspend fun closeAllConnections(appState: AppState): Result<Unit> = runCatching {
-        requireActiveSession(appState).closeConnections()
+    suspend fun closeAllConnections(appState: AppState): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            requireActiveSession(appState).closeConnections()
+        }
     }
 
     suspend fun patchMode(appState: AppState): Result<Unit> = runCatching {
@@ -294,8 +313,8 @@ internal class SingBoxRuntimeRepository(
         }
     }
 
-    suspend fun refreshMemoryNow(appState: AppState): Long? {
-        return runCatching {
+    suspend fun refreshMemoryNow(appState: AppState): Long? = withContext(Dispatchers.IO) {
+        runCatching {
             requireActiveSession(appState)
             state.value.memory.inUseBytes.takeIf { it > 0L }
         }.getOrNull()
@@ -322,6 +341,7 @@ internal class SingBoxRuntimeRepository(
             sessionObservation = observation
             if (!sameTarget || observation == RuntimeObservation.Overlay) {
                 latestConnections = SingBoxConnectionsState()
+                mutableConnectionsRevision.value = 0L
             }
             next = SingBoxCommandClient(
                 target,
@@ -525,6 +545,7 @@ internal class SingBoxRuntimeRepository(
                 synchronized(sessionLock) {
                     if (generation == listenerGeneration) {
                         latestConnections = connections
+                        mutableConnectionsRevision.value = connections.updatedAtMillis
                     }
                 }
             }
