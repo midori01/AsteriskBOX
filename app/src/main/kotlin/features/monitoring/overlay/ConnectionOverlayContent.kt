@@ -394,7 +394,10 @@ private fun OverlayRankings(
                         monitoring, selection, onSelect, onCloseConnection.takeIf { active && content == dimension },
                     )
                 }
-                OverlayDimension.Dns -> OverlayDnsRanking(monitoring, selection, onSelect)
+                OverlayDimension.Dns -> {
+                    ObserveMonitoring(MonitoringIntent.Dns, repository = monitoring)
+                    OverlayDnsRanking(monitoring, selection, onSelect)
+                }
             }
         }
     }
@@ -903,21 +906,20 @@ private fun OverlayDnsRanking(
 ) {
     val ranking by remember(monitoring, selectedDomain) {
         monitoring.dns.map { summary ->
-            Triple(summary.status, summary.unsupported, rankOverlayDns(summary.records, selectedDomain))
+            summary.status to rankOverlayDns(summary.records, selectedDomain)
         }.flowOn(Dispatchers.Default)
-    }.collectAsStateWithLifecycle(Triple(ConnectionMonitorStatus.Loading, false, emptyList<OverlayDnsRank>() to null))
-    val [status, unsupported, ranked] = ranking
+    }.collectAsStateWithLifecycle(ConnectionMonitorStatus.Loading to (emptyList<OverlayDnsRank>() to null))
+    val [status, ranked] = ranking
     val [rows, pinned] = ranked
     OverlayExpandableRankList(
         status = status,
-        emptyLabel = R.string.monitor_dns_empty,
+        emptyLabel = R.string.monitor_dns_enable_info,
         rows = rows,
         pinned = pinned?.takeIf { it.domain == selectedDomain },
         itemKey = OverlayDnsRank::domain,
         title = OverlayDnsRank::domain,
         count = { it.lookups.toString() },
         detailsLabel = R.string.monitor_dns_detail_title,
-        unsupported = unsupported,
         onSelect = onSelect,
         details = { it.latestRecord?.let { record -> OverlayDnsDetails(record) } },
     )
@@ -926,11 +928,12 @@ private fun OverlayDnsRanking(
 @Composable
 private fun OverlayDnsDetails(record: DnsRecord) {
     OverlayDetailContent {
-        OverlayDetailValue(R.string.monitor_dns_detail_type, record.recordType)
+        record.recordType?.let { OverlayDetailValue(R.string.monitor_dns_detail_type, it) }
         OverlayDetailValue(R.string.monitor_dns_detail_status, dnsStatusLabel(record))
         record.event.rcode?.let { OverlayDetailValue(R.string.monitor_dns_detail_rcode, dnsRcodeLabel(it)) }
-        OverlayDetailValue(R.string.monitor_dns_detail_delay, stringResource(R.string.monitor_milliseconds, record.elapsedMillis))
-        if (record.upstream.isNotBlank()) OverlayDetailValue(R.string.monitor_dns_upstream, record.upstream)
+        record.elapsedMillis?.let {
+            OverlayDetailValue(R.string.monitor_dns_detail_delay, stringResource(R.string.monitor_milliseconds, it))
+        }
         if (record.event.answers.isNotEmpty()) {
             val answers = remember(record.event.answers) { record.event.answers.take(3).joinToString("\n") { it.data } }
             OverlayDetailValue(R.string.monitor_dns_detail_answers, answers, maxLines = 3)
@@ -949,7 +952,6 @@ private fun <T : Any> OverlayExpandableRankList(
     count: (T) -> String,
     detailsLabel: Int,
     onSelect: (String) -> Unit,
-    unsupported: Boolean = false,
     details: @Composable (T) -> Unit,
 ) {
     val pinnedKey = pinned?.let(itemKey)
@@ -968,7 +970,6 @@ private fun <T : Any> OverlayExpandableRankList(
         emptyLabel = emptyLabel,
         rows = remaining,
         itemKey = itemKey,
-        unsupported = unsupported,
         pinnedKey = pinnedKey,
         pinnedContent = {
             OverlayPinnedItem(pinned, itemKey, header = { header(it, true) }, details = details)
@@ -987,7 +988,6 @@ private fun <T> OverlayRankList(
     emptyLabel: Int,
     rows: List<T>,
     itemKey: (T) -> String,
-    unsupported: Boolean = false,
     pinnedKey: String?,
     pinnedContent: @Composable () -> Unit,
     rowContent: @Composable (T) -> Unit,
@@ -1004,7 +1004,6 @@ private fun <T> OverlayRankList(
     Box(Modifier.fillMaxSize().padding(horizontal = spacing.extraSmall)) {
         if (rows.isEmpty() && pinnedKey == null) {
             val message = when {
-                unsupported -> R.string.monitor_dns_unsupported
                 status == ConnectionMonitorStatus.ServiceStopped -> R.string.monitor_service_not_enabled
                 status == ConnectionMonitorStatus.Error -> R.string.common_unavailable
                 status == ConnectionMonitorStatus.Loading -> R.string.monitor_loading

@@ -7,20 +7,16 @@ import app.AppState
 import app.managedReferenceRemarks
 import engine.singbox.runtime.SingBoxCommandClient
 import engine.singbox.runtime.SingBoxRuntimeState
+import engine.singbox.runtime.SingBoxTailscaleEndpoint
+import engine.singbox.runtime.SingBoxTailscalePeer
 import features.tailscale.TailscaleManager
 import features.tailscale.TailscalePeer
 import features.tailscale.TailscalePing
 import features.tailscale.TailscaleStatus
-import io.nekohasekai.libbox.TailscaleEndpointStatus
-import io.nekohasekai.libbox.TailscalePeer as LibboxTailscalePeer
-import io.nekohasekai.libbox.TailscalePingHandler
-import io.nekohasekai.libbox.TailscalePingResult
-import io.nekohasekai.libbox.TailscaleStatusHandler
-import io.nekohasekai.libbox.TailscaleStatusUpdate
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -47,7 +43,7 @@ internal class SingBoxTailscaleManager(
     override fun observe(state: AppState, sessionId: Long): Flow<List<TailscaleStatus>> = callbackFlow {
         val labels = state.managedReferenceRemarks()
         val client = clientForSession(state, sessionId)
-        // libbox closes optional subscriptions silently when a command session ends.
+        // Optional subscriptions end silently when a command session ends.
         val disconnected = launch {
             this@SingBoxTailscaleManager.sessionId.first { it != sessionId }
             close(IOException("Tailscale command session ended"))
@@ -56,20 +52,23 @@ internal class SingBoxTailscaleManager(
             delay(5.seconds)
             close(IOException("Tailscale status handshake timed out"))
         }
-        val subscription = client.subscribeTailscaleStatus(object : TailscaleStatusHandler {
-            override fun onStatusUpdate(status: TailscaleStatusUpdate) {
-                handshake.cancel()
-                trySend(status.endpoints.map { it.toModel(labels) })
-            }
-
-            override fun onError(message: String) {
+        val subscription = launch {
+            try {
+                client.tailscaleStatus().collect { endpoints ->
+                    handshake.cancel()
+                    trySend(endpoints.map { it.toModel(labels) })
+                }
+                close(IOException("Tailscale status subscription failed"))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
                 close(IOException("Tailscale status subscription failed"))
             }
-        })
+        }
         awaitClose {
             handshake.cancel()
             disconnected.cancel()
-            subscription.use { it.goClose() }
+            subscription.cancel()
         }
     }.conflate().flowOn(Dispatchers.IO)
 
@@ -85,21 +84,21 @@ internal class SingBoxTailscaleManager(
         }
 }
 
-private fun TailscaleEndpointStatus.toModel(labels: Map<String, String>) = TailscaleStatus(
-    tag = endpointTag,
-    displayName = labels[endpointTag] ?: endpointTag,
+private fun SingBoxTailscaleEndpoint.toModel(labels: Map<String, String>) = TailscaleStatus(
+    tag = tag,
+    displayName = labels[tag] ?: tag,
     state = backendState,
-    networkName = networkName.ifBlank { magicDNSSuffix },
-    self = if (hasLocalPeer) localPeer.toModel() else null,
-    peers = userGroups.flatMap { group -> group.peers.map { it.toModel() } },
-    exitNodeId = if (hasExitNode) exitNode.stableID else "",
+    networkName = networkName.ifBlank { magicDnsSuffix },
+    self = self?.toModel(),
+    peers = peers.map { it.toModel() },
+    exitNodeId = exitNodeId,
 )
 
-private fun LibboxTailscalePeer.toModel() = TailscalePeer(
-    id = stableID,
-    name = dnsName.substringBefore('.').ifBlank { hostName.ifBlank { tailscaleIPs.firstOrNull() ?: stableID } },
+private fun SingBoxTailscalePeer.toModel() = TailscalePeer(
+    id = stableId,
+    name = dnsName.substringBefore('.').ifBlank { hostName.ifBlank { ips.firstOrNull() ?: stableId } },
     dnsName = dnsName.trimEnd('.'),
-    ips = tailscaleIPs,
+    ips = ips,
     os = os,
     online = online && !expired,
     exitNodeOption = exitNodeOption,
@@ -108,29 +107,13 @@ private fun LibboxTailscalePeer.toModel() = TailscalePeer(
 )
 
 private suspend fun SingBoxCommandClient.pingTailscale(tag: String, address: String): TailscalePing {
-    val response = CompletableDeferred<TailscalePing>()
-    val handler = object : TailscalePingHandler {
-        override fun onError(message: String) {
-            response.completeExceptionally(IOException("Tailscale ping failed"))
-        }
-
-        override fun onPingResult(result: TailscalePingResult) {
-            if (result.error.isNotEmpty()) return onError(result.error)
-            response.complete(
-                TailscalePing(
-                    latencyMillis = result.latencyMs.roundToLong(),
-                    direct = result.isDirect,
-                    relay = result.peerRelay.ifBlank { result.derpRegionCode },
-                ),
-            )
-        }
-    }
-    // libbox sends a series of replies. Release the native stream after the first result.
-    return startTailscalePing(tag, address, handler).use { session ->
-        try {
-            withTimeoutOrNull(10.seconds) { response.await() } ?: throw IOException("Tailscale ping timed out")
-        } finally {
-            session.goClose()
-        }
-    }
+    // The core sends a series of replies; take the first result and release the stream.
+    val result = withTimeoutOrNull(10.seconds) { tailscalePing(tag, address).first() }
+        ?: throw IOException("Tailscale ping timed out")
+    if (result.error.isNotEmpty()) throw IOException("Tailscale ping failed")
+    return TailscalePing(
+        latencyMillis = result.latencyMs.roundToLong(),
+        direct = result.isDirect,
+        relay = result.peerRelay.ifBlank { result.derpRegionCode },
+    )
 }

@@ -45,7 +45,7 @@ internal fun resolveMonitoringPlan(counts: Map<MonitoringIntent, Int>): Monitori
 
     return MonitoringPlan(
         observeRuntimeSummary = any || connectionOverlay,
-        observeDnsEvents = connectionOverlay || observes(MonitoringIntent.Dns),
+        observeDnsEvents = observes(MonitoringIntent.Dns),
         // The resource page only shows the connection count and today's traffic, so it uses the
         // lightweight home cadence: polling connection details would load the core it is measuring.
         connectionIntervalMillis = when {

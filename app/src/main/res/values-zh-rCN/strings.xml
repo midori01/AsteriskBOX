@@ -203,6 +203,7 @@
     <!-- Monitoring - DNS -->
     <string name="monitor_dns_answered">已响应</string>
     <string name="monitor_dns_cached">缓存</string>
+    <string name="monitor_dns_enable_info">暂无 DNS 查询。请启用核心日志，并将级别设为 Info、Debug 或 Trace。</string>
     <string name="monitor_dns_count">近期查询</string>
     <string name="monitor_dns_detail_answer_source">应答来源</string>
     <string name="monitor_dns_detail_answers">应答</string>

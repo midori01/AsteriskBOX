@@ -14,3 +14,11 @@ internal data class NetworkQualityProgress(
     val error: String? = null,
     val finished: Boolean = false,
 )
+
+internal interface NetworkQualityTestHandler {
+    fun onProgress(progress: NetworkQualityProgress)
+    fun onError(message: String)
+    fun onResult(result: NetworkQualityProgress)
+}
+
+internal interface NetworkQualityTestSession : AutoCloseable
