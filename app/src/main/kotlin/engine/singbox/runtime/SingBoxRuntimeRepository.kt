@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
@@ -62,9 +63,13 @@ internal class SingBoxRuntimeRepository(
     context: Context,
 ) : SingBoxRuntimeLifecycleTarget {
     private val appContext = context.applicationContext
+    private val runtimeCachePrefs =
+        appContext.getSharedPreferences(HomeRuntimeCachePrefsName, Context.MODE_PRIVATE)
     private val mutableState = MutableStateFlow(SingBoxRuntimeState())
     private val trafficHistory = SingBoxTrafficHistoryBuffer(TrafficHistoryCapacity)
     private val trafficHistoryLock = Any()
+    @Volatile
+    private var restoredEpochMillis: Long = 0L
     private val sessionLock = Any()
     private val delayTestRunGate = SingBoxDelayTestRunGate()
     private val sharedDelayTasks = SingBoxSharedDelayTasks<SingBoxDelayTaskKey, SingBoxLeafDelayResult>()
@@ -81,6 +86,8 @@ internal class SingBoxRuntimeRepository(
     private var generation = 0L
     @Volatile
     private var latestConnections = SingBoxConnectionsState()
+    private val mutableConnectionsRevision = MutableStateFlow(0L)
+    private val epochRefreshInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile
     private var desiredMode = "rule"
     @Volatile
@@ -91,7 +98,55 @@ internal class SingBoxRuntimeRepository(
     val state: StateFlow<SingBoxRuntimeState> = mutableState.asStateFlow()
 
     init {
+        restoreRuntimeCache()
         refreshDeviceState()
+    }
+
+    private fun restoreRuntimeCache() {
+        val cachedStartedAt = runtimeCachePrefs.getLong(PrefServiceStartedAtMillis, 0L)
+        if (cachedStartedAt <= 0L) return
+        restoredEpochMillis = cachedStartedAt
+        mutableState.update { current -> current.withServiceEpoch(cachedStartedAt) }
+        val savedAt = runtimeCachePrefs.getLong(PrefTrafficSavedAtMillis, 0L)
+        val rawSamples = runtimeCachePrefs.getString(PrefTrafficSamples, null).orEmpty()
+        val ageMillis = System.currentTimeMillis() - savedAt
+        if (savedAt <= 0L || rawSamples.isBlank() || ageMillis !in 0L..RestoredTrafficMaxAgeMillis) return
+        val restored = rawSamples.split(';').mapNotNull { entry ->
+            val parts = entry.split(',')
+            if (parts.size != 2) return@mapNotNull null
+            val up = parts[0].toLongOrNull() ?: return@mapNotNull null
+            val down = parts[1].toLongOrNull() ?: return@mapNotNull null
+            SingBoxTrafficSample(up = up, down = down, totalUp = 0L, totalDown = 0L)
+        }
+        if (restored.isEmpty()) return
+        val gapSeconds = (ageMillis / 1_000L).toInt().coerceIn(0, 40)
+        synchronized(trafficHistoryLock) {
+            restored.forEach(trafficHistory::append)
+            repeat(gapSeconds) {
+                trafficHistory.append(SingBoxTrafficSample(up = 0L, down = 0L, totalUp = 0L, totalDown = 0L))
+            }
+        }
+    }
+
+    private fun persistRuntimeCache(startedAtMillis: Long, includeSamples: Boolean) {
+        if (startedAtMillis <= 0L) return
+        val editor = runtimeCachePrefs.edit()
+            .putLong(PrefServiceStartedAtMillis, startedAtMillis)
+        if (includeSamples) {
+            val samples = synchronized(trafficHistoryLock) { trafficHistory.snapshot(40) }
+            if (samples.isNotEmpty()) {
+                val serialized = samples.joinToString(";") { "${it.up},${it.down}" }
+                editor
+                    .putLong(PrefTrafficSavedAtMillis, System.currentTimeMillis())
+                    .putString(PrefTrafficSamples, serialized)
+            }
+        }
+        editor.apply()
+    }
+
+    private fun clearRuntimeCache() {
+        restoredEpochMillis = 0L
+        runtimeCachePrefs.edit().clear().apply()
     }
 
     internal fun trafficHistorySnapshot(limit: Int): List<SingBoxTrafficSample> =
@@ -124,6 +179,9 @@ internal class SingBoxRuntimeRepository(
     }
 
     override fun pauseForBackground(appState: AppState) {
+        if (appState.proxyRunning) {
+            persistRuntimeCache(mutableState.value.serviceStartedAtMillis, includeSamples = true)
+        }
         stop(resetSnapshots = false)
     }
 
@@ -141,7 +199,9 @@ internal class SingBoxRuntimeRepository(
             appScope.launch(Dispatchers.IO) { previous.disconnect() }
         }
         latestConnections = SingBoxConnectionsState()
+        mutableConnectionsRevision.value = 0L
         if (resetSnapshots) {
+            clearRuntimeCache()
             synchronized(trafficHistoryLock) { trafficHistory.clear() }
         }
         mutableState.update { current ->
@@ -150,8 +210,6 @@ internal class SingBoxRuntimeRepository(
             } else {
                 current.copy(
                     running = false,
-                    serviceStartedAtMillis = 0L,
-                    traffic = current.traffic.copy(connected = false),
                     proxiesRefreshing = false,
                     delayTestingTarget = null,
                     delayTestingCompleted = 0,
@@ -164,34 +222,50 @@ internal class SingBoxRuntimeRepository(
         }
     }
 
-    suspend fun refresh(appState: AppState): Result<Unit> = runCatching {
-        requireActiveSession(appState)
+    suspend fun refresh(appState: AppState): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            requireActiveSession(appState)
+            Unit
+        }
     }
 
-    suspend fun refreshProxies(appState: AppState): Result<Unit> = runCatching {
-        requireActiveSession(appState)
-        require(state.value.proxies.updatedAtMillis > 0L) { "sing-box proxy groups are not available" }
+    suspend fun refreshProxies(appState: AppState): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            requireActiveSession(appState)
+            require(state.value.proxies.updatedAtMillis > 0L) { "sing-box proxy groups are not available" }
+        }
     }
 
     suspend fun readRunningProxyGroups(appState: AppState): SingBoxProxiesState? =
         SingBoxCommandClient.readProxyGroups(appState.commandTarget())
 
-    suspend fun getConnections(appState: AppState): Result<SingBoxConnectionsState> = runCatching {
-        requireActiveSession(appState)
-        latestConnections
+    suspend fun getConnections(appState: AppState): Result<SingBoxConnectionsState> = withContext(Dispatchers.IO) {
+        runCatching {
+            requireActiveSession(appState)
+            if (latestConnections.updatedAtMillis == 0L) {
+                val _ = withTimeoutOrNull(1_500L) {
+                    mutableConnectionsRevision.first { it > 0L }
+                }
+            }
+            latestConnections
+        }
     }
 
     suspend fun getConnectionCounts(appState: AppState): Result<ConnectionCounts> =
         getConnections(appState).map { it.connections.connectionCounts() }
 
-    suspend fun closeConnection(appState: AppState, connectionId: String): Result<Boolean> = runCatching {
-        val active = requireActiveSession(appState)
-        active.closeConnection(connectionId)
-        true
+    suspend fun closeConnection(appState: AppState, connectionId: String): Result<Boolean> = withContext(Dispatchers.IO) {
+        runCatching {
+            val active = requireActiveSession(appState)
+            active.closeConnection(connectionId)
+            true
+        }
     }
 
-    suspend fun closeAllConnections(appState: AppState): Result<Unit> = runCatching {
-        requireActiveSession(appState).closeConnections()
+    suspend fun closeAllConnections(appState: AppState): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            requireActiveSession(appState).closeConnections()
+        }
     }
 
     suspend fun patchMode(appState: AppState): Result<Unit> = runCatching {
@@ -281,8 +355,8 @@ internal class SingBoxRuntimeRepository(
         }
     }
 
-    suspend fun refreshMemoryNow(appState: AppState): Long? {
-        return runCatching {
+    suspend fun refreshMemoryNow(appState: AppState): Long? = withContext(Dispatchers.IO) {
+        runCatching {
             requireActiveSession(appState)
             state.value.memory.inUseBytes.takeIf { it > 0L }
         }.getOrNull()
@@ -302,13 +376,15 @@ internal class SingBoxRuntimeRepository(
             nextGeneration = generation
             connectJob?.cancel()
             old = session
-            val sameTarget = sessionTarget == target
+            val previousTarget = sessionTarget
+            val sameTarget = previousTarget == target
             val observationChanged = sameTarget && old != null && sessionObservation != observation
             session = null
             sessionTarget = target
             sessionObservation = observation
             if (!sameTarget || observation == RuntimeObservation.Overlay) {
                 latestConnections = SingBoxConnectionsState()
+                mutableConnectionsRevision.value = 0L
             }
             next = SingBoxCommandClient(
                 target,
@@ -317,9 +393,9 @@ internal class SingBoxRuntimeRepository(
             mutableState.update { current ->
                 current.copy(
                     running = false,
-                    serviceStartedAtMillis = if (sameTarget) current.serviceStartedAtMillis else 0L,
+                    serviceStartedAtMillis = if (sameTarget || previousTarget == null) current.serviceStartedAtMillis else 0L,
                     control = target.control,
-                    traffic = current.traffic.copy(connected = false),
+                    traffic = if (sameTarget || previousTarget == null) current.traffic else current.traffic.copy(connected = false),
                     proxiesRefreshing = observation == RuntimeObservation.Foreground,
                     delayTestingTarget = null,
                     delayTestingCompleted = 0,
@@ -460,6 +536,20 @@ internal class SingBoxRuntimeRepository(
                         memory = current.memory.copy(inUseBytes = status.memory),
                     )
                 }
+                if (mutableState.value.serviceStartedAtMillis <= 0L && epochRefreshInFlight.compareAndSet(false, true)) {
+                    val currentClient = runCatching { client() }.getOrNull()
+                    if (currentClient != null) {
+                        appScope.launch(Dispatchers.IO) {
+                            try {
+                                refreshServiceStartedAt(listenerGeneration, currentClient)
+                            } finally {
+                                epochRefreshInFlight.set(false)
+                            }
+                        }
+                    } else {
+                        epochRefreshInFlight.set(false)
+                    }
+                }
             }
 
             override fun onProxies(proxies: SingBoxProxiesState) {
@@ -508,27 +598,35 @@ internal class SingBoxRuntimeRepository(
                 synchronized(sessionLock) {
                     if (generation == listenerGeneration) {
                         latestConnections = connections
+                        mutableConnectionsRevision.value = connections.updatedAtMillis
                     }
                 }
             }
         }
 
-    private fun refreshServiceStartedAt(
+    private suspend fun refreshServiceStartedAt(
         expectedGeneration: Long,
         active: SingBoxCommandClient,
     ) {
-        val startedAtMillis = runCatching {
-            active.serviceStartedAtMillis().also { value ->
-                require(value > 0L) { "sing-box returned an invalid service start timestamp: $value" }
-            }
-        }.onFailure { error ->
-            AndroidAppLogger.warn(
-                LogTag,
-                "Failed to read sing-box service start timestamp",
-                error,
-            )
-        }.getOrDefault(0L)
-        updateServiceStartedAtIfCurrent(expectedGeneration, active, startedAtMillis)
+        var startedAtMillis = 0L
+        for (attempt in 0 until 3) {
+            startedAtMillis = runCatching {
+                active.serviceStartedAtMillis().also { value ->
+                    require(value > 0L) { "sing-box returned an invalid service start timestamp: $value" }
+                }
+            }.onFailure { error ->
+                AndroidAppLogger.warn(
+                    LogTag,
+                    "Failed to read sing-box service start timestamp",
+                    error,
+                )
+            }.getOrDefault(0L)
+            if (startedAtMillis > 0L) break
+            if (attempt < 2) delay(250.milliseconds)
+        }
+        if (startedAtMillis > 0L) {
+            updateServiceStartedAtIfCurrent(expectedGeneration, active, startedAtMillis)
+        }
     }
 
     private fun updateServiceStartedAtIfCurrent(
@@ -539,6 +637,13 @@ internal class SingBoxRuntimeRepository(
         if (generation != expectedGeneration || session !== active) {
             false
         } else {
+            if (startedAtMillis > 0L) {
+                if (restoredEpochMillis > 0L && restoredEpochMillis != startedAtMillis) {
+                    synchronized(trafficHistoryLock) { trafficHistory.clear() }
+                }
+                restoredEpochMillis = startedAtMillis
+                persistRuntimeCache(startedAtMillis, includeSamples = false)
+            }
             mutableState.update { current ->
                 current.withServiceEpoch(startedAtMillis)
             }
@@ -912,3 +1017,9 @@ internal fun SingBoxRuntimeState.withDelayTestResult(
         ),
     )
 }
+
+private const val HomeRuntimeCachePrefsName = "home_runtime_cache"
+private const val PrefServiceStartedAtMillis = "service_started_at_millis"
+private const val PrefTrafficSavedAtMillis = "traffic_saved_at_millis"
+private const val PrefTrafficSamples = "traffic_samples"
+private const val RestoredTrafficMaxAgeMillis = 90_000L
