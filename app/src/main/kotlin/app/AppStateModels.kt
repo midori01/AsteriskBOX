@@ -10,6 +10,7 @@ import features.resources.ResourceFileGeositeCnUrl
 import features.resources.ResourceFileGeositeGoogleUrl
 import features.resources.ResourceFileSingBoxCoreName
 import features.resources.ResourceFileSourceCustom
+import features.resources.SingBoxCoreVersion
 import features.selector.selectorGroupMembersByReference
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -250,7 +251,7 @@ enum class ResourceFileKind(
 
     val displayName: String
         get() = when (this) {
-            SingBoxCore -> "sing-box"
+            SingBoxCore -> "sing-box $SingBoxCoreVersion"
         }
 }
 

@@ -36,7 +36,8 @@ val buildBoxd = tasks.register<BuildBoxdTask>("buildBoxd") {
     targetDirectory.set(layout.buildDirectory.dir("cargo-target"))
     outputDirectory.set(layout.buildDirectory.dir("generated/jniLibs"))
 
-    if (!file("/system/bin/linker64").isFile) {
+    externalBuild.set(providers.gradleProperty("boxd.external").map(String::toBoolean).orElse(false))
+    if (!externalBuild.get() && !file("/system/bin/linker64").isFile) {
         val os = System.getProperty("os.name")
         val hostTag = when {
             os.startsWith("Windows", ignoreCase = true) -> "windows-x86_64"

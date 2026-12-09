@@ -4,6 +4,8 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.LocalState
@@ -11,6 +13,7 @@ import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
+import java.nio.file.Files
 import javax.inject.Inject
 
 abstract class BuildBoxdTask : DefaultTask() {
@@ -30,6 +33,9 @@ abstract class BuildBoxdTask : DefaultTask() {
     @get:Optional
     abstract val linker: RegularFileProperty
 
+    @get:Input
+    abstract val externalBuild: Property<Boolean>
+
     @get:LocalState
     abstract val targetDirectory: DirectoryProperty
 
@@ -38,6 +44,13 @@ abstract class BuildBoxdTask : DefaultTask() {
 
     @TaskAction
     fun build() {
+        if (externalBuild.get()) {
+            val output = outputDirectory.get().asFile
+            check(output.deleteRecursively()) { "Unable to clear ${output.absolutePath}" }
+            Files.createDirectories(output.toPath())
+            return
+        }
+
         val manifestFile = manifest.get().asFile
         val targetDir = targetDirectory.get().asFile
         val linkerFile = linker.orNull?.asFile
