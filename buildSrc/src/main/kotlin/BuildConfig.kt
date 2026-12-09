@@ -28,6 +28,12 @@ fun org.gradle.api.Project.getGitVersionCode(): Int {
     }.standardOutput.asText.get().trim().toInt()
 }
 
+fun org.gradle.api.Project.getGitCommitHash(): String {
+    return providers.exec {
+        commandLine("git", "rev-parse", "HEAD")
+    }.standardOutput.asText.get().trim()
+}
+
 abstract class GenerateProjectInfoTask : DefaultTask() {
     @get:Input
     abstract val packageName: Property<String>
@@ -40,6 +46,9 @@ abstract class GenerateProjectInfoTask : DefaultTask() {
 
     @get:Input
     abstract val versionCode: Property<Int>
+
+    @get:Input
+    abstract val commitHash: Property<String>
 
     @get:Input
     abstract val singBoxVersion: Property<String>
@@ -60,6 +69,7 @@ abstract class GenerateProjectInfoTask : DefaultTask() {
                 const val PROJECT_NAME = "${projectName.get()}"
                 const val VERSION_NAME = "${versionName.get()}"
                 const val VERSION_CODE = ${versionCode.get()}
+                const val COMMIT_HASH = "${commitHash.get()}"
                 const val SING_BOX_VERSION = "${singBoxVersion.get()}"
             }
             """.trimIndent(),

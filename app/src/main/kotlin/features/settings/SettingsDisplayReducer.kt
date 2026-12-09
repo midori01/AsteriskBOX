@@ -12,6 +12,7 @@ internal enum class SettingsSectionId {
     Apps,
     Logs,
     BackupRestore,
+    Updates,
     About,
 }
 

@@ -234,8 +234,14 @@ internal fun settingsTopLevelSearchItems(
             stringResource(R.string.config_import_title),
             stringResource(R.string.config_import_summary),
         ),
-        SettingsSearchItem(SettingsSectionId.Apps, stringResource(R.string.settings_about_project)),
-        SettingsSearchItem(SettingsSectionId.Apps, stringResource(R.string.settings_open_source_licenses)),
+        SettingsSearchItem(SettingsSectionId.Updates, stringResource(R.string.settings_check_update)),
+        SettingsSearchItem(
+            SettingsSectionId.Updates,
+            stringResource(R.string.settings_auto_check_update_title),
+            stringResource(R.string.settings_auto_check_update_summary),
+        ),
+        SettingsSearchItem(SettingsSectionId.About, stringResource(R.string.settings_about_project)),
+        SettingsSearchItem(SettingsSectionId.About, stringResource(R.string.settings_open_source_licenses)),
         SettingsSearchItem(
             SettingsSectionId.Advanced,
             title = stringResource(R.string.common_boolean),

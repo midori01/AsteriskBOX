@@ -21,6 +21,7 @@ import engine.singbox.DefaultSingBoxLogLevel
 import engine.singbox.EbpfLocalDataPlanes
 import engine.singbox.EbpfDnsModes
 import app.R
+import app.ProjectInfo
 import ui.components.IconAccent
 import ui.icons.AsteriskIcons as Icons
 import ui.theme.AsteriskMotion
@@ -481,6 +482,31 @@ internal fun SettingsBackupRestoreSection(
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun SettingsUpdatesSection(
+    onCheckUpdate: () -> Unit,
+    autoCheckUpdate: Boolean,
+    onToggleAutoCheckUpdate: (Boolean) -> Unit,
+) {
+    SmallTitle(text = stringResource(R.string.settings_updates))
+    SettingsSectionCard {
+        ArrowPreference(
+            title = stringResource(R.string.settings_check_update),
+            summary = "v${ProjectInfo.VERSION_NAME} (${ProjectInfo.VERSION_CODE})",
+            icon = Icons.Rounded.Sync,
+            onClick = onCheckUpdate,
+            accent = IconAccent.MaskGreen,
+        )
+        SwitchPreference(
+            title = stringResource(R.string.settings_auto_check_update_title),
+            summary = stringResource(R.string.settings_auto_check_update_summary),
+            checked = autoCheckUpdate,
+            onCheckedChange = onToggleAutoCheckUpdate,
+            accent = IconAccent.MaskYellow,
+        )
     }
 }
 

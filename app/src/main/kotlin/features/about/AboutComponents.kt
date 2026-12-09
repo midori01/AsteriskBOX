@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.ProjectInfo
 import app.R
+import features.updater.formatBuildLabel
 import ui.components.AsteriskListRow
 import ui.components.AsteriskSection
 import ui.theme.AsteriskShapeTokens
@@ -87,6 +88,25 @@ private fun AboutAppIcon(
                 modifier = Modifier.fillMaxSize().scale(AboutIconForegroundScale),
             )
         }
+    }
+}
+
+@Composable
+internal fun AboutUpdateSection(
+    onCheckUpdate: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val buildLabel = formatBuildLabel(ProjectInfo.VERSION_CODE, ProjectInfo.COMMIT_HASH)
+    AsteriskSection(
+        modifier = modifier.fillMaxWidth(),
+        title = stringResource(R.string.settings_check_update),
+    ) {
+        AsteriskListRow(
+            title = stringResource(R.string.settings_check_update),
+            summary = "v${ProjectInfo.VERSION_NAME} ($buildLabel)",
+            leadingIcon = Icons.Rounded.Sync,
+            onClick = onCheckUpdate,
+        )
     }
 }
 
