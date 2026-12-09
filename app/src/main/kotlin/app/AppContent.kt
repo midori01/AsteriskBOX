@@ -6,6 +6,7 @@ package app
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -39,6 +41,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,10 +64,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -82,7 +87,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.effects.NodeDelayAutoProbe
-import app.modes.MainSwitchLocationNavigationBar
 import app.modes.NavigationBarStyleCompact
 import app.navigation.MainDestination
 import app.navigation.MainDestinationState
@@ -99,6 +103,9 @@ import features.endpoint.EndpointEditorPage
 import features.endpoint.EndpointListPage
 import features.home.HomeServiceOperation
 import features.home.HomeServiceOperationState
+import features.home.HomeSystemVpnMode
+import features.home.LocalHomeSystemVpnState
+import features.home.rememberHomeSystemVpnState
 import features.logs.CoreLogsPage
 import features.logs.LogcatLogsPage
 import features.monitoring.connections.ConnectionsMonitorPage
@@ -117,6 +124,7 @@ import features.selector.SelectorEditorPage
 import features.selector.SelectorManagementPage
 import features.settings.SettingsPage
 import features.tailscale.TailscalePage
+import features.singbox.HomeHeroBackground
 import features.singbox.SingBoxDashboardPage
 import features.singbox.SingBoxOverrideScriptPage
 import features.singbox.SingBoxProxyDestination
@@ -132,6 +140,7 @@ import ui.components.asteriskNavigationSelection
 import ui.components.floatingActionChrome
 import ui.components.floatingActionContentColor
 import ui.icons.AsteriskIcons as Icons
+import ui.isInDarkTheme
 import ui.layout.FoldAdaptiveLayout
 import ui.layout.LocalAdaptiveWindow
 import ui.layout.LocalRailHandlesHorizontalInsets
@@ -456,9 +465,7 @@ private fun MainNavigationLayout(
                 },
                 expanded = expanded,
                 onToggle = { expanded = !expanded },
-                serviceAction = if (appState.mainSwitchLocation == MainSwitchLocationNavigationBar) {
-                    { HomeServicePowerButton() }
-                } else null,
+                serviceAction = { HomeServicePowerButton() },
             )
         }
 
@@ -486,10 +493,17 @@ private fun Home(
 ) {
     val navigationItems = mainNavigationItems()
     val appState by LocalAppStateStore.current.collectAppState()
-    val showServicePowerButton = appState.mainSwitchLocation == MainSwitchLocationNavigationBar
+    val systemVpnState = rememberHomeSystemVpnState(appState)
+    val isHomeDestination = mainDestinationState.current == MainDestination.Home
     val autoHideNavigationBar = appState.autoHideNavigationBar && !showNavigationRail
     val shouldAutoHide by rememberUpdatedState(autoHideNavigationBar)
     var isBottomBarVisible by remember { mutableStateOf(true) }
+    val useSharedHomeRailBackdrop = showNavigationRail && isHomeDestination
+    val sharedRailBackdropAlpha by animateFloatAsState(
+        targetValue = if (useSharedHomeRailBackdrop) 1f else 0f,
+        animationSpec = tween(220),
+        label = "home-rail-backdrop-alpha",
+    )
 
     LaunchedEffect(mainDestinationState.current, autoHideNavigationBar) {
         isBottomBarVisible = true
@@ -513,37 +527,71 @@ private fun Home(
     val sizeMotion = AsteriskMotion.fastSpatial<IntSize>()
     val fadeMotion = AsteriskMotion.fastEffects<Float>()
 
-    AsteriskScaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection),
-        bottomBar = {
-            AnimatedVisibility(
-                visible = !showNavigationRail,
-                enter = expandVertically(sizeMotion, expandFrom = Alignment.Bottom) + fadeIn(fadeMotion),
-                exit = shrinkVertically(sizeMotion, shrinkTowards = Alignment.Bottom) + fadeOut(fadeMotion),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            translationY = bottomBarOffsetFraction * size.height
-                            alpha = (1f - bottomBarOffsetFraction * 0.85f).coerceIn(0f, 1f)
-                        },
+    CompositionLocalProvider(LocalHomeSystemVpnState provides systemVpnState) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        if (sharedRailBackdropAlpha > 0.001f) {
+            HomeHeroBackground(
+                running = appState.proxyRunning,
+                systemVpnMode = systemVpnState.mode,
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = sharedRailBackdropAlpha },
+            )
+        }
+        AsteriskScaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(nestedScrollConnection),
+            containerColor = if (useSharedHomeRailBackdrop) Color.Transparent else MaterialTheme.colorScheme.background,
+            contentWindowInsets = if (showNavigationRail) {
+                WindowInsets.systemBars.union(
+                    WindowInsets.displayCutout.exclude(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.Start),
+                    ),
+                )
+            } else {
+                ScaffoldDefaults.contentWindowInsets
+            },
+            bottomBar = {
+                AnimatedVisibility(
+                    visible = !showNavigationRail,
+                    enter = expandVertically(sizeMotion, expandFrom = Alignment.Bottom) + fadeIn(fadeMotion),
+                    exit = shrinkVertically(sizeMotion, shrinkTowards = Alignment.Bottom) + fadeOut(fadeMotion),
                 ) {
-                    MainNavigationBar(
-                        navigationItems = navigationItems,
-                        mainDestinationState = mainDestinationState,
-                        navigationBarStyle = appState.navigationBarStyle,
-                        showServicePowerButton = showServicePowerButton,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                translationY = bottomBarOffsetFraction * size.height
+                                alpha = (1f - bottomBarOffsetFraction * 0.85f).coerceIn(0f, 1f)
+                            },
+                    ) {
+                        MainNavigationBar(
+                            navigationItems = navigationItems,
+                            mainDestinationState = mainDestinationState,
+                            navigationBarStyle = appState.navigationBarStyle,
+                            showServicePowerButton = true,
+                        )
+                    }
                 }
-            }
-        },
-    ) { innerPadding ->
-        MainDestinationContent(
-            padding = if (showNavigationRail) PaddingValues(top = innerPadding.calculateTopPadding()) else innerPadding,
-            mainDestinationState = mainDestinationState,
-            modifier = if (showNavigationRail) Modifier else Modifier.pageWindowPadding(padding),
-        )
+            },
+        ) { innerPadding ->
+            MainDestinationContent(
+                padding = if (showNavigationRail) {
+                    PaddingValues(top = innerPadding.calculateTopPadding())
+                } else {
+                    innerPadding
+                },
+                mainDestinationState = mainDestinationState,
+                drawHomeBackground = !showNavigationRail,
+                modifier = if (showNavigationRail) Modifier else Modifier.pageWindowPadding(padding),
+            )
+        }
+    }
     }
 }
 
@@ -596,6 +644,7 @@ private fun MainNavigationBar(
 private fun MainDestinationContent(
     padding: PaddingValues,
     mainDestinationState: MainDestinationState,
+    drawHomeBackground: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val stateHolder = rememberSaveableStateHolder()
@@ -608,7 +657,10 @@ private fun MainDestinationContent(
         stateHolder.SaveableStateProvider(destination.id) {
             key(destination) {
                 when (destination) {
-                    MainDestination.Home -> SingBoxDashboardPage(padding = padding)
+                    MainDestination.Home -> SingBoxDashboardPage(
+                        padding = padding,
+                        drawBackground = drawHomeBackground,
+                    )
                     MainDestination.Proxies -> SingBoxProxyDestination(padding = padding)
                     MainDestination.Groups -> OutboundGroupListPage(padding = padding)
                     MainDestination.Settings -> SettingsPage(padding = padding)
@@ -649,6 +701,9 @@ internal class HomeServiceControl(private val operationState: HomeServiceOperati
     var modeOperationInProgress: Boolean
         get() = operationState.modeOperationInProgress
         set(value) { operationState.modeOperationInProgress = value }
+    var lastOperationFailed: Boolean
+        get() = operationState.lastOperationFailed
+        set(value) { operationState.lastOperationFailed = value }
     val serviceOperationInProgress: Boolean get() = operation != HomeServiceOperation.Idle
     val busy: Boolean get() = serviceOperationInProgress || modeOperationInProgress
 
@@ -680,6 +735,7 @@ private fun rememberHomeServiceControl(): HomeServiceControl {
     suspend fun handleProxyServiceResult(result: ProxyServiceResult, runMode: Int) {
         when (result) {
             is ProxyServiceResult.Success -> {
+                control.lastOperationFailed = false
                 updateAppState { state ->
                     state.copy(
                         proxyRunning = result.proxyRunning,
@@ -700,6 +756,7 @@ private fun rememberHomeServiceControl(): HomeServiceControl {
                 if (result.stopping) {
                     services.tipNotifier.showError(result.error, stopFailedMessage)
                 } else {
+                    control.lastOperationFailed = true
                     services.tipNotifier.showStartFailure(result.error, runMode)
                 }
             }
@@ -708,6 +765,7 @@ private fun rememberHomeServiceControl(): HomeServiceControl {
 
     control.toggleService = toggle@{
         if (control.busy) return@toggle
+        control.lastOperationFailed = false
         val stateSnapshot = stateStore.state.value
         val wasRunning = stateSnapshot.proxyRunning
         control.operation = if (wasRunning) HomeServiceOperation.Stopping else HomeServiceOperation.Starting
@@ -729,7 +787,22 @@ private fun HomeServicePowerButton(
 ) {
     val appState by LocalAppStateStore.current.collectAppState()
     val control = LocalHomeServiceControl.current
-    val contentColor = floatingActionContentColor(appState.proxyRunning)
+    val systemVpnMode = LocalHomeSystemVpnState.current.mode
+    val darkTheme = isInDarkTheme()
+    val selectedContainerColor = when (systemVpnMode) {
+        HomeSystemVpnMode.EndpointBypass -> if (!darkTheme) Color(0xFF0E9F8E) else Color(0xFF5EEAD4)
+        HomeSystemVpnMode.VpnExit -> if (!darkTheme) Color(0xFF2563EB) else Color(0xFF93C5FD)
+        HomeSystemVpnMode.VpnUpstream -> if (!darkTheme) Color(0xFF7C3AED) else Color(0xFFC4B5FD)
+        HomeSystemVpnMode.None -> null
+    }
+    val selectedContentColor = when (systemVpnMode) {
+        HomeSystemVpnMode.EndpointBypass -> if (!darkTheme) Color.White else Color(0xFF042F2E)
+        HomeSystemVpnMode.VpnExit -> if (!darkTheme) Color.White else Color(0xFF0F172A)
+        HomeSystemVpnMode.VpnUpstream -> if (!darkTheme) Color.White else Color(0xFF1E1B4B)
+        HomeSystemVpnMode.None -> null
+    }
+    val contentColor = floatingActionContentColor(appState.proxyRunning, selectedContentColor)
+    val hapticFeedback = LocalHapticFeedback.current
     val label = stringResource(
         control.inProgressLabelRes
             ?: if (appState.proxyRunning) R.string.home_service_stop else R.string.home_service_start,
@@ -745,7 +818,11 @@ private fun HomeServicePowerButton(
         // a service operation is in progress.
         val shape = RoundedCornerShape(16.dp)
         Box(modifier = semanticsModifier.size(56.dp)) {
-            Box(Modifier.matchParentSize().floatingActionChrome(appState.proxyRunning, shape))
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .floatingActionChrome(appState.proxyRunning, shape, selectedContainerColor),
+            )
             Surface(
                 onClick = control.toggleService,
                 enabled = !control.busy,
@@ -780,8 +857,13 @@ private fun HomeServicePowerButton(
     }
     AsteriskFloatingNavigationAction(
         selected = appState.proxyRunning,
-        onClick = control.toggleService,
+        onClick = {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+            control.toggleService()
+        },
         enabled = !control.busy,
+        selectedContainerColor = selectedContainerColor,
+        selectedContentColor = selectedContentColor,
         modifier = semanticsModifier,
     ) {
         if (control.serviceOperationInProgress) {

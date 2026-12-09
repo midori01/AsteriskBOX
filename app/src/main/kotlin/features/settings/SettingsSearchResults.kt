@@ -26,7 +26,6 @@ internal fun personalizationSearchTerms(): String = listOf(
     stringResource(R.string.settings_theme_color),
     stringResource(R.string.settings_network_activity_style),
     stringResource(R.string.settings_navigation_bar_style),
-    stringResource(R.string.settings_main_switch_location),
     stringResource(R.string.settings_auto_hide_navigation_bar),
     stringResource(R.string.settings_auto_hide_navigation_bar_summary),
 ).joinToString("\n")

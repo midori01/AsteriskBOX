@@ -9,7 +9,6 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.AppState
 import app.modes.normalizeNetworkActivityStyle
-import app.modes.normalizeMainSwitchLocation
 import app.modes.normalizeNavigationBarStyle
 import app.modes.normalizeQuickSettingsTileLongPress
 import features.settings.withNormalizedConnectionTestSettings
@@ -66,9 +65,6 @@ internal class AppSettingsPreferences(
             ),
             navigationBarStyle = normalizeNavigationBarStyle(
                 preferences.getInt(KeyNavigationBarStyle, defaults.navigationBarStyle),
-            ),
-            mainSwitchLocation = normalizeMainSwitchLocation(
-                preferences.getInt(KeyMainSwitchLocation, defaults.mainSwitchLocation),
             ),
             quickSettingsTileLongPress = normalizeQuickSettingsTileLongPress(
                 preferences.getInt(KeyQuickSettingsTileLongPress, defaults.quickSettingsTileLongPress),
@@ -426,7 +422,6 @@ internal const val KeyLanguageMode = "language_mode"
 internal const val KeySeedIndex = "seed_index"
 internal const val KeyAutoHideNavigationBar = "auto_hide_navigation_bar"
 internal const val KeyNavigationBarStyle = "navigation_bar_style"
-internal const val KeyMainSwitchLocation = "main_switch_location"
 internal const val KeyQuickSettingsTileLongPress = "quick_settings_tile_long_press"
 private const val KeySubscriptionHwid = "subscription_hwid"
 internal const val KeyOutboundListLayout = "outbound_list_layout"
