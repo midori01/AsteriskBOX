@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Card
@@ -77,14 +79,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.R
+import sh.calvin.reorderable.ReorderableItem
 import ui.clipboard.getPlainText
 import ui.clipboard.setPlainText
 import ui.components.EditDeleteDropdownMenu
 import ui.components.WarningConfirmDialog
+import ui.components.animateDraggedCardLift
+import ui.components.draggedCardLift
+import ui.components.longPressReorderDragHandle
+import ui.components.rememberAsteriskReorderableLazyGridState
+import ui.components.rememberReorderPreview
+import ui.components.reorderByIds
 import ui.components.singBoxOptionLabel
+import ui.components.verticalReorderScrollThresholdPadding
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
+import ui.theme.AsteriskShapeTokens
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -371,10 +382,31 @@ internal fun EndpointListPage(padding: PaddingValues) {
             visible = appState.pendingConfigRestart,
             contentPadding = contentPadding,
         ) { adjustedContentPadding ->
+            val listContentPadding = pageListPadding(adjustedContentPadding)
+            val gridState = rememberLazyGridState()
+            val reorderEnabled = query.isBlank() && appState.endpoints.size > 1
+            val preview = rememberReorderPreview(
+                items = visibleEndpoints,
+                key = SingBoxEndpointState::id,
+                enabled = reorderEnabled,
+            ) { ids ->
+                updateAppState { state ->
+                    state.copy(endpoints = state.endpoints.reorderByIds(ids, SingBoxEndpointState::id))
+                }
+                true
+            }
+            val reorderableState = rememberAsteriskReorderableLazyGridState(
+                lazyGridState = gridState,
+                itemCount = visibleEndpoints.size,
+                indexOffset = 0,
+                scrollThresholdPadding = verticalReorderScrollThresholdPadding(listContentPadding),
+                onMove = preview.onMove,
+            )
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(300.dp),
+                state = gridState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = pageListPadding(adjustedContentPadding),
+                contentPadding = listContentPadding,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -383,21 +415,38 @@ internal fun EndpointListPage(padding: PaddingValues) {
                         EndpointEmptyState(hasQuery = query.isNotBlank())
                     }
                 } else {
-                    items(visibleEndpoints, key = SingBoxEndpointState::id) { endpoint ->
-                        EndpointCard(
-                            endpoint = endpoint,
-                            onEdit = {
-                                navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
-                            },
-                            onCopy = {
-                                scope.launch {
-                                    clipboard.setPlainText(endpointJsonForEditing(endpoint.json))
-                                    services.tipNotifier.show(copiedMessage)
-                                }
-                            },
-                            onDelete = { pendingDelete = endpoint },
-                            modifier = Modifier.animateItem(),
-                        )
+                    items(preview.items, key = SingBoxEndpointState::id) { endpoint ->
+                        ReorderableItem(
+                            state = reorderableState.reorderableState,
+                            key = endpoint.id,
+                            enabled = reorderEnabled,
+                            modifier = Modifier.fillMaxWidth(),
+                            animateItemModifier = Modifier.animateItem(),
+                        ) { isDragging ->
+                            EndpointCard(
+                                endpoint = endpoint,
+                                isDragging = isDragging && reorderEnabled,
+                                onEdit = {
+                                    navigator.push(Route.EndpointEdit(endpointId = endpoint.id))
+                                },
+                                onCopy = {
+                                    scope.launch {
+                                        clipboard.setPlainText(endpointJsonForEditing(endpoint.json))
+                                        services.tipNotifier.show(copiedMessage)
+                                    }
+                                },
+                                onDelete = { pendingDelete = endpoint },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .longPressReorderDragHandle(
+                                        scope = this,
+                                        enabled = reorderEnabled,
+                                        state = reorderableState,
+                                        onDragStarted = preview.onDragStarted,
+                                        onDragStopped = preview.onDragStopped,
+                                    ),
+                            )
+                        }
                     }
                 }
             }
@@ -441,16 +490,27 @@ internal fun EndpointListPage(padding: PaddingValues) {
 @Composable
 private fun EndpointCard(
     endpoint: SingBoxEndpointState,
+    isDragging: Boolean,
     onEdit: () -> Unit,
     onCopy: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val containerColor by animateColorAsState(
+        targetValue = if (isDragging) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = AsteriskMotion.effects(),
+        label = "endpoint-card-color",
+    )
+    val lift = animateDraggedCardLift(isDragging, label = "endpoint-card")
     var menuExpanded by remember { mutableStateOf(false) }
     Card(
         onClick = onEdit,
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = modifier.draggedCardLift(lift, cornerRadius = AsteriskShapeTokens.InnerContainerRadius),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
