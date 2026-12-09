@@ -10,7 +10,6 @@ import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.Help
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Add
@@ -231,7 +230,6 @@ internal object AsteriskIcons {
             val Help: ImageVector get() = MaterialIcons.AutoMirrored.Rounded.Help
             val KeyboardArrowRight: ImageVector get() = MaterialIcons.AutoMirrored.Rounded.KeyboardArrowRight
             val OpenInNew: ImageVector get() = MaterialIcons.AutoMirrored.Rounded.OpenInNew
-            val Send: ImageVector get() = MaterialIcons.AutoMirrored.Rounded.Send
             val CompareArrows: ImageVector get() = MaterialIcons.AutoMirrored.Rounded.CompareArrows
             val Sort: ImageVector get() = MaterialIcons.AutoMirrored.Rounded.Sort
         }
