@@ -1,14 +1,13 @@
-# AsteriskBOX
+# MidoriBOX
 
-Android sing-box GUI client.
+MidoriBOX is a root-only Android GUI for sing-box. It runs the [MidoriBOX sing-box core](https://github.com/midori01/AsteriskBOX/tree/core) build for Android.
 
-## Google Play
-
-AsteriskBOX is now available for testing on Google Play. [Join the test group](https://groups.google.com/g/asterisk4magisk) first, then [sign up on Google Play](https://play.google.com/apps/testing/org.asterisk.zcc.abox).
-
-## Telegram Channel
-
-[Asterisk4Magisk](https://t.me/Asterisk4Magisk)
+> [!CAUTION]
+> **MidoriBOX does not support uTLS, REALITY or NaïveProxy. It never will.**
+>
+> This is final. It is a deliberate decision and it is not open for discussion.
+>
+> If you need them, use the upstream [AsteriskBOX](https://github.com/Asterisk4Magisk/AsteriskBOX).
 
 > [!IMPORTANT]
 > MidoriBOX requires ROOT. There is no non-root or VPN mode.
@@ -76,7 +75,7 @@ On macOS or Linux:
 
 The build resolves the configured reF1nd sing-box versions, builds boxd, and produces ABI split APKs plus a universal APK.
 
-Debug builds carry the application id `org.asterisk.zcc.abox.debug` and a DEV-badged launcher icon (`app/src/debug/res`), so a debug build installs alongside a release build.
+Debug builds carry the application id `org.asterisk.zcc.abox.debug`, so a debug build installs alongside a release build.
 
 The Android NDK version is pinned by `ProjectConfig.NDK_VERSION` in [`buildSrc/src/main/kotlin/BuildConfig.kt`](buildSrc/src/main/kotlin/BuildConfig.kt). Install that version through SDK Manager.
 

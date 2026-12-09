@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:ordering="together">
+    <objectAnimator
+        android:propertyName="scaleX"
+        android:valueFrom="0"
+        android:valueTo="1"
+        android:valueType="floatType"
+        android:duration="420"
+        android:startOffset="120"
+        android:interpolator="@interpolator/splash_overshoot" />
+    <objectAnimator
+        android:propertyName="scaleY"
+        android:valueFrom="0"
+        android:valueTo="1"
+        android:valueType="floatType"
+        android:duration="420"
+        android:startOffset="120"
+        android:interpolator="@interpolator/splash_overshoot" />
+</set>
