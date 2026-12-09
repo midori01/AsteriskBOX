@@ -9,7 +9,6 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.AppState
 import app.modes.normalizeNetworkActivityStyle
-import app.modes.normalizeMainSwitchLocation
 import app.modes.normalizeNavigationBarStyle
 import features.settings.withNormalizedConnectionTestSettings
 import features.settings.servicecontrol.ServiceControlSchedule
@@ -65,9 +64,6 @@ internal class AppSettingsPreferences(
             ),
             navigationBarStyle = normalizeNavigationBarStyle(
                 preferences.getInt(KeyNavigationBarStyle, defaults.navigationBarStyle),
-            ),
-            mainSwitchLocation = normalizeMainSwitchLocation(
-                preferences.getInt(KeyMainSwitchLocation, defaults.mainSwitchLocation),
             ),
             outboundListLayout = preferences.getInt(
                 KeyOutboundListLayout,
@@ -422,7 +418,6 @@ internal const val KeyLanguageMode = "language_mode"
 internal const val KeySeedIndex = "seed_index"
 internal const val KeyAutoHideNavigationBar = "auto_hide_navigation_bar"
 internal const val KeyNavigationBarStyle = "navigation_bar_style"
-internal const val KeyMainSwitchLocation = "main_switch_location"
 private const val KeySubscriptionHwid = "subscription_hwid"
 internal const val KeyOutboundListLayout = "outbound_list_layout"
 internal const val KeyOutboundListSort = "outbound_list_sort"
