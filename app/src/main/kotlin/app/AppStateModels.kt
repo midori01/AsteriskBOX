@@ -154,6 +154,9 @@ data class SingBoxSelectorState(
 ) {
     val tag: String
         get() = managedSelectorTag(id, remarks)
+
+    val isFailover: Boolean
+        get() = type == SingBoxSelectorTypeUrlTest && fallbackEnabled
 }
 
 const val SingBoxRouteRuleActionRoute = "route"
