@@ -53,20 +53,23 @@ import kotlinx.coroutines.withContext
 import system.AndroidAppIconFetcher
 import engine.singbox.runtime.SingBoxRuntimeRepository
 import engine.proxy.AndroidProxyEngine
-import engine.stats.SingBoxTrafficStatsNotificationService
-import system.AndroidRootShellGateway
 import app.effects.RunningConfigurationApplier
 import androidx.compose.runtime.snapshotFlow
 import engine.proxy.ProxyServiceResult
 import engine.proxy.ProxyServiceUseCase
+import features.home.HomeFlowCityGeoCache
+import features.home.HomeGeoIpCountryIndex
 import features.home.HomeServiceOperation
+import features.singbox.HomeWorldMapRepository
 import features.resources.ResourceFileUpdateResult
 import features.resources.isBusy
 import kotlinx.coroutines.flow.first
 import ui.feedback.AndroidToastTipNotifier
 import app.modes.isRootRunMode
+import engine.stats.SingBoxTrafficStatsNotificationService
 import engine.stats.SingBoxTrafficStatsRuntime
 import engine.stats.toSingBoxTrafficStatsRuntime
+import system.AndroidRootShellGateway
 
 class AsteriskApplication : Application(), SingletonImageLoader.Factory {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -336,6 +339,11 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
         AndroidLogcatRepository.initialize(applicationContext)
         AndroidCoreLogRepository.initialize(applicationContext)
         AndroidBoxdLogRepository.initialize(applicationContext)
+        appScope.launch(Dispatchers.IO) {
+            val _ = runCatching { HomeWorldMapRepository.load(applicationContext) }
+            val _ = runCatching { HomeGeoIpCountryIndex.load(applicationContext) }
+            val _ = runCatching { HomeFlowCityGeoCache.load(applicationContext) }
+        }
         foregroundTracker = AppActivityForegroundTracker(singBoxRuntimeLifecycle)
         registerActivityLifecycleCallbacks(foregroundTracker)
         appScope.launch {

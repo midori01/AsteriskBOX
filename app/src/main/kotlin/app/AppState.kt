@@ -5,7 +5,6 @@ package app
 
 import app.modes.ColorModeSystem
 import app.modes.LanguageModeSystem
-import app.modes.MainSwitchLocationNavigationBar
 import app.modes.NavigationBarStyleClassic
 import app.modes.NetworkActivityStyleDotted
 import app.modes.OutboundListLayoutAuto
@@ -51,7 +50,6 @@ data class AppState(
     val hideLauncherIcon: Boolean = false,
     val autoHideNavigationBar: Boolean = false,
     val navigationBarStyle: Int = NavigationBarStyleClassic,
-    val mainSwitchLocation: Int = MainSwitchLocationNavigationBar,
 
     val outboundGroups: List<OutboundGroupState> = emptyList(),
     val nextOutboundGroupId: Int = 1,

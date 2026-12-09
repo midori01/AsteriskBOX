@@ -81,18 +81,39 @@
     <string name="nav_proxies">代理</string>
 
     <!-- Home -->
-    <string name="home_accumulated_download">累计下载</string>
-    <string name="home_accumulated_upload">累计上传</string>
-    <string name="home_current_node_title">当前节点</string>
-    <string name="home_current_outbound_none">未选择出站</string>
+    <string name="home_active_outbound">当前出口</string>
+    <string name="home_active_outbound_bypassed">当前出口 · 端点已绕过</string>
+    <string name="home_active_outbound_vpn_exit">当前出口 · 系统 VPN</string>
+    <string name="home_connections_breakdown">代理 %1$d · 直连 %2$d</string>
+    <string name="home_hero_endpoint_bypass">端点绕过中</string>
+    <string name="home_hero_vpn_exit">VPN 接管</string>
+    <string name="home_hero_vpn_upstream">VPN 前置</string>
+    <string name="home_hero_running">运行中</string>
+    <string name="home_requests_endpoint_bypass_empty">VPN 端点绕过已生效，当前流量不经过 sing-box 核心</string>
+    <string name="home_requests_open_full">打开完整连接监控</string>
+    <string name="home_requests_sort_newest">最新</string>
+    <string name="home_requests_sort_rate">速率</string>
+    <string name="home_radar_summary">出口 %1$s。目的地国家和地区数：%2$d。%3$s</string>
+    <string name="home_radar_recenter">回到中心</string>
+    <string name="home_requests_title">请求</string>
+    <string name="home_hero_start_failed">启动失败</string>
+    <string name="home_hero_not_running">未运行</string>
+    <string name="home_stat_session_traffic">流量</string>
+    <string name="home_vpn_bypass">系统 VPN 接管</string>
+    <string name="home_vpn_bypass_standby">备用: %1$s</string>
+    <string name="home_vpn_bypass_with_interface">系统 VPN 接管 · %1$s</string>
+    <string name="home_vpn_exit">系统 VPN</string>
+    <string name="home_vpn_exit_with_interface">系统 VPN · %1$s</string>
+    <string name="home_vpn_exit_via">底层代理: %1$s</string>
+    <string name="home_vpn_upstream_tag">前置 %1$s</string>
+    <plurals name="home_uptime_days">
+        <item quantity="other">%d 天</item>
+    </plurals>
     <string name="home_mode_change_failed">切换 Clash 模式失败</string>
     <string name="home_monitor_connections">连接</string>
-    <string name="home_monitor_network">网络</string>
     <string name="home_monitor_resource">资源</string>
-    <string name="home_monitor_traffic">流量</string>
     <string name="home_network_activity">网络活动</string>
-    <string name="home_no_network_activity">暂无活动</string>
-    <string name="home_waiting_for_network_samples">正在等待流量数据</string>
+    <string name="home_resource_summary">CPU %1$s · %2$s</string>
     <string name="home_service_disabled">服务未启用</string>
     <string name="home_service_enabled">服务已启用</string>
     <string name="home_service_start">启动服务</string>
@@ -101,7 +122,6 @@
     <string name="home_service_stop">停止服务</string>
     <string name="home_service_stopping">停止中…</string>
     <string name="home_service_uptime">本次运行时长：%1$s</string>
-    <string name="home_traffic_today">今日总量</string>
     <string name="home_value_unavailable">—</string>
     <string name="sing_box_dashboard_network_detection_checking">检测中…</string>
     <string name="sing_box_dashboard_start_failed">启动代理失败</string>
@@ -127,6 +147,8 @@
     <string name="monitor_connections_menu_state">连接状态</string>
     <string name="monitor_connections_menu_sort">排序方式</string>
     <string name="monitor_sort_rate">实时速率</string>
+    <string name="monitor_sort_download">下载速率</string>
+    <string name="monitor_sort_upload">上传速率</string>
     <string name="monitor_sort_started">开始时间</string>
     <string name="monitor_sort_target">目标</string>
     <string name="monitor_speed_per_second">%1$s/s</string>
@@ -1599,9 +1621,6 @@
     <string name="settings_theme_color">强调色</string>
     <string name="settings_network_activity_style">网络活动图表</string>
     <string name="settings_navigation_bar_style">导航栏样式</string>
-    <string name="settings_main_switch_location">主开关位置</string>
-    <string name="option_main_switch_navigation_bar">导航栏</string>
-    <string name="option_main_switch_home_card">首页卡片</string>
     <string name="settings_auto_hide_navigation_bar">自动隐藏导航栏</string>
     <string name="settings_auto_hide_navigation_bar_summary">开启后上滑页面自动隐藏底部导航栏</string>
     <string name="theme_color_blue">默认蓝</string>

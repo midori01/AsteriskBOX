@@ -6,6 +6,7 @@ package app.navigation
 import androidx.navigation3.runtime.NavKey
 import app.SingBoxDnsRuleState
 import app.SingBoxRouteRuleState
+import features.monitoring.ConnectionSort
 import kotlinx.serialization.Serializable
 
 /**
@@ -102,7 +103,7 @@ sealed interface Route : NavKey {
     data object ResourceMonitor : Route
 
     @Serializable
-    data object ConnectionsMonitor : Route
+    data class ConnectionsMonitor(val sort: ConnectionSort = ConnectionSort.Traffic) : Route
 
     @Serializable
     data object TrafficMonitor : Route

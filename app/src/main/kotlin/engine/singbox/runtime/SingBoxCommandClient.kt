@@ -743,6 +743,7 @@ internal class SingBoxCommandClient(
                     inboundType = conn.inboundType,
                     sourceAddress = conn.source,
                     destinationAddress = formatDisplayDestination(conn.destination, conn.domain),
+                    destinationIp = features.home.extractHostPart(conn.destination),
                     process = conn.process,
                     processPath = conn.processPath,
                     uid = conn.uid,

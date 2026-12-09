@@ -116,7 +116,10 @@ private enum class ConnectionMonitorTab(val routeFilter: ConnectionRouteKind? = 
 private val ConnectionAppLookupDispatcher = Dispatchers.IO.limitedParallelism(1)
 
 @Composable
-internal fun ConnectionsMonitorPage(padding: PaddingValues) {
+internal fun ConnectionsMonitorPage(
+    padding: PaddingValues,
+    initialSort: ConnectionSort = ConnectionSort.Traffic,
+) {
     val horizontalPadding = rememberPageGutter()
     val services = LocalAppServices.current
     val appState by LocalAppStateStore.current.collectAppState()
@@ -139,7 +142,7 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
         }
     }
     val showDns = tab == ConnectionMonitorTab.Dns
-    var sort by rememberSaveable { mutableStateOf(ConnectionSort.Traffic) }
+    var sort by rememberSaveable { mutableStateOf(initialSort) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     var expandedAppKeys by remember { mutableStateOf(emptySet<String>()) }
@@ -819,6 +822,8 @@ private fun connectionMonitorTabLabel(tab: ConnectionMonitorTab): String = strin
 private fun connectionSortLabel(sort: ConnectionSort): String = stringResource(
     when (sort) {
         ConnectionSort.Traffic -> R.string.monitor_sort_rate
+        ConnectionSort.Download -> R.string.monitor_sort_download
+        ConnectionSort.Upload -> R.string.monitor_sort_upload
         ConnectionSort.StartedAt -> R.string.monitor_sort_started
         ConnectionSort.Target -> R.string.monitor_sort_target
     },

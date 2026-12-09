@@ -47,9 +47,6 @@ internal fun personalizationSearchTerms(
     stringResource(R.string.settings_navigation_bar_style),
     stringResource(R.string.option_nav_bar_classic),
     stringResource(R.string.option_nav_bar_compact),
-    stringResource(R.string.settings_main_switch_location),
-    stringResource(R.string.option_main_switch_navigation_bar),
-    stringResource(R.string.option_main_switch_home_card),
     stringResource(R.string.settings_auto_hide_navigation_bar),
     stringResource(R.string.settings_auto_hide_navigation_bar_summary),
 ) + colorModeOptions + keyColorOptions + chartStyleOptions

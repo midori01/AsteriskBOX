@@ -81,23 +81,40 @@
     <string name="nav_proxies">Proxies</string>
 
     <!-- Home -->
-    <string name="home_accumulated_download">Downloaded</string>
-    <string name="home_accumulated_upload">Uploaded</string>
-    <string name="home_current_node_title">Current node</string>
-    <string name="home_current_outbound_none">No outbound selected</string>
+    <string name="home_active_outbound">Active node</string>
+    <string name="home_active_outbound_bypassed">Active node · Bypassed</string>
+    <string name="home_active_outbound_vpn_exit">Active node · System VPN</string>
+    <string name="home_connections_breakdown">Proxy %1$d · Direct %2$d</string>
+    <string name="home_hero_endpoint_bypass">VPN Bypass</string>
+    <string name="home_hero_vpn_exit">VPN Active</string>
+    <string name="home_hero_vpn_upstream">VPN Upstream</string>
+    <string name="home_hero_running">Running</string>
+    <string name="home_requests_endpoint_bypass_empty">VPN endpoint bypass is active; traffic bypasses the sing-box core</string>
+    <string name="home_requests_open_full">Open full connections monitor</string>
+    <string name="home_requests_sort_newest">Newest</string>
+    <string name="home_requests_sort_rate">Rate</string>
+    <string name="home_radar_summary">Exit %1$s. Destination countries: %2$d. %3$s</string>
+    <string name="home_radar_recenter">Recenter</string>
+    <string name="home_requests_title">Requests</string>
+    <string name="home_hero_start_failed">Failed to start</string>
+    <string name="home_hero_not_running">Not running</string>
+    <string name="home_stat_session_traffic">Traffic</string>
+    <string name="home_vpn_bypass">VPN Bypass</string>
+    <string name="home_vpn_bypass_standby">Standby: %1$s</string>
+    <string name="home_vpn_bypass_with_interface">VPN Bypass · %1$s</string>
+    <string name="home_vpn_exit">System VPN</string>
+    <string name="home_vpn_exit_with_interface">System VPN · %1$s</string>
+    <string name="home_vpn_exit_via">Via: %1$s</string>
+    <string name="home_vpn_upstream_tag">Via %1$s</string>
+    <plurals name="home_uptime_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
     <string name="home_mode_change_failed">Failed to change Clash mode</string>
     <string name="home_monitor_connections">Connections</string>
-    <string name="home_monitor_network">Network</string>
     <string name="home_monitor_resource">Resource</string>
-    <string name="home_monitor_traffic">Traffic</string>
     <string name="home_network_activity">Network activity</string>
-    <string name="home_no_network_activity">No activity yet</string>
-    <string name="home_waiting_for_network_samples">Waiting for traffic data</string>
-    <string name="home_run_mode_bpf2socks" translatable="false">BPF2SOCKS</string>
-    <string name="home_run_mode_ebpf" translatable="false">eBPF</string>
-    <string name="home_run_mode_tproxy" translatable="false">TPROXY</string>
-    <string name="home_run_mode_tun" translatable="false">TUN</string>
-    <string name="home_run_mode_tun2socks" translatable="false">TUN2SOCKS</string>
+    <string name="home_resource_summary">CPU %1$s · %2$s</string>
     <string name="home_service_disabled">Service disabled</string>
     <string name="home_service_enabled">Service enabled</string>
     <string name="home_service_start">Start service</string>
@@ -106,7 +123,6 @@
     <string name="home_service_stop">Stop service</string>
     <string name="home_service_stopping">Stopping…</string>
     <string name="home_service_uptime">Run time: %1$s</string>
-    <string name="home_traffic_today">Today</string>
     <string name="home_value_unavailable">—</string>
     <string name="sing_box_dashboard_network_detection_checking">Checking…</string>
     <string name="sing_box_dashboard_start_failed">Failed to start proxy</string>
@@ -132,6 +148,8 @@
     <string name="monitor_connections_menu_state">Connection state</string>
     <string name="monitor_connections_menu_sort">Sort by</string>
     <string name="monitor_sort_rate">Real-time rate</string>
+    <string name="monitor_sort_download">Download rate</string>
+    <string name="monitor_sort_upload">Upload rate</string>
     <string name="monitor_sort_started">Start time</string>
     <string name="monitor_sort_target">Target</string>
     <string name="monitor_speed_per_second">%1$s/s</string>
@@ -1624,9 +1642,6 @@
     <string name="settings_theme_color">Accent color</string>
     <string name="settings_network_activity_style">Network activity chart</string>
     <string name="settings_navigation_bar_style">Navigation bar style</string>
-    <string name="settings_main_switch_location">Main switch location</string>
-    <string name="option_main_switch_navigation_bar">Navigation bar</string>
-    <string name="option_main_switch_home_card">Home card</string>
     <string name="settings_auto_hide_navigation_bar">Auto-hide navigation bar</string>
     <string name="settings_auto_hide_navigation_bar_summary">Hide the bottom bar when scrolling up</string>
     <string name="theme_color_blue">Default blue</string>

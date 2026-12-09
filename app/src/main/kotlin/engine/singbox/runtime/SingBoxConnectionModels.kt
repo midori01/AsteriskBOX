@@ -9,6 +9,7 @@ internal data class SingBoxConnection(
     val inboundType: String = "",
     val sourceAddress: String = "",
     val destinationAddress: String = "",
+    val destinationIp: String = "",
     val process: String = "",
     val processPath: String = "",
     val uid: Long? = null,

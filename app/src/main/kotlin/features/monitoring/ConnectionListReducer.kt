@@ -9,9 +9,11 @@ import engine.singbox.runtime.connectionCounts
 import engine.singbox.runtime.resolvedConnectionRoute
 import java.util.Locale
 
-internal enum class ConnectionSort {
+enum class ConnectionSort {
     StartedAt,
     Traffic,
+    Download,
+    Upload,
     Target,
 }
 
@@ -63,6 +65,8 @@ internal fun reduceConnections(
         val keyComparison = when (sort) {
             ConnectionSort.StartedAt -> compareValues(first.startedAtMillis ?: Long.MIN_VALUE, second.startedAtMillis ?: Long.MIN_VALUE)
             ConnectionSort.Traffic -> compareValues(first.sortableRateOrTraffic(), second.sortableRateOrTraffic())
+            ConnectionSort.Download -> compareValues(first.sortableDownload(), second.sortableDownload())
+            ConnectionSort.Upload -> compareValues(first.sortableUpload(), second.sortableUpload())
             ConnectionSort.Target -> first.destinationAddress.compareTo(second.destinationAddress, ignoreCase = true)
         }
         val directed = if (descending) -keyComparison else keyComparison
@@ -122,6 +126,10 @@ private fun SingBoxConnection.totalBytes(): Long {
 }
 
 private fun SingBoxConnection.sortableRateOrTraffic(): Long = totalRate() ?: totalBytes()
+
+private fun SingBoxConnection.sortableDownload(): Long = downloadBytesPerSecond ?: downloadBytes.coerceAtLeast(0L)
+
+private fun SingBoxConnection.sortableUpload(): Long = uploadBytesPerSecond ?: uploadBytes.coerceAtLeast(0L)
 
 internal fun SingBoxConnection.totalRate(): Long? {
     val upload = uploadBytesPerSecond

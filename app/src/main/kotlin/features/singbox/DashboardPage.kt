@@ -7,73 +7,77 @@
 
 package features.singbox
 
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.isUnspecified
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.AppServices
 import app.LocalAppServices
 import app.LocalAppStateStore
@@ -84,119 +88,216 @@ import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.R
 import app.collectAppState
-import app.modes.MainSwitchLocationHomeCard
-import app.modes.NetworkActivityStyleLines
-import app.modes.RunModeTun
 import app.modes.SingBoxModeDirect
 import app.modes.SingBoxModeGlobal
 import app.modes.SingBoxModeRule
 import app.navigation.MainDestination
+import app.navigation.Navigator
+import app.navigation.Route as AppRoute
 import engine.singbox.config.APP_DIRECT_OUTBOUND
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.runtime.SingBoxProxiesState
-import engine.singbox.runtime.SingBoxRuntimeRepository
-import engine.singbox.runtime.SingBoxRuntimeState
 import engine.singbox.runtime.SingBoxTrafficSample
 import engine.singbox.runtime.SingBoxTrafficState
-import engine.singbox.runtime.canStartProxyDelayTest
-import engine.singbox.runtime.allDelayTestingBaselines
-import features.home.HomeControllerState
 import features.home.HomeModeRuntimeAction
-import features.home.HomeMonitoringOverviewState
 import features.home.HomeNetworkActivityState
-import features.home.HomeServiceOperation
-import features.home.HomeNetworkRowKind
-import features.home.HomeNetworkSampleLimit
-import features.home.HomeServiceStatus
 import features.home.HomeUnavailableValue
 import features.home.buildHomeControllerState
 import features.home.buildHomeModeChange
 import features.home.buildHomeModeOperationState
 import features.home.buildHomeMonitoringOverviewState
 import features.home.buildHomeNetworkActivityState
-import ui.charts.buildNetworkActivityLineBands
-import features.home.formatHomeRuntimeBytes
-import features.home.formatHomeServiceUptime
+import features.home.formatHomeCompactBytes
+import features.home.HomeSystemVpnMode
+import features.home.LocalHomeSystemVpnState
+import features.monitoring.ConnectionSort
 import features.monitoring.MonitoringIntent
 import features.monitoring.ObserveMonitoring
+import android.os.SystemClock
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
-import ui.layout.LocalAdaptiveWindow
-import ui.charts.DottedWaveformDotRadius
-import ui.charts.buildNetworkActivityWaveform
-import ui.charts.drawDottedWaveform
-import ui.charts.drawSmoothAreaLine
-import ui.charts.rememberDottedWaveformRamp
-import ui.components.AsteriskFocusSurface
-import ui.components.AsteriskPageCard
+import ui.LocalSystemBarOverride
+import ui.components.AsteriskModalBottomSheet
 import ui.components.AsteriskScaffold
-import ui.components.AsteriskSegmentItem
-import ui.components.AsteriskSegmentedControl
-import ui.components.AsteriskTopAppBar
+import ui.theme.LocalReduceMotion
+import ui.icons.AsteriskIcons as Icons
+import ui.isInDarkTheme
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
-import ui.theme.AsteriskMotion
-import ui.theme.FocusDensity
-import utils.toReadableBytes
 import kotlin.time.Duration.Companion.milliseconds
-import app.navigation.Route as AppRoute
-import ui.icons.AsteriskIcons as Icons
 
 private data class HomeTrafficPresentation(
     val traffic: SingBoxTrafficState,
     val samples: List<SingBoxTrafficSample>,
 )
 
+private data class HomeActiveOutboundPresentation(
+    val running: Boolean,
+    val proxies: SingBoxProxiesState,
+)
+
 private fun AppServices.homeTrafficPresentationSnapshot(): HomeTrafficPresentation {
     val runtimeState = singBoxRuntime.state.value
     return HomeTrafficPresentation(
         traffic = runtimeState.traffic,
-        samples = singBoxRuntime.trafficHistorySnapshot(HomeNetworkSampleLimit),
+        samples = singBoxRuntime.trafficHistorySnapshot(HomeNetworkHistoryLimit),
+    )
+}
+
+private fun AppServices.homeActiveOutboundSnapshot(): HomeActiveOutboundPresentation {
+    val runtimeState = singBoxRuntime.state.value
+    return HomeActiveOutboundPresentation(
+        running = runtimeState.running,
+        proxies = runtimeState.proxies,
     )
 }
 
 private fun AppServices.homeMonitoringOverviewSnapshot() =
     buildHomeMonitoringOverviewState(monitoring.state.value)
 
-@OptIn(ExperimentalLayoutApi::class)
+private const val HomeOverviewSampleIntervalMillis = 350L
+private const val HomeNetworkHistoryLimit = 60
+
+private fun <T> Flow<T>.throttleLatestImmediate(intervalMillis: Long): Flow<T> = flow {
+    var hasInitialReplay = false
+    var lastEmittedAt = 0L
+    conflate().collect { value ->
+        if (!hasInitialReplay) {
+            hasInitialReplay = true
+            emit(value)
+            return@collect
+        }
+        val now = SystemClock.elapsedRealtime()
+        val wait = intervalMillis - (now - lastEmittedAt)
+        if (lastEmittedAt > 0L && wait > 0L) {
+            delay(wait.milliseconds)
+        }
+        emit(value)
+        lastEmittedAt = SystemClock.elapsedRealtime()
+    }
+}
+
 @Composable
 fun SingBoxDashboardPage(
     padding: PaddingValues,
+    drawBackground: Boolean = true,
 ) {
+    val override = LocalSystemBarOverride.current
+    DisposableEffect(override) {
+        override.lightStatusBars = false
+        onDispose { override.lightStatusBars = null }
+    }
+
     val appState by LocalAppStateStore.current.collectAppState()
     val updateAppState = LocalUpdateAppState.current
     val services = LocalAppServices.current
     val trafficPresentation by remember(services.singBoxRuntime) {
         services.singBoxRuntime.state
             .map { state -> state.traffic }
-            .sample(HomeUiSampleIntervalMillis.milliseconds)
+            .distinctUntilChanged()
             .map { traffic ->
                 HomeTrafficPresentation(
                     traffic = traffic,
-                    samples = services.singBoxRuntime.trafficHistorySnapshot(HomeNetworkSampleLimit),
+                    samples = services.singBoxRuntime.trafficHistorySnapshot(HomeNetworkHistoryLimit),
                 )
             }
             .distinctUntilChanged()
     }.collectAsState(initial = services.homeTrafficPresentationSnapshot())
+    val activeOutboundPresentation by remember(services.singBoxRuntime) {
+        services.singBoxRuntime.state
+            .map { state -> HomeActiveOutboundPresentation(running = state.running, proxies = state.proxies) }
+            .distinctUntilChanged()
+    }.collectAsState(initial = services.homeActiveOutboundSnapshot())
     val monitoringOverviewState by remember(services.monitoring) {
         services.monitoring.state
             .map(::buildHomeMonitoringOverviewState)
             .distinctUntilChanged()
-            .sample(HomeUiSampleIntervalMillis.milliseconds)
+            .throttleLatestImmediate(HomeOverviewSampleIntervalMillis)
     }.collectAsState(initial = services.homeMonitoringOverviewSnapshot())
     val navigator = LocalNavigator.current
+    val mainDestinationState = LocalMainDestinationState.current
     val isWideScreen = LocalIsWideScreen.current
-    val listState = rememberLazyListState()
     ObserveMonitoring(MonitoringIntent.Home)
     val serviceControl = LocalHomeServiceControl.current
-    val showServiceSwitch = appState.mainSwitchLocation == MainSwitchLocationHomeCard
     val serviceOperationInProgress = serviceControl.serviceOperationInProgress
     val modeOperationInProgress = serviceControl.modeOperationInProgress
     val controllerState = remember(appState.proxyRunning, appState.runMode, appState.singBoxMode) {
         buildHomeControllerState(appState)
+    }
+    val offlineProxiesState = remember(appState, activeOutboundPresentation.running) {
+        if (activeOutboundPresentation.running) null else buildOfflineSingBoxProxiesState(appState)
+    }
+    val activeNodeTag = remember(
+        appState.singBoxMode,
+        appState.selectorSelections,
+        activeOutboundPresentation,
+        offlineProxiesState,
+    ) {
+        if (appState.singBoxMode == SingBoxModeDirect) {
+            null
+        } else {
+            val live = if (activeOutboundPresentation.running) {
+                activeSingBoxNodeTag(activeOutboundPresentation.proxies)
+            } else {
+                offlineProxiesState?.let(::activeSingBoxNodeTag)
+            }
+            live ?: appState.selectorSelections[APP_GLOBAL_SELECTOR]?.takeIf { tag -> tag.isNotBlank() }
+        }
+    }
+    val activeNodeLabel = when {
+        appState.singBoxMode == SingBoxModeDirect || activeNodeTag == APP_DIRECT_OUTBOUND ->
+            stringResource(R.string.sing_box_mode_direct)
+        activeNodeTag == APP_GLOBAL_SELECTOR ->
+            stringResource(R.string.sing_box_mode_global)
+        activeNodeTag != null ->
+            managedOutboundAlias(appState, activeNodeTag) ?: activeNodeTag
+        else ->
+            HomeUnavailableValue
+    }
+    val activeNodeProtocol = remember(
+        appState.singBoxMode,
+        activeNodeTag,
+        activeOutboundPresentation,
+        offlineProxiesState,
+    ) {
+        if (
+            appState.singBoxMode == SingBoxModeDirect ||
+            activeNodeTag == null ||
+            activeNodeTag == APP_DIRECT_OUTBOUND ||
+            activeNodeTag == APP_GLOBAL_SELECTOR
+        ) {
+            null
+        } else {
+            val liveType = activeOutboundPresentation.proxies.nodeByName[activeNodeTag]?.type
+            val rawType = liveType?.takeIf { it.isNotBlank() }
+                ?: offlineProxiesState?.nodeByName?.get(activeNodeTag)?.type
+            rawType?.takeIf { it.isNotBlank() }?.displaySingBoxProtocolName()
+        }
+    }
+    val exitLocationLabel = remember(
+        appState.proxyRunning,
+        monitoringOverviewState.exitCity,
+        monitoringOverviewState.exitCountryCode,
+    ) {
+        if (!appState.proxyRunning) {
+            null
+        } else {
+            val city = monitoringOverviewState.exitCity?.takeIf { it.isNotBlank() }
+            val country = monitoringOverviewState.exitCountryCode?.takeIf { it.isNotBlank() }
+            when {
+                city != null && country != null -> "$city, $country"
+                city != null -> city
+                country != null -> country
+                else -> null
+            }
+        }
     }
     val networkActivityState = remember(appState.proxyRunning, trafficPresentation) {
         buildHomeNetworkActivityState(
@@ -206,9 +307,14 @@ fun SingBoxDashboardPage(
         )
     }
     val latestAppState = rememberUpdatedState(appState)
+    val latestThroughput = rememberUpdatedState(
+        (networkActivityState.downloadBytesPerSecond ?: 0L) + (networkActivityState.uploadBytesPerSecond ?: 0L),
+    )
+    val latestConnectionCount = rememberUpdatedState(monitoringOverviewState.activeConnectionCount ?: 0)
+    val throughputBytesPerSec = remember { { latestThroughput.value } }
+    val activeConnectionCount = remember { { latestConnectionCount.value } }
 
     val modeFailedMessage = stringResource(R.string.home_mode_change_failed)
-    val mainDestinationState = LocalMainDestinationState.current
 
     fun changeMode(mode: Int) {
         if (serviceControl.busy) return
@@ -250,1085 +356,631 @@ fun SingBoxDashboardPage(
             }
         }
     }
+    val onSelectMode = remember(services, serviceControl, updateAppState, modeFailedMessage) { ::changeMode }
 
-    AsteriskScaffold(
-        topBar = {
-            AsteriskTopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-            )
+    val statusBarHeightPx = WindowInsets.statusBars.getTop(LocalDensity.current)
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val narrowScrollState = rememberScrollState()
+    val heroScrollState = rememberScrollState()
+    // The status bar scrim only fades in once content scrolls under it, so at rest the rings reach the top edge.
+    val contentScrolled by remember {
+        derivedStateOf { narrowScrollState.value > 0 || heroScrollState.value > 0 }
+    }
+    val systemVpnState = LocalHomeSystemVpnState.current
+    val exitProbeKey = remember(
+        appState.proxyRunning,
+        activeOutboundPresentation.running,
+        appState.singBoxMode,
+        activeNodeTag,
+        systemVpnState.mode,
+        systemVpnState.interfaceName,
+    ) {
+        when {
+            !appState.proxyRunning -> "stopped"
+            systemVpnState.mode == HomeSystemVpnMode.EndpointBypass ->
+                "bypass:${systemVpnState.interfaceName.orEmpty()}"
+            systemVpnState.mode == HomeSystemVpnMode.VpnExit ->
+                "vpn_exit:${systemVpnState.interfaceName.orEmpty()}:${appState.singBoxMode}:${activeNodeTag.orEmpty()}"
+            !activeOutboundPresentation.running -> null
+            systemVpnState.mode == HomeSystemVpnMode.VpnUpstream ->
+                "vpn_upstream:${systemVpnState.interfaceName.orEmpty()}:${appState.singBoxMode}:${activeNodeTag.orEmpty()}"
+            else -> "running:${appState.singBoxMode}:${activeNodeTag.orEmpty()}"
+        }
+    }
+    LaunchedEffect(exitProbeKey) {
+        val key = exitProbeKey ?: return@LaunchedEffect
+        if (key != "stopped") delay(350.milliseconds)
+        val useDirectSystemNetwork = key.startsWith("bypass:") || key.startsWith("vpn_exit:")
+        services.monitoring.refreshHomeExitProbe(key, useDirectSystemNetwork = useDirectSystemNetwork)
+    }
+    val modeOptions = homeModeOptions()
+    val reduceMotion = LocalReduceMotion.current
+    // Stats recede while the service is stopped (they only show "—") or slightly while bypassed.
+    val statsAlpha by animateFloatAsState(
+        targetValue = when {
+            !appState.proxyRunning -> 0.6f
+            systemVpnState.isEndpointBypass -> 0.74f
+            else -> 1f
         },
-    ) { innerPadding ->
-        val contentPadding = pageContentPaddingWithCutout(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            isWideScreen = isWideScreen,
-        )
-        val listPadding = pageListPadding(contentPadding)
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = listPadding,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item("overview") {
-                BoxWithConstraints(HomeContentModifier) {
-                    val sideBySide = LocalAdaptiveWindow.current.showTwoColumns &&
-                        maxWidth >= 690.dp && LocalDensity.current.fontScale <= 1.3f
-                    val stackActivityHeading = sideBySide && maxWidth < NetworkActivityInlineHeadingWidth
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth()
-                            .animateContentSize(animationSpec = AsteriskMotion.contentSize()),
-                        maxItemsInEachRow = if (sideBySide) 2 else 1,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (isWideScreen) 12.dp else 16.dp),
-                    ) {
-                        val tileModifier = Modifier.weight(1f)
-                            .then(if (sideBySide) Modifier.fillMaxRowHeight() else Modifier)
-                        Box(tileModifier) {
-                            HomeControllerCard(
-                                fillRow = sideBySide,
-                                controllerState = controllerState,
-                                showServiceSwitch = showServiceSwitch,
-                                serviceOperationInProgress = serviceOperationInProgress,
-                                modeOperationInProgress = modeOperationInProgress,
-                                onModeSelected = ::changeMode,
-                                onOpenProxies = {
-                                    mainDestinationState?.select(MainDestination.Proxies)
-                                },
-                            )
+        animationSpec = if (reduceMotion) snap() else tween(550, easing = FastOutSlowInEasing),
+        label = "homeStatsAlpha",
+    )
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (contentScrolled) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(200),
+        label = "homeStatusBarScrim",
+    )
+    var rootOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+    var radarCenterInRoot by remember { mutableStateOf(Offset.Unspecified) }
+    var radarOuterRadiusPx by remember { mutableFloatStateOf(0f) }
+    var radarHudBottomInRoot by remember { mutableFloatStateOf(Float.NaN) }
+    var capsuleWidth by remember { mutableFloatStateOf(0f) }
+    var clockWidth by remember { mutableFloatStateOf(0f) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val window = LocalWindowInfo.current
+    val radarVisible by remember(lifecycle, window, mainDestinationState) {
+        derivedStateOf {
+            // Navigation caps visible scenes at STARTED until the back transition settles.
+            lifecycle.value.isAtLeast(Lifecycle.State.STARTED) && window.isWindowFocused &&
+                (mainDestinationState == null || mainDestinationState.current == MainDestination.Home) &&
+                (radarCenterInRoot.isUnspecified || radarCenterInRoot.y + radarOuterRadiusPx > rootOriginInRoot.y)
+        }
+    }
+    val radarCamera = rememberHomeRadarMapCameraController()
+    val onRadarGeometryChange: (Offset, Float, Float) -> Unit = remember {
+        { center, radius, hudBottom ->
+            radarCenterInRoot = center
+            radarOuterRadiusPx = radius
+            radarHudBottomInRoot = hudBottom
+        }
+    }
+    val dragModifier = remember(radarCamera) {
+        Modifier.pointerInput(radarCamera) {
+            val tracker = VelocityTracker()
+            var trackedPointer: PointerId? = null
+            try {
+                detectDragGestures(
+                    orientationLock = null,
+                    onDragStart = { down, _, _ ->
+                        tracker.resetTracking()
+                        trackedPointer = down.id
+                        tracker.addPointerInputChange(down)
+                        radarCamera.startDrag()
+                    },
+                    onDragEnd = { change ->
+                        if (change.id == trackedPointer) {
+                            tracker.addPointerInputChange(change)
+                            val velocity = tracker.calculateVelocity()
+                            radarCamera.endDrag(Offset(velocity.x, velocity.y))
+                        } else {
+                            radarCamera.endDrag()
                         }
-                        Box(tileModifier) {
-                            NetworkActivityCard(
-                                fillRow = sideBySide,
-                                networkActivityState = networkActivityState,
-                                chartStyle = appState.networkActivityStyle,
-                                stackHeading = stackActivityHeading,
-                                awaitingSamples = appState.proxyRunning ||
-                                    serviceControl.operation == HomeServiceOperation.Starting,
-                            )
+                    },
+                    onDragCancel = { radarCamera.endDrag() },
+                    onDrag = { change, dragAmount ->
+                        if (change.id != trackedPointer) {
+                            trackedPointer = change.id
+                            tracker.resetTracking()
                         }
-                    }
-                }
+                        tracker.addPointerInputChange(change)
+                        radarCamera.dragBy(dragAmount.x, dragAmount.y)
+                    },
+                )
+            } finally {
+                if (radarCamera.isDragging && !radarCamera.exploring) radarCamera.endDrag()
             }
-            item("monitoring") {
-                // Equal row weights use the tallest card's intrinsic height for all four cards.
-                Column(
-                    modifier = HomeContentModifier.height(IntrinsicSize.Max),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        MonitoringEntryCard(
-                            title = stringResource(R.string.home_monitor_resource),
-                            icon = Icons.Rounded.Memory,
-                            onClick = { navigator.push(AppRoute.ResourceMonitor) },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            TileInlineMetric(
-                                label = stringResource(R.string.monitor_resource_card_cpu),
-                                value = homeResourceCpuText(monitoringOverviewState),
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            TileInlineMetric(
-                                label = stringResource(R.string.monitor_resource_card_memory),
-                                value = homeResourceMemoryText(monitoringOverviewState),
-                            )
-                        }
-                        MonitoringEntryCard(
-                            title = stringResource(R.string.home_monitor_connections),
-                            icon = Icons.Rounded.Lan,
-                            onClick = { navigator.push(AppRoute.ConnectionsMonitor) },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            TileInlineMetric(
-                                label = stringResource(R.string.monitor_filter_direct),
-                                value = monitoringOverviewState.directConnectionCount
-                                    ?.takeIf { monitoringOverviewState.serviceRunning }?.toString() ?: HomeUnavailableValue,
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            TileInlineMetric(
-                                label = stringResource(R.string.monitor_filter_proxy),
-                                value = monitoringOverviewState.proxyConnectionCount
-                                    ?.takeIf { monitoringOverviewState.serviceRunning }?.toString() ?: HomeUnavailableValue,
-                            )
-                        }
+        }
+    }
+    val radarDimFraction by animateFloatAsState(
+        targetValue = if (radarCamera.isDragging) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(
+            durationMillis = 260,
+            delayMillis = if (radarCamera.isDragging) 0 else 60,
+            easing = FastOutSlowInEasing,
+        ),
+        label = "homeRadarDimFraction",
+    )
+    val visibleProxyFlows = remember(
+        appState.proxyRunning,
+        systemVpnState.usesSystemVpnExit,
+        monitoringOverviewState.proxyFlows,
+    ) {
+        if (appState.proxyRunning && !systemVpnState.usesSystemVpnExit) {
+            monitoringOverviewState.proxyFlows
+        } else {
+            emptyList()
+        }
+    }
+    val world = rememberHomeWorldMapData(LocalContext.current)
+    val mapReady = monitoringOverviewState.exitCountryCode?.let { world?.byIso?.containsKey(it) } == true
+    val haptic = LocalHapticFeedback.current
+    val toggleExplore = remember(radarCamera, haptic) {
+        {
+            radarCamera.toggleExplore()
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+    LaunchedEffect(mapReady, appState.proxyRunning) {
+        if (!mapReady || !appState.proxyRunning) radarCamera.selected = null
+        if (!mapReady && radarCamera.exploring) radarCamera.toggleExplore()
+    }
+    val destinations = remember(visibleProxyFlows, world) {
+        visibleProxyFlows.filter { world?.byIso?.containsKey(it.countryCode) == true }
+            .groupBy { it.countryCode }
+            .mapValues { (_, flows) -> flows.sumOf { it.connectionCount } }
+            .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+    }
+    val summary = stringResource(
+        R.string.home_radar_summary,
+        exitLocationLabel ?: monitoringOverviewState.exitCountryCode.orEmpty(),
+        destinations.size,
+        destinations.take(3).joinToString { it.key },
+    )
+    var radarBounds by remember { mutableStateOf(Rect.Zero) }
+    val radarTaps = if (!mapReady) Modifier else Modifier
+        .pointerInput(radarCamera, toggleExplore, appState.proxyRunning, radarVisible) {
+            if (!radarVisible) return@pointerInput
+            coroutineScope {
+                var tap: Job? = null
+                var lastPosition = Offset.Zero
+                awaitEachGesture {
+                    val down = awaitFirstDown(pass = PointerEventPass.Final)
+                    val position = down.position
+                    val inStage = radarBounds.contains(position + rootOriginInRoot)
+                    val slop = viewConfiguration.touchSlop
+                    val second = inStage && tap?.isActive == true && (position - lastPosition).getDistance() <= slop * 2
+                    tap?.cancel()
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                        val change = event.changes.singleOrNull() ?: return@awaitEachGesture
+                        if (change.isConsumed || (change.position - position).getDistance() > slop ||
+                            change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis
+                        ) return@awaitEachGesture
+                        if (!change.pressed) break
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        MonitoringEntryCard(
-                            title = stringResource(R.string.home_monitor_traffic),
-                            icon = Icons.Rounded.DataUsage,
-                            onClick = { navigator.push(AppRoute.TrafficMonitor) },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = stringResource(R.string.home_traffic_today),
-                                    modifier = Modifier.alignByBaseline(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = monitoringValueText(monitoringOverviewState.todayTrafficBytes.toReadableBytes()),
-                                    modifier = Modifier.weight(1f).alignByBaseline(),
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontSize = 22.sp,
-                                        fontFeatureSettings = "tnum",
-                                    ),
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.End,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 22.sp),
-                                )
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                TrafficMetric(
-                                    label = stringResource(R.string.home_accumulated_upload),
-                                    value = formatHomeRuntimeBytes(networkActivityState.accumulatedUploadBytes),
-                                )
-                                TrafficMetric(
-                                    label = stringResource(R.string.home_accumulated_download),
-                                    value = formatHomeRuntimeBytes(networkActivityState.accumulatedDownloadBytes),
-                                )
-                            }
+                    if (second) {
+                        toggleExplore()
+                    } else {
+                        lastPosition = position
+                        if (radarCenterInRoot.isUnspecified) return@awaitEachGesture
+                        val point = position + rootOriginInRoot - radarCenterInRoot
+                        val destination = if (appState.proxyRunning) radarCamera.destinationAt(point) else null
+                        if (!inStage) {
+                            if (destination != null) radarCamera.selected = destination
+                            return@awaitEachGesture
                         }
-                        MonitoringEntryCard(
-                            title = stringResource(R.string.home_monitor_network),
-                            icon = Icons.Rounded.Public,
-                            onClick = { navigator.push(AppRoute.NetworkMonitor) },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            val (ipv4, ipv6) = homeNetworkValues(monitoringOverviewState)
-                            TileStackedMetric(label = stringResource(R.string.common_ipv4), value = ipv4)
-                            Spacer(Modifier.height(2.dp))
-                            TileStackedMetric(label = stringResource(R.string.common_ipv6), value = ipv6)
+                        val timeout = viewConfiguration.doubleTapTimeoutMillis
+                        tap = launch {
+                            delay(timeout)
+                            if (destination != null) radarCamera.selected = destination
                         }
                     }
                 }
             }
         }
+    val radarGestureModifier = if (!mapReady) Modifier else Modifier
+        .semantics { contentDescription = summary }
+        .onGloballyPositioned { radarBounds = it.boundsInRoot() }
+        .then(
+            if (radarCamera.exploring) Modifier.pointerInput(radarCamera) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    radarCamera.zoomBy(zoom)
+                    radarCamera.dragBy(pan.x, pan.y)
+                }
+            } else dragModifier,
+        )
+    val latestRadarFlowLocations = rememberUpdatedState(
+        HomeRadarFlowLocations(
+            visibleProxyFlows,
+            monitoringOverviewState.exitLatitude,
+            monitoringOverviewState.exitLongitude,
+        ),
+    )
+    val radarFlowLocations = remember { { latestRadarFlowLocations.value } }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(radarTaps)
+            .onGloballyPositioned { coordinates ->
+                rootOriginInRoot = coordinates.positionInRoot()
+            },
+    ) {
+        if (drawBackground) {
+            HomeHeroBackground(
+                running = appState.proxyRunning,
+                systemVpnMode = systemVpnState.mode,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        HomeRadarMapBackdrop(
+            worldMapData = world,
+            centerOffset = {
+                if (radarCenterInRoot.isUnspecified) {
+                    Offset.Unspecified
+                } else {
+                    radarCenterInRoot - rootOriginInRoot
+                }
+            },
+            outerRadiusPx = { radarOuterRadiusPx },
+            visible = radarVisible,
+            exploreFraction = { radarDimFraction },
+            hudWidth = { maxOf(capsuleWidth, clockWidth) },
+            hudBottomY = { radarHudBottomInRoot - rootOriginInRoot.y },
+            running = appState.proxyRunning,
+            systemVpnMode = systemVpnState.mode,
+            exitCountryCode = monitoringOverviewState.exitCountryCode,
+            exitLatitude = monitoringOverviewState.exitLatitude,
+            exitLongitude = monitoringOverviewState.exitLongitude,
+            proxyFlows = visibleProxyFlows,
+            cameraController = radarCamera,
+            modifier = Modifier.matchParentSize(),
+        )
+        AsteriskScaffold(
+            containerColor = Color.Transparent,
+        ) { innerPadding ->
+            val contentPadding = pageContentPaddingWithCutout(
+                innerPadding = innerPadding,
+                outerPadding = padding,
+                isWideScreen = isWideScreen,
+            )
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                // Without a top app bar nothing else reserves the status bar, so add whatever part of it the
+                // scaffold padding does not already cover. The small bottom extra plus the navigation bar's own
+                // 10 dp inset leaves a ~16 dp gap, matching the page's spacing rhythm.
+                val isWide = LocalIsWideScreen.current || (maxWidth > maxHeight && maxWidth >= 600.dp)
+                val statusBarExtra = (statusBarTop - contentPadding.calculateTopPadding()).coerceAtLeast(0.dp)
+                val listPadding = pageListPadding(
+                    contentPadding,
+                    bottomExtra = 6.dp,
+                    topExtra = statusBarExtra + if (isWide) 8.dp else 0.dp,
+                )
+                val availableHeight = (
+                    this@BoxWithConstraints.maxHeight -
+                        listPadding.calculateTopPadding() -
+                        listPadding.calculateBottomPadding()
+                    ).coerceAtLeast(0.dp)
+
+                @Composable
+                fun HomePortraitDashboardColumn(
+                    scrollState: ScrollState,
+                    modifier: Modifier = Modifier,
+                    isWidePane: Boolean = false,
+                    contentPadding: PaddingValues = PaddingValues(0.dp),
+                ) {
+                    Column(
+                        modifier = modifier
+                            .fillMaxHeight()
+                            .verticalScroll(scrollState)
+                            .padding(contentPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        // The controls and cards are measured first and keep their natural height just above the
+                        // navigation bar; the power hero takes exactly the space left, so the page fits one screen.
+                        HomeHeroAboveControls(
+                            viewportHeight = availableHeight,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 560.dp),
+                            hero = {
+                                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                                    HomePowerHero(
+                                        running = appState.proxyRunning,
+                                        serviceControl = serviceControl,
+                                        availableHeight = maxHeight,
+                                        isWidePane = isWidePane,
+                                        throughputBytesPerSec = throughputBytesPerSec,
+                                        activeConnectionCount = activeConnectionCount,
+                                        flowLocations = radarFlowLocations,
+                                        systemVpnMode = systemVpnState.mode,
+                                        selectedMode = controllerState.singBoxMode,
+                                        modeOptions = modeOptions,
+                                        modeSwitchEnabled = !serviceOperationInProgress && !modeOperationInProgress,
+                                        onSelectMode = onSelectMode,
+                                        radarVisible = radarVisible,
+                                        onCapsuleWidth = { capsuleWidth = it },
+                                        onClockWidth = { clockWidth = it },
+                                        onRadarGeometryChange = onRadarGeometryChange,
+                                        radarGestureModifier = radarGestureModifier,
+                                        onRecenter = if (radarCamera.exploring) toggleExplore else null,
+                                        radarDimFraction = { radarDimFraction },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            },
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.graphicsLayer { alpha = 1f - 0.90f * radarDimFraction },
+                            ) {
+                                Spacer(Modifier.height(12.dp))
+                                HomeActiveOutboundCard(
+                                    label = activeNodeLabel,
+                                    protocolLabel = activeNodeProtocol,
+                                    exitLocationLabel = exitLocationLabel,
+                                    running = appState.proxyRunning,
+                                    systemVpnMode = systemVpnState.mode,
+                                    systemVpnInterface = systemVpnState.interfaceName,
+                                    onClick = { mainDestinationState?.select(MainDestination.Proxies) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                DashboardCards(
+                                    appStateRunning = appState.proxyRunning,
+                                    activeConnectionCount = monitoringOverviewState.activeConnectionCount,
+                                    proxyConnectionCount = monitoringOverviewState.proxyConnectionCount,
+                                    directConnectionCount = monitoringOverviewState.directConnectionCount,
+                                    networkActivityState = networkActivityState,
+                                    navigator = navigator,
+                                    modifier = Modifier.graphicsLayer { alpha = statsAlpha },
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                HomeInfoStrip(
+                                    resourceText = homeResourceSummary(monitoringOverviewState),
+                                    runModeText = runModeLabel(controllerState.runMode),
+                                    runModeDetail = runModeDataPlane(controllerState.runMode, appState.ebpfLocalDataPlane),
+                                    onResourceClick = { navigator.push(AppRoute.ResourceMonitor) },
+                                    onRunModeClick = { navigator.push(AppRoute.NetworkMonitor) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .graphicsLayer { alpha = statsAlpha },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                val layoutDirection = LocalLayoutDirection.current
+                val railStartPadding = padding.calculateStartPadding(layoutDirection)
+                if (isWide) {
+                    val wideVerticalPadding = PaddingValues(
+                        top = listPadding.calculateTopPadding(),
+                        bottom = listPadding.calculateBottomPadding(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = listPadding.calculateStartPadding(layoutDirection) + railStartPadding,
+                                end = listPadding.calculateEndPadding(layoutDirection),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .widthIn(max = 1160.dp)
+                                .fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(24.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            HomePortraitDashboardColumn(
+                                scrollState = heroScrollState,
+                                isWidePane = true,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = wideVerticalPadding,
+                            )
+                            HomeRequestsPane(
+                                destination = radarCamera.selected,
+                                onClearDestination = { radarCamera.selected = null },
+                                appState = appState,
+                                onOpenFullMonitor = { navigator.push(AppRoute.ConnectionsMonitor()) },
+                                endpointBypassActive = systemVpnState.isEndpointBypass,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(wideVerticalPadding),
+                            )
+                        }
+                    }
+                } else {
+                    AsteriskModalBottomSheet(
+                        show = radarCamera.selected != null,
+                        onDismissRequest = { radarCamera.selected = null },
+                    ) {
+                        HomeRequestsPane(
+                            appState = appState,
+                            destination = radarCamera.selected,
+                            onClearDestination = { radarCamera.selected = null },
+                            onOpenFullMonitor = {
+                                radarCamera.selected = null
+                                navigator.push(AppRoute.ConnectionsMonitor())
+                            },
+                            modifier = Modifier.fillMaxWidth().height(360.dp),
+                        )
+                    }
+                    HomePortraitDashboardColumn(
+                        scrollState = narrowScrollState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = listPadding.calculateStartPadding(layoutDirection) + railStartPadding,
+                            top = listPadding.calculateTopPadding(),
+                            end = listPadding.calculateEndPadding(layoutDirection),
+                            bottom = listPadding.calculateBottomPadding(),
+                        ),
+                    )
+                }
+            }
+        }
+        // Repaint the background over the status bar band once content scrolls, so cards never sit under the
+        // white status bar icons; same composable, so the band matches the gradient seamlessly.
+        HomeHeroBackground(
+            running = appState.proxyRunning,
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = scrimAlpha }
+                .drawWithContent {
+                    clipRect(bottom = statusBarHeightPx.toFloat()) {
+                        this@drawWithContent.drawContent()
+                    }
+                },
+        )
     }
 }
 
 @Composable
-private fun HomeControllerCard(
-    fillRow: Boolean,
-    controllerState: HomeControllerState,
-    showServiceSwitch: Boolean,
-    serviceOperationInProgress: Boolean,
-    modeOperationInProgress: Boolean,
-    onModeSelected: (Int) -> Unit,
-    onOpenProxies: () -> Unit,
+private fun DashboardCards(
+    appStateRunning: Boolean,
+    activeConnectionCount: Int?,
+    proxyConnectionCount: Int?,
+    directConnectionCount: Int?,
+    networkActivityState: HomeNetworkActivityState,
+    navigator: Navigator,
+    modifier: Modifier = Modifier,
 ) {
-    val uptime = rememberServiceUptimeText()
-    // The runtime line keeps its slot when the service is down, so the status
-    // card never changes height between running and stopped states.
-    val runtimeText = uptime ?: HomeServiceUptimePlaceholder
-    val serviceEnabled = controllerState.serviceStatus == HomeServiceStatus.Enabled
-    val serviceControl = LocalHomeServiceControl.current
-    val operationLabelRes = serviceControl.inProgressLabelRes
-        .takeUnless { !showServiceSwitch && serviceControl.operation == HomeServiceOperation.Applying }
-    val serviceStatus = stringResource(
-        operationLabelRes ?: if (serviceEnabled) R.string.home_service_enabled else R.string.home_service_disabled,
-    )
-    val colors = MaterialTheme.colorScheme
-    val colorAnimationSpec = AsteriskMotion.effects<Color>()
-    // Stopped uses the error scheme so the hero reads as "needs attention".
-    val heroContainer by animateColorAsState(
-        targetValue = if (serviceEnabled) colors.primary else colors.error,
-        animationSpec = colorAnimationSpec,
-        label = "home-service-container-color",
-    )
-    val heroContent by animateColorAsState(
-        targetValue = if (serviceEnabled) colors.onPrimary else colors.onError,
-        animationSpec = colorAnimationSpec,
-        label = "home-service-content-color",
-    )
-    val modeChipContainer by animateColorAsState(
-        targetValue = if (serviceEnabled) colors.secondaryContainer else colors.onError,
-        animationSpec = colorAnimationSpec,
-        label = "home-service-mode-chip-container-color",
-    )
-    val modeChipContent by animateColorAsState(
-        targetValue = if (serviceEnabled) colors.onSecondaryContainer else colors.error,
-        animationSpec = colorAnimationSpec,
-        label = "home-service-mode-chip-content-color",
-    )
-    // The secondary layer is the base card: the accent card sits inside it and
-    // the strip below that inner card is the "chin" holding the mode switch.
-    Surface(
-        modifier = HomeContentModifier.then(if (fillRow) Modifier.fillMaxHeight() else Modifier),
-        shape = RoundedCornerShape(HomeChinOuterRadius),
-        color = homeChinBaseColor(),
-        contentColor = MaterialTheme.colorScheme.onSurface,
+    val darkTheme = isInDarkTheme()
+    val connectionsBadgeColor = if (darkTheme) Color(0xFFE86A6E) else Color(0xFFE5484D)
+    val sessionTrafficBadgeColor = if (darkTheme) Color(0xFF4BB870) else Color(0xFF2FA55A)
+    // Fixed blue rather than the dynamic primary: with warm wallpapers primary turns amber and download
+    // became indistinguishable from the orange upload card.
+    val downloadBadgeColor = if (darkTheme) Color(0xFF6BA2F2) else Color(0xFF2F7CF6)
+    val uploadBadgeColor = if (darkTheme) Color(0xFFF09A4F) else Color(0xFFF08A24)
+
+    val sessionTotalBytes = if (networkActivityState.accumulatedUploadBytes == null && networkActivityState.accumulatedDownloadBytes == null) {
+        null
+    } else {
+        (networkActivityState.accumulatedUploadBytes ?: 0L) + (networkActivityState.accumulatedDownloadBytes ?: 0L)
+    }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Column(
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(HomeChinInset),
-            verticalArrangement = Arrangement.spacedBy(HomeChinStripPadding),
+                .height(IntrinsicSize.Min),
         ) {
-            AsteriskFocusSurface(
-                title = serviceStatus,
-                modifier = Modifier.fillMaxWidth(),
-                density = FocusDensity.Large,
-                // The runtime now sits where the mode label used to be: right under
-                // the service status line.
-                summary = runtimeText,
-                // Monospace keeps the --:--:-- placeholder exactly as wide as the
-                // running clock, so the card never resizes when the service starts.
-                summaryStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                summaryContentDescription = uptime
-                    ?.let { value -> stringResource(R.string.home_service_uptime, value) }
-                    ?: serviceStatus,
-                stateIcon = if (serviceEnabled) Icons.Rounded.VpnLock else Icons.Rounded.PublicOff,
-                // The inner card is the accent one, matching the accent color
-                // picked in Settings > Personalization.
-                containerColor = heroContainer,
-                contentColor = heroContent,
-                // Inset by exactly the radius difference, so the gap to the
-                // base card stays even along the straight edges and around the
-                // corner arcs alike.
-                shapeOverride = RoundedCornerShape(HomeChinInnerRadius),
-                primaryAction = {
-                    if (showServiceSwitch) {
-                        HomeServiceSwitch(
-                            checked = serviceEnabled,
-                            containerColor = heroContainer,
-                            contentColor = heroContent,
+            HomeStatCard(
+                title = stringResource(R.string.home_monitor_connections),
+                icon = Icons.Rounded.Lan,
+                badgeColor = connectionsBadgeColor,
+                value = if (appStateRunning) activeConnectionCount?.toString() else null,
+                onClick = { navigator.push(AppRoute.ConnectionsMonitor()) },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .heightIn(min = HomeStatCardMinHeight),
+                footer = {
+                    val breakdown = if (
+                        appStateRunning &&
+                        proxyConnectionCount != null &&
+                        directConnectionCount != null
+                    ) {
+                        stringResource(
+                            R.string.home_connections_breakdown,
+                            proxyConnectionCount,
+                            directConnectionCount,
                         )
                     } else {
-                        ServiceModeChip(
-                            modeLabel = runModeLabel(controllerState.runMode),
-                            containerColor = modeChipContainer,
-                            contentColor = modeChipContent,
-                        )
+                        null
                     }
+                    HomeStatCardFooter(
+                        text = breakdown ?: HomeUnavailableValue,
+                        modifier = Modifier.align(Alignment.BottomStart),
+                    )
                 },
-                forcePrimaryActionStacked = shouldStackHomeServiceRuntimeSummary(),
             )
-            HomeCurrentNodeRow(
-                singBoxMode = controllerState.singBoxMode,
-                serviceEnabled = serviceEnabled,
-                onOpenProxies = onOpenProxies,
-            )
-            Box(
+            HomeStatCard(
+                title = stringResource(R.string.home_stat_session_traffic),
+                icon = Icons.Rounded.DataUsage,
+                badgeColor = sessionTrafficBadgeColor,
+                compactValue = formatHomeCompactBytes(sessionTotalBytes),
+                onClick = { navigator.push(AppRoute.TrafficMonitor) },
                 modifier = Modifier
-                    .fillMaxWidth(),
-            ) {
-                AsteriskSegmentedControl(
-                    items = homeModeOptions().map { option ->
-                        AsteriskSegmentItem(value = option.mode, label = option.label)
-                    },
-                    selectedValue = controllerState.singBoxMode,
-                    onSelected = onModeSelected,
-                    enabled = !serviceOperationInProgress && !modeOperationInProgress,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    checkedContainerColor = MaterialTheme.colorScheme.primary,
-                    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                    textStyle = MaterialTheme.typography.labelMedium,
-                    // Fill the 48dp touch target so it adds no invisible vertical gap.
-                    minHeight = 48.dp,
-                )
-            }
-        }
-    }
-}
-
-/** The slice of the runtime the current-node row reads; it changes only with the proxy snapshot or a test. */
-private data class HomeNodeRuntime(
-    val running: Boolean = false,
-    val proxies: SingBoxProxiesState = SingBoxProxiesState(),
-    val delayTestingBaselines: Map<String, Long> = emptyMap(),
-    val delayFailedNodes: Set<String> = emptySet(),
-)
-
-private fun SingBoxRuntimeRepository.homeNodeRuntimeSnapshot() = state.value.toHomeNodeRuntime()
-
-private fun SingBoxRuntimeState.toHomeNodeRuntime() = HomeNodeRuntime(
-    running = running,
-    proxies = proxies,
-    delayTestingBaselines = allDelayTestingBaselines,
-    delayFailedNodes = delayFailureBaselines.keys,
-)
-
-/**
- * Current node: caption + alias, no surface of its own, opening the proxy tab. Kept apart from the
- * hero so a proxy snapshot or a delay test recomposes only this row. In Global mode the global
- * selector carries all traffic; in Rule mode it carries only what the rules send to it, so the
- * caption names the selector instead of claiming the node is current.
- */
-@Composable
-private fun HomeCurrentNodeRow(
-    singBoxMode: Int,
-    serviceEnabled: Boolean,
-    onOpenProxies: () -> Unit,
-) {
-    val services = LocalAppServices.current
-    val singBoxRuntime = services.singBoxRuntime
-    // The unsampled flow pushes a traffic sample every second; map it down first.
-    val runtime by remember(singBoxRuntime) {
-        singBoxRuntime.state
-            .map { state -> state.toHomeNodeRuntime() }
-            .distinctUntilChanged()
-    }.collectAsState(initial = singBoxRuntime.homeNodeRuntimeSnapshot())
-    val appState by LocalAppStateStore.current.collectAppState()
-    val latestAppState = rememberUpdatedState(appState)
-    val directMode = singBoxMode == SingBoxModeDirect
-    val currentOutbound = remember(runtime.proxies, directMode) {
-        if (directMode) null else activeSingBoxNodeTag(runtime.proxies)
-    }
-    // The runtime reports managed tags (outbound_7_...), so map the active one
-    // back to the alias the user gave the node.
-    val currentOutboundAlias = remember(currentOutbound, appState) {
-        managedOutboundAlias(appState, currentOutbound)
-    }
-    val outboundLabel = when {
-        directMode -> stringResource(R.string.sing_box_mode_direct)
-        currentOutbound == APP_DIRECT_OUTBOUND -> stringResource(R.string.routing_direct)
-        currentOutbound == APP_GLOBAL_SELECTOR -> stringResource(R.string.routing_global)
-        !currentOutboundAlias.isNullOrBlank() -> currentOutboundAlias
-        else -> stringResource(R.string.home_current_outbound_none)
-    }
-    val title = stringResource(
-        if (singBoxMode == SingBoxModeRule) R.string.routing_global else R.string.home_current_node_title,
-    )
-    val testableNode = currentOutbound?.takeIf { tag ->
-        serviceEnabled && runtime.running && tag != APP_DIRECT_OUTBOUND && tag != APP_GLOBAL_SELECTOR
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Reserve the delay chip's 48dp touch target plus the row's vertical padding.
-            .heightIn(min = 72.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onOpenProxies)
-            .padding(horizontal = 4.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Dns,
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-            Text(
-                text = outboundLabel,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (testableNode != null) {
-            val node = runtime.proxies.nodeByName[testableNode]
-            // Same resolution as the proxy list, so both show one status for the node.
-            val status = resolveSingBoxProxyDelayStatus(
-                nodeName = testableNode,
-                delay = node?.delay,
-                delayUpdatedAtEpochSeconds = node?.delayUpdatedAtEpochSeconds,
-                testingBaselines = runtime.delayTestingBaselines,
-                failedNodes = runtime.delayFailedNodes,
-            )
-            NodeDelayChip(
-                status = status,
-                delayMs = node?.delay,
-                onClick = {
-                    if (singBoxRuntime.state.value.canStartProxyDelayTest(testableNode)) {
-                        services.appScope.launch {
-                            singBoxRuntime.testProxyDelay(latestAppState.value, testableNode)
-                        }
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .heightIn(min = HomeStatCardMinHeight),
+                footer = {
+                    val down = formatHomeCompactBytes(networkActivityState.accumulatedDownloadBytes)
+                    val up = formatHomeCompactBytes(networkActivityState.accumulatedUploadBytes)
+                    val breakdown = if (down != null && up != null) {
+                        stringResource(
+                            R.string.monitor_rate_pair,
+                            "${up.number} ${up.unit}",
+                            "${down.number} ${down.unit}",
+                        )
+                    } else {
+                        null
                     }
+                    HomeStatCardFooter(
+                        text = breakdown ?: HomeUnavailableValue,
+                        modifier = Modifier.align(Alignment.BottomStart),
+                    )
                 },
             )
-            Spacer(Modifier.width(6.dp))
         }
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun homeChinBaseColor(): Color = lerp(
-    MaterialTheme.colorScheme.secondaryContainer,
-    MaterialTheme.colorScheme.surface,
-    0.55f,
-)
-
-@Composable
-private fun NetworkActivityCard(
-    networkActivityState: HomeNetworkActivityState,
-    chartStyle: Int,
-    fillRow: Boolean,
-    stackHeading: Boolean,
-    awaitingSamples: Boolean,
-) {
-    val cardModifier = if (fillRow) {
-        val minimumHeight = if (stackHeading) 216.dp else 184.dp
-        HomeContentModifier.fillMaxHeight().heightIn(min = minimumHeight)
-    } else {
-        HomeContentModifier
-    }
-    AsteriskPageCard(modifier = cardModifier) {
-        Column(
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (fillRow) Modifier.fillMaxHeight() else Modifier)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .height(IntrinsicSize.Min),
         ) {
-            if (stackHeading) {
-                NetworkActivityTitle()
-                Spacer(Modifier.height(4.dp))
-                NetworkActivityRates(state = networkActivityState)
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    NetworkActivityTitle(modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(12.dp))
-                    NetworkActivityRates(
-                        state = networkActivityState,
-                        modifier = Modifier.weight(1.6f),
-                        arrangement = Arrangement.End,
+            HomeStatCard(
+                title = stringResource(R.string.monitor_connections_download),
+                icon = Icons.Rounded.Download,
+                badgeColor = downloadBadgeColor,
+                compactValue = formatHomeCompactBytes(networkActivityState.downloadBytesPerSecond),
+                unitSuffix = "/s",
+                onClick = { navigator.push(AppRoute.ConnectionsMonitor(ConnectionSort.Download)) },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .heightIn(min = HomeStatCardMinHeight),
+                sparkline = {
+                    HomeSparkline(
+                        samples = networkActivityState.networkSamples.map { it.down },
+                        color = downloadBadgeColor,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(34.dp),
                     )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            val plotModifier = Modifier.fillMaxWidth().then(
-                if (fillRow) Modifier.weight(1f)
-                else Modifier.height(
-                    if (LocalIsWideScreen.current && !networkActivityState.hasNetworkSamples) 80.dp
-                    else NetworkActivityChartHeight,
-                ),
+                },
             )
-            when {
-                !networkActivityState.hasNetworkSamples -> Box(
-                    modifier = plotModifier,
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (fillRow && awaitingSamples) R.string.home_waiting_for_network_samples
-                            else R.string.home_no_network_activity,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
+            HomeStatCard(
+                title = stringResource(R.string.monitor_connections_upload),
+                icon = Icons.Rounded.Upload,
+                badgeColor = uploadBadgeColor,
+                compactValue = formatHomeCompactBytes(networkActivityState.uploadBytesPerSecond),
+                unitSuffix = "/s",
+                onClick = { navigator.push(AppRoute.ConnectionsMonitor(ConnectionSort.Upload)) },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .heightIn(min = HomeStatCardMinHeight),
+                sparkline = {
+                    HomeSparkline(
+                        samples = networkActivityState.networkSamples.map { it.up },
+                        color = uploadBadgeColor,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(34.dp),
                     )
-                }
-
-                chartStyle == NetworkActivityStyleLines -> NetworkActivityLineChart(
-                    state = networkActivityState,
-                    reserveAxisSpace = fillRow,
-                    modifier = plotModifier,
-                )
-
-                else -> NetworkActivityChart(
-                    state = networkActivityState,
-                    reserveAxisSpace = fillRow,
-                    modifier = plotModifier,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun NetworkActivityTitle(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(R.string.home_network_activity),
-        modifier = modifier,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-@Composable
-private fun NetworkActivityRates(
-    state: HomeNetworkActivityState,
-    modifier: Modifier = Modifier,
-    arrangement: Arrangement.Horizontal = Arrangement.Start,
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = arrangement,
-    ) {
-        NetworkSpeedValue(
-            icon = Icons.Rounded.ArrowUpward,
-            iconDescription = stringResource(R.string.monitor_connections_upload),
-            tint = MaterialTheme.colorScheme.tertiary,
-            value = formatHomeSpeed(state.uploadBytesPerSecond),
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Spacer(Modifier.width(NetworkSpeedPairSpacing))
-        NetworkSpeedValue(
-            icon = Icons.Rounded.ArrowDownward,
-            iconDescription = stringResource(R.string.monitor_connections_download),
-            tint = MaterialTheme.colorScheme.primary,
-            value = formatHomeSpeed(state.downloadBytesPerSecond),
-            modifier = Modifier.weight(1f, fill = false),
-        )
-    }
-}
-
-@Composable
-private fun NetworkActivityAxisLabel(
-    scaleBytes: Long,
-    reserveSpace: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    if (scaleBytes <= 0L && !reserveSpace) return
-    Text(
-        text = if (scaleBytes > 0L) formatHomeSpeed(scaleBytes) else "",
-        modifier = modifier.heightIn(min = NetworkActivityAxisLabelHeight),
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Medium,
-        lineHeight = 14.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-    )
-}
-
-/**
- * Line variant of the network activity chart: download and upload are drawn as two smooth curves on
- * one shared scale (each taller than the other by exactly their ratio, since both are bytes per
- * second), and each curve carries a decorative gradient down to the baseline.
- */
-@Composable
-private fun NetworkActivityLineChart(
-    state: HomeNetworkActivityState,
-    reserveAxisSpace: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val samples = state.networkSamples
-    val bands = remember(samples) { buildNetworkActivityLineBands(samples, NetworkActivitySlotCount, download = { it.down }, upload = { it.up }) }
-    val downloadColor = MaterialTheme.colorScheme.primary
-    val uploadColor = MaterialTheme.colorScheme.tertiary
-    Column(modifier = modifier) {
-        // Both curves share one scale, so the axis carries one label: the top of that scale.
-        // It gets a thin row of its own so the plot keeps the full card width.
-        NetworkActivityAxisLabel(
-            scaleBytes = bands.scaleBytes,
-            reserveSpace = reserveAxisSpace,
-            modifier = Modifier.align(Alignment.End),
-        )
-        Canvas(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            if (bands.sampleCount == 0) return@Canvas
-            val strokeWidth = NetworkActivityAreaStrokeWidth.toPx()
-            drawSmoothAreaLine(values = bands.downloadEdge, color = downloadColor, strokeWidth = strokeWidth)
-            drawSmoothAreaLine(values = bands.uploadEdge, color = uploadColor, strokeWidth = strokeWidth)
-        }
-    }
-}
-
-/** Latency readout for the active node: tap re-tests it. */
-@Composable
-private fun NodeDelayChip(
-    status: SingBoxProxyDelayStatus,
-    delayMs: Int?,
-    onClick: () -> Unit,
-) {
-    val text = when (status) {
-        SingBoxProxyDelayStatus.Testing -> stringResource(R.string.sing_box_proxies_delay_testing)
-        SingBoxProxyDelayStatus.NotTested -> stringResource(R.string.sing_box_proxies_delay_not_tested)
-        SingBoxProxyDelayStatus.Failed -> stringResource(R.string.sing_box_proxies_delay_status_failed)
-        SingBoxProxyDelayStatus.Measured -> stringResource(R.string.monitor_milliseconds, delayMs ?: 0)
-    }
-    val tint = when (status) {
-        SingBoxProxyDelayStatus.Testing, SingBoxProxyDelayStatus.NotTested -> MaterialTheme.colorScheme.onSurfaceVariant
-        SingBoxProxyDelayStatus.Failed -> singBoxDelayTint(-1)
-        SingBoxProxyDelayStatus.Measured -> singBoxDelayTint(delayMs)
-    }
-    Row(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            fontWeight = FontWeight.Medium,
-            color = tint,
-            maxLines = 1,
-            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-        )
-    }
-}
-
-@Composable
-private fun NetworkSpeedValue(
-    icon: ImageVector,
-    iconDescription: String,
-    tint: Color,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = iconDescription,
-            tint = tint,
-            modifier = Modifier.size(NetworkSpeedIconSize),
-        )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = value,
-            // Tabular figures keep the two rates from jittering as digits change.
-            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 22.sp),
-        )
-    }
-}
-
-@Composable
-private fun NetworkActivityChart(
-    state: HomeNetworkActivityState,
-    reserveAxisSpace: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val samples = state.networkSamples
-    val waveform = remember(samples) {
-        buildNetworkActivityWaveform(samples, NetworkActivitySlotCount, download = { it.down }, upload = { it.up })
-    }
-    val downloadRamp = rememberDottedWaveformRamp(MaterialTheme.colorScheme.primary)
-    val uploadRamp = rememberDottedWaveformRamp(MaterialTheme.colorScheme.tertiary)
-    Column(modifier = modifier) {
-        NetworkActivityAxisLabel(
-            scaleBytes = waveform.downloadScaleBytes,
-            reserveSpace = reserveAxisSpace,
-            modifier = Modifier.align(Alignment.End),
-        )
-        Canvas(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            if (waveform.sampleCount == 0) return@Canvas
-            val dotRadius = DottedWaveformDotRadius.toPx()
-            drawDottedWaveform(
-                amplitudes = waveform.download,
-                slotCount = NetworkActivitySlotCount,
-                dotRadius = dotRadius,
-                direction = NetworkActivityDownloadDirection,
-                ramp = downloadRamp,
-                verticalDotPitch = dotRadius * NetworkActivityVerticalPitchScale,
-            )
-            drawDottedWaveform(
-                amplitudes = waveform.upload,
-                slotCount = NetworkActivitySlotCount,
-                dotRadius = dotRadius,
-                direction = NetworkActivityUploadDirection,
-                ramp = uploadRamp,
-                verticalDotPitch = dotRadius * NetworkActivityVerticalPitchScale,
+                },
             )
         }
-        // The far edge of each half owns its own scale, so a slow upload never
-        // inherits the download range.
-        NetworkActivityAxisLabel(
-            scaleBytes = waveform.uploadScaleBytes,
-            reserveSpace = reserveAxisSpace,
-            modifier = Modifier.align(Alignment.End),
-        )
     }
-}
-
-@Composable
-private fun MonitoringEntryCard(
-    title: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = HomeMonitoringTileHeight),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp),
-        ) {
-            // Caption-sized title next to its glyph: the numbers below are what the tile is for.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            content()
-        }
-    }
-}
-
-/** Label above its value, e.g. the two addresses on the network tile. */
-@Composable
-private fun TileStackedMetric(label: String, value: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-            contentDescription = "$label $value"
-        },
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-        Text(
-            text = value,
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"),
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** Full-width rows share a trailing value edge and align text by its baseline. */
-@Composable
-private fun TileInlineMetric(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        Text(
-            text = label,
-            modifier = Modifier.alignByBaseline(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = monitoringValueText(value),
-            modifier = Modifier.weight(1f).alignByBaseline(),
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, fontFeatureSettings = "tnum"),
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp),
-        )
-    }
-}
-
-/** Keep the existing byte and CPU formatting, with quieter, smaller units. */
-@Composable
-private fun monitoringValueText(value: String): AnnotatedString {
-    val unitStart = value.indexOf(' ').takeIf { it >= 0 } ?: value.indexOf('%')
-    return buildAnnotatedString {
-        if (unitStart < 0) {
-            append(value)
-        } else {
-            append(value.substring(0, unitStart))
-            withStyle(
-                SpanStyle(
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            ) {
-                append(value.substring(unitStart))
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrafficMetric(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-            contentDescription = "$label $value"
-        },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f).alignByBaseline(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = monitoringValueText(value),
-            modifier = Modifier.alignByBaseline(),
-            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 12.sp),
-        )
-    }
-}
-
-@Composable
-private fun runModeLabel(runMode: Int): String {
-    return stringResource(
-        when (runMode) {
-            RunModeTun -> R.string.home_run_mode_tun
-            else -> R.string.home_run_mode_ebpf
-        },
-    )
-}
-
-@Composable
-private fun homeResourceCpuText(monitoringState: HomeMonitoringOverviewState): String {
-    if (!monitoringState.serviceRunning) return stringResource(R.string.home_value_unavailable)
-    return monitoringState.resourceCpuPercent
-        ?.let { value -> "%.1f%%".format(value) }
-        ?: stringResource(R.string.home_value_unavailable)
-}
-
-@Composable
-private fun homeResourceMemoryText(monitoringState: HomeMonitoringOverviewState): String {
-    if (!monitoringState.serviceRunning) return stringResource(R.string.home_value_unavailable)
-    return monitoringState.resourceMemoryBytes
-        ?.toReadableBytes()
-        ?: stringResource(R.string.home_value_unavailable)
-}
-
-@Composable
-private fun homeNetworkValues(homeState: HomeMonitoringOverviewState): Pair<String, String> {
-    val unavailable = stringResource(R.string.home_value_unavailable)
-    val ipv4 = homeState.networkRows
-        .firstOrNull { row -> row.kind == HomeNetworkRowKind.Ipv4 }
-        ?.value ?: unavailable
-    val ipv6 = homeState.networkRows
-        .firstOrNull { row -> row.kind == HomeNetworkRowKind.Ipv6 }
-        ?.value ?: unavailable
-    return ipv4 to ipv6
 }
 
 @Composable
 private fun homeModeOptions(): List<HomeModeOption> {
-    return listOf(
-        HomeModeOption(
-            SingBoxModeRule,
-            stringResource(R.string.sing_box_mode_rule),
-        ),
-        HomeModeOption(
-            SingBoxModeGlobal,
-            stringResource(R.string.sing_box_mode_global),
-        ),
-        HomeModeOption(
-            SingBoxModeDirect,
-            stringResource(R.string.sing_box_mode_direct),
-        ),
-    )
-}
-
-@Composable
-private fun formatHomeSpeed(bytes: Long?): String {
-    return if (bytes == null) {
-        formatHomeRuntimeBytes(null)
-    } else {
-        stringResource(R.string.monitor_speed_per_second, formatHomeRuntimeBytes(bytes))
-    }
-}
-
-private data class HomeModeOption(
-    val mode: Int,
-    val label: String,
-)
-
-private const val HomeUiSampleIntervalMillis = 1_000L
-
-private const val HomeServiceUptimePlaceholder = "--:--:--"
-
-// The x-axis keeps this many fixed columns no matter how many samples are buffered; the newest
-// sample sits in the rightmost column. It mirrors the sample limit of the home traffic state.
-// The lattice pitch doubles as the vertical step, so a wide card would only get a few rows; this
-// keeps rows at 2.6 dot diameters instead, which is fine enough to read a burst.
-private const val NetworkActivityVerticalPitchScale = 2.6f
-
-private const val NetworkActivitySlotCount = HomeNetworkSampleLimit
-
-private val HomeMonitoringTileHeight = 132.dp
-
-private val NetworkActivityChartHeight = 120.dp
-private val NetworkActivityInlineHeadingWidth = 852.dp
-
-/** One thin row per axis label; the plot keeps everything else. */
-private val NetworkActivityAxisLabelHeight = 14.dp
-private val NetworkSpeedIconSize = 18.dp
-private val NetworkSpeedPairSpacing = 14.dp
-private val NetworkActivityAreaStrokeWidth = 2.dp
-
-// Download grows upwards from the middle, upload grows downwards; both share the same x positions.
-private const val NetworkActivityDownloadDirection = -1f
-private const val NetworkActivityUploadDirection = 1f
-
-private val HomeContentModifier = Modifier
-    .widthIn(max = 1120.dp)
-    .fillMaxWidth()
-
-// The secondary base card, the accent card nested inside it, and the inset
-// that leaves the chin strip visible below the inner card.
-private val HomeChinOuterRadius = 28.dp
-private val HomeChinInnerRadius = 22.dp
-// Equal to outer - inner radius, so the ring between the two cards is even
-// along the edges and around the rounded corners.
-private val HomeChinInset = 6.dp
-private val HomeChinStripPadding = 6.dp
-
-@Composable
-private fun shouldStackHomeServiceRuntimeSummary(): Boolean =
-    LocalWindowInfo.current.containerSize.width / LocalDensity.current.density < 360f
-
-@Composable
-private fun rememberServiceUptimeText(): String? {
-    val appState by LocalAppStateStore.current.collectAppState()
-    val services = LocalAppServices.current
-    val uptimeMillis by produceState<Long?>(null, appState.proxyRunning, appState.runMode) {
-        value = null
-        if (!appState.proxyRunning) return@produceState
-        while (true) {
-            value = services.singBoxRuntime.state.value.serviceStartedAtMillis
-                .takeIf { it > 0L }
-                ?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
-            delay(1_000L.milliseconds)
-        }
-    }
-    if (!appState.proxyRunning) return null
-    return formatHomeServiceUptime(uptimeMillis)
-}
-
-@Composable
-private fun HomeServiceSwitch(
-    checked: Boolean,
-    containerColor: Color,
-    contentColor: Color,
-) {
-    val control = LocalHomeServiceControl.current
-    val label = stringResource(
-        control.inProgressLabelRes
-            ?: if (checked) R.string.home_service_stop else R.string.home_service_start,
-    )
-    val checkedTrackColor = MaterialTheme.colorScheme.secondaryContainer
-
-    Switch(
-        checked = checked,
-        onCheckedChange = { control.toggleService() },
-        modifier = Modifier.semantics { contentDescription = label },
-        enabled = !control.busy,
-        thumbContent = {
-            Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
-                if (control.serviceOperationInProgress) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
-                        color = LocalContentColor.current,
-                        strokeWidth = 2.dp,
-                    )
-                } else if (checked) {
-                    Icon(imageVector = Icons.Rounded.Check, contentDescription = null)
-                }
-            }
-        },
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = containerColor,
-            checkedTrackColor = checkedTrackColor,
-            checkedIconColor = contentColor,
-            uncheckedThumbColor = contentColor,
-            uncheckedTrackColor = Color.Transparent,
-            uncheckedBorderColor = contentColor,
-            disabledCheckedThumbColor = containerColor,
-            disabledCheckedTrackColor = checkedTrackColor,
-            disabledCheckedIconColor = contentColor,
-            disabledUncheckedThumbColor = contentColor,
-            disabledUncheckedTrackColor = Color.Transparent,
-            disabledUncheckedBorderColor = contentColor,
-            disabledUncheckedIconColor = containerColor,
-        ),
-    )
-}
-
-@Composable
-private fun ServiceModeChip(
-    modeLabel: String,
-    containerColor: Color,
-    contentColor: Color,
-) {
-    // Muted chip: secondaryContainer on onSecondaryContainer.
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = containerColor,
-        contentColor = contentColor,
-    ) {
-        Text(
-            text = modeLabel,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
+    val rule = stringResource(R.string.sing_box_mode_rule)
+    val global = stringResource(R.string.sing_box_mode_global)
+    val direct = stringResource(R.string.sing_box_mode_direct)
+    return remember(rule, global, direct) {
+        listOf(
+            HomeModeOption(SingBoxModeRule, rule),
+            HomeModeOption(SingBoxModeGlobal, global),
+            HomeModeOption(SingBoxModeDirect, direct),
         )
     }
 }
+
+// All four stat cards share one height: the height of a card with a sparkline (header, value, curve clearance).
+private val HomeStatCardMinHeight = 118.dp
+
+internal data class HomeModeOption(
+    val mode: Int,
+    val label: String,
+)
