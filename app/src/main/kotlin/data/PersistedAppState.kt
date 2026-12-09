@@ -21,10 +21,20 @@ internal data class PersistedAppState(
 ) {
     fun hasRoomContent(): Boolean = metadata != null
 
-    fun toAppState(settings: AppState): AppState {
+    fun toAppState(
+        settings: AppState,
+        hiddenOutboundGroupSelectorIds: Set<Int> = emptySet(),
+    ): AppState {
         val identity = requireNotNull(metadata)
         val restoredOutboundGroups = outboundGroups
             .map(OutboundGroupEntity::toState)
+            .map { group ->
+                if (group.id in hiddenOutboundGroupSelectorIds) {
+                    group.copy(exposeSelector = false)
+                } else {
+                    group
+                }
+            }
         val outboundStatesByGroup = outbounds
             .map(OutboundEntity::toState)
             .groupBy(OutboundState::groupId)

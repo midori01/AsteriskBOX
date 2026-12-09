@@ -145,6 +145,8 @@ private fun compileOutbounds(
         valueTransform = { [_, outbound] -> outbound.stringOrEmpty("tag") },
     )
     val managedGroupMembers = mutableMapOf<String, List<String>>()
+    val managedGroupTags = mutableListOf<String>()
+    val unexposedGroupMemberTags = mutableListOf<String>()
     val landingTags = mutableMapOf<String, String>()
     val managedOutboundIds = appState.outbounds.associate { outbound -> outbound.tag to outbound.id }
     val landingTargets by lazy { appState.groupLandingTargets(managedOutboundsByTag) }
@@ -163,21 +165,27 @@ private fun compileOutbounds(
                     }
                 }
             }
-            outbounds += buildSelectorOutbound(
-                tag = groupTag,
-                members = effectiveMembers,
-                default = appState.selectorDefault(
-                    selectorTag = groupTag,
-                    members = effectiveMembers,
-                    fallback = effectiveMembers.first(),
-                    landingTags = landingTags,
-                ),
-                interruptExistConnections = true,
-            )
+            // Bare group references expand to members even when the group
+            // selector itself is not exposed.
             managedGroupMembers[groupTag] = members
+            if (group.exposeSelector) {
+                outbounds += buildSelectorOutbound(
+                    tag = groupTag,
+                    members = effectiveMembers,
+                    default = appState.selectorDefault(
+                        selectorTag = groupTag,
+                        members = effectiveMembers,
+                        fallback = effectiveMembers.first(),
+                        landingTags = landingTags,
+                    ),
+                    interruptExistConnections = true,
+                )
+                managedGroupTags += groupTag
+            } else {
+                unexposedGroupMemberTags += effectiveMembers
+            }
         }
     }
-    val managedGroupTags = managedGroupMembers.keys.toList()
     val managedSelectors = appState.selectors
         .distinctBy { selector -> selector.id }
         .filter { selector ->
@@ -214,11 +222,11 @@ private fun compileOutbounds(
     }
     val emittableSelectors = managedSelectors.filter { it.tag in emittableManagedSelectorTags }
     val globalSelectorMembers = (
-        listOf(APP_DIRECT_OUTBOUND) +
-            managedGroupTags +
+        managedGroupTags +
             emittableSelectors.map(SingBoxSelectorState::tag) +
+            unexposedGroupMemberTags +
             endpointTags
-        ).distinct()
+        ).distinct().ifEmpty { listOf(APP_DIRECT_OUTBOUND) }
     // Keep the existing type order inside custom selectors, where it can determine failover priority.
     val [customSelectors, customUrlTests] = emittableSelectors.partition { it.type == SingBoxSelectorTypeSelector }
     val availableCustomMembers = (
@@ -272,6 +280,7 @@ private fun compileOutbounds(
             selectorTag = APP_GLOBAL_SELECTOR,
             members = globalSelectorMembers,
             fallback = globalSelectorMembers.first(),
+            landingTags = landingTags,
         ),
         interruptExistConnections = true,
     )
