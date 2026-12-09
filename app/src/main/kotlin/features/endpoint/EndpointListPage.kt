@@ -411,11 +411,13 @@ internal fun EndpointListPage(padding: PaddingValues) {
                                     }
                                 },
                                 onDelete = { pendingDelete = endpoint },
-                                modifier = Modifier.longPressReorderDragHandle(
-                                    scope = this,
-                                    enabled = reorderEnabled,
-                                    preview = preview,
-                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .longPressReorderDragHandle(
+                                        scope = this,
+                                        enabled = reorderEnabled,
+                                        preview = preview,
+                                    ),
                             )
                         }
                     }
