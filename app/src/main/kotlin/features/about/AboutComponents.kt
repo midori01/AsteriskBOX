@@ -44,7 +44,7 @@ internal fun AboutIdentityHeader(
         projectName = ProjectInfo.PROJECT_NAME,
         versionName = ProjectInfo.VERSION_NAME,
         versionCode = ProjectInfo.VERSION_CODE,
-        androidLibBoxLiteVersion = ProjectInfo.ANDROID_LIB_BOX_LITE_VERSION,
+        singBoxVersion = ProjectInfo.SING_BOX_VERSION,
     )
     Column(
         modifier = modifier
@@ -98,11 +98,7 @@ internal fun AboutRuntimeSection(
         modifier = modifier.fillMaxWidth(),
         title = stringResource(R.string.about_runtime),
     ) {
-        AboutRuntimeRow(
-            "AndroidLibBoxLite",
-            ProjectInfo.ANDROID_LIB_BOX_LITE_VERSION,
-            Icons.Rounded.Memory,
-        )
+        AboutRuntimeRow("sing-box", ProjectInfo.SING_BOX_VERSION, Icons.Rounded.Router)
     }
 }
 
