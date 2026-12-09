@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -128,7 +130,7 @@ private fun InteractiveChip(
         Surface(
             onClick = onClick,
             enabled = enabled,
-            modifier = Modifier.height(32.dp),
+            modifier = Modifier.height(32.dp).semantics { this.selected = selected },
             shape = AsteriskShapeTokens.Pill,
             color = containerColor.value,
             contentColor = contentColor.value,
@@ -152,6 +154,7 @@ private fun InteractiveChip(
                 }
                 Text(
                     text = text,
+                    modifier = if (trailingIcon == null) Modifier else Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
