@@ -95,11 +95,15 @@
     <string name="home_hero_vpn_exit">VPN Active</string>
     <string name="home_hero_vpn_upstream">VPN Upstream</string>
     <string name="home_hero_running">Running</string>
+    <string name="home_requests_endpoint_bypass_empty">VPN endpoint bypass is active; traffic bypasses the sing-box core</string>
+    <string name="home_requests_open_full">Open full connections monitor</string>
     <string name="home_requests_sort_newest">Newest</string>
+    <string name="home_requests_sort_rate">Rate</string>
     <string name="home_radar_summary">Exit %1$s. Destination countries: %2$d. %3$s</string>
     <string name="home_radar_enter_hint">Double-tap to enter free mode</string>
     <string name="home_radar_exit_hint">Double-tap again to exit free mode</string>
     <string name="home_radar_recenter">Recenter</string>
+    <string name="home_requests_title">Requests</string>
     <string name="home_hero_start_failed">Failed to start</string>
     <string name="home_hero_not_running">Not running</string>
     <string name="home_stat_session_traffic">Traffic</string>
@@ -1605,6 +1609,8 @@
     <string name="option_dark">Dark</string>
     <string name="option_english">English</string>
     <string name="option_follow_system">Follow system</string>
+    <string name="option_japanese">日本語</string>
+    <string name="option_korean">한국어</string>
     <string name="option_light">Light</string>
     <string name="option_nav_bar_classic">Classic</string>
     <string name="option_nav_bar_compact">Compact</string>
