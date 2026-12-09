@@ -3,7 +3,6 @@
 
 package engine.network
 
-import java.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -11,7 +10,7 @@ import kotlinx.serialization.json.Json
 internal data class DnsEvent(
     val seq: Long,
     val time: Long,
-    val delay: Long,
+    val delay: Long?,
     val qname: String,
     val qtype: Int,
     val status: String,
@@ -29,11 +28,9 @@ internal data class DnsEvent(
 internal data class DnsAnswer(val name: String, val type: Int, val data: String)
 
 internal sealed interface DnsEventUpdate {
-    data object Ready : DnsEventUpdate
+    data object Reset : DnsEventUpdate
     data class Received(val event: DnsEvent) : DnsEventUpdate
 }
-
-internal class DnsEventsUnavailable : IOException()
 
 private val DnsEventJson = Json { ignoreUnknownKeys = true }
 

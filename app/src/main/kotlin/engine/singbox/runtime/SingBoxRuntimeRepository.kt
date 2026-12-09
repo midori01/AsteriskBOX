@@ -8,7 +8,6 @@ import app.AppState
 import app.effects.RuntimeObservation
 import app.effects.SingBoxRuntimeLifecycleTarget
 import engine.network.DnsEventUpdate
-import engine.network.DnsEventsUnavailable
 import engine.network.ProxyIpProbeException
 import engine.network.ProxyIpProbeRequest
 import engine.network.ProxyIpProbeResponse
@@ -23,7 +22,6 @@ import features.logs.AndroidAppLogger
 import features.resources.runtime.singBoxResourceFilesDir
 import features.resources.runtime.singBoxResourceFilePaths
 import features.resources.runtime.skipsBundledCoreConfigCheck
-import io.nekohasekai.libbox.StatusMessage
 import java.io.File
 import java.net.URI
 import java.util.concurrent.atomic.AtomicLong
@@ -317,7 +315,7 @@ internal class SingBoxRuntimeRepository(
             latestConnections.value = null
             next = SingBoxCommandClient(
                 target,
-                commandListener(nextGeneration, target, appState),
+                commandListener(nextGeneration, target, appState) { next },
             )
             mutableState.update { current ->
                 current.copy(
@@ -398,9 +396,11 @@ internal class SingBoxRuntimeRepository(
         listenerGeneration: Long,
         target: SingBoxCommandTarget,
         appState: AppState,
+        client: () -> SingBoxCommandClient,
     ): SingBoxCommandListener =
         object : SingBoxCommandListener {
             override fun onConnected() {
+                val currentClient = runCatching { client() }.getOrNull()
                 updateIfCurrent(listenerGeneration) { current ->
                     current.copy(
                         running = true,
@@ -441,7 +441,7 @@ internal class SingBoxRuntimeRepository(
                 }
             }
 
-            override fun onStatus(status: StatusMessage) {
+            override fun onStatus(status: SingBoxStatusMessage) {
                 val sample = SingBoxTrafficSample(
                     up = status.uplink,
                     down = status.downlink,
@@ -543,10 +543,6 @@ internal class SingBoxRuntimeRepository(
     suspend fun activeCommandClient(appState: AppState): SingBoxCommandClient =
         requireActiveSession(appState)
 
-    suspend fun usesBundledCore(runMode: Int): Boolean = withContext(Dispatchers.IO) {
-        !appContext.skipsBundledCoreConfigCheck()
-    }
-
     suspend fun proxyEntryHosts(node: String): List<String> = withContext(Dispatchers.IO) {
         val file = File(appContext.singBoxResourceFilePaths().dataDir, "config.json")
         val config = parseSingBoxJson(file.readText())
@@ -591,10 +587,7 @@ internal class SingBoxRuntimeRepository(
         }
 
     fun dnsEvents(appState: AppState): Flow<DnsEventUpdate> = flow {
-        if (appContext.skipsBundledCoreConfigCheck()) throw DnsEventsUnavailable()
-        val active = activeCommandClient(appState)
-        val token = readOrCreateProxyIpProbeToken(appContext.singBoxResourceFilesDir())
-        emitAll(active.dnsEvents(token))
+        emitAll(activeCommandClient(appState).dnsEvents())
     }.flowOn(Dispatchers.IO)
 
     private suspend fun runDelayTest(

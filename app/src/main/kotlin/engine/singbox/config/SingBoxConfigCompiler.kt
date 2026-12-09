@@ -22,7 +22,6 @@ import engine.singbox.singBoxControlConfig
 import features.resources.resourceAutoUpdateIntervalMillis
 import features.resources.runtime.singBoxHostsFiles
 import features.resources.runtime.singBoxRuleSetFiles
-import features.resources.runtime.skipsBundledCoreConfigCheck
 import features.resources.singBoxRuleSetFormatOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -50,9 +49,8 @@ internal object SingBoxConfigCompiler {
             generated, appState.enableConfigOverrideScript, appState.configOverrideScript,
         )
         val runtime = overridden.withRootInboundSelfBypass(Process.myUid())
-        val encoded = encodeSingBoxJson(runtime)
-        if (!context.skipsBundledCoreConfigCheck()) SingBoxConfigChecker.check(runtime, encoded)
-        return encoded
+        SingBoxConfigChecker.check(runtime)
+        return encodeSingBoxJson(runtime)
     }
 
     internal fun generate(
