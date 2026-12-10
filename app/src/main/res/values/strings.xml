@@ -1630,6 +1630,8 @@
     <string name="option_dark">Dark</string>
     <string name="option_english">English</string>
     <string name="option_follow_system">Follow system</string>
+    <string name="option_japanese">日本語</string>
+    <string name="option_korean">한국어</string>
     <string name="option_light">Light</string>
     <string name="option_nav_bar_classic">Classic</string>
     <string name="option_nav_bar_compact">Compact</string>

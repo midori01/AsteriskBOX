@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalResources
 import app.modes.ColorModeDark
 import app.modes.ColorModeLight
 import app.modes.LanguageModeEnglish
+import app.modes.LanguageModeJapanese
+import app.modes.LanguageModeKorean
 import app.modes.LanguageModeSimplifiedChinese
 import app.modes.normalizeColorMode
 import data.AppSettingsPreferences
@@ -25,6 +27,8 @@ import java.util.Locale
 private fun languageTagForMode(mode: Int): String? = when (mode) {
     LanguageModeEnglish -> "en"
     LanguageModeSimplifiedChinese -> "zh-CN"
+    LanguageModeJapanese -> "ja"
+    LanguageModeKorean -> "ko"
     else -> null
 }
 
