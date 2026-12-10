@@ -24,6 +24,8 @@ fun normalizeNetworkActivityStyle(value: Int): Int = when (value) {
 const val LanguageModeSystem = 0
 const val LanguageModeEnglish = 1
 const val LanguageModeSimplifiedChinese = 2
+const val LanguageModeJapanese = 3
+const val LanguageModeKorean = 4
 
 // Bottom navigation bar layout: the full-width glass bar or the compact
 // circle-pill bar with icon-only tabs.
