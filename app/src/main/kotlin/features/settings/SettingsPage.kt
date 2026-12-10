@@ -186,6 +186,8 @@ private fun SettingsContent(
         stringResource(R.string.option_follow_system),
         stringResource(R.string.option_english),
         stringResource(R.string.option_simplified_chinese),
+        stringResource(R.string.option_japanese),
+        stringResource(R.string.option_korean),
     )
     val runModeItems = listOf(
         RunModeEbpf to stringResource(R.string.settings_run_mode_ebpf),
