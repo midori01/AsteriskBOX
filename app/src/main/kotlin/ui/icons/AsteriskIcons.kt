@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Folder
@@ -149,6 +150,7 @@ internal object AsteriskIcons {
         val ErrorOutline: ImageVector = MaterialIcons.Rounded.ErrorOutline
         val ExpandMore: ImageVector = MaterialIcons.Rounded.ExpandMore
         val FileDownload: ImageVector = MaterialIcons.Rounded.FileDownload
+        val FileOpen: ImageVector = MaterialIcons.Rounded.FileOpen
         val FileUpload: ImageVector = MaterialIcons.Rounded.FileUpload
         val FilterAlt: ImageVector = MaterialIcons.Rounded.FilterAlt
         val Folder: ImageVector = MaterialIcons.Rounded.Folder
