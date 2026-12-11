@@ -8,6 +8,7 @@ import features.logs.FailureLogContext
 import features.logs.reportFailure
 
 internal enum class ImportOperation(internal val logValue: String) {
+    CONFIGURATION("configuration"),
     ENDPOINT("endpoint"),
     OUTBOUND("outbound"),
     OUTBOUND_SUBSCRIPTION("outbound_subscription"),

@@ -545,6 +545,7 @@ internal fun SettingsLogsSection(
 @Composable
 internal fun SettingsBackupRestoreSection(
     progressText: String?,
+    onImportSingBoxConfig: () -> Unit,
     onBackupUserData: () -> Unit,
     onRestoreUserData: () -> Unit,
 ) {
@@ -565,6 +566,14 @@ internal fun SettingsBackupRestoreSection(
             icon = Icons.Rounded.FileDownload,
             enabled = !busy,
             onClick = onRestoreUserData,
+            accent = IconAccent.MaskYellow,
+        )
+        ArrowPreference(
+            title = stringResource(R.string.config_import_title),
+            summary = stringResource(R.string.config_import_summary),
+            icon = Icons.Rounded.FileOpen,
+            enabled = !busy,
+            onClick = onImportSingBoxConfig,
             accent = IconAccent.MaskYellow,
         )
         AnimatedVisibility(

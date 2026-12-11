@@ -254,6 +254,11 @@ internal fun settingsTopLevelSearchItems(
             stringResource(R.string.settings_restore_user_data),
             stringResource(R.string.settings_restore_user_data_summary),
         ),
+        SettingsSearchItem(
+            SettingsSectionId.Apps,
+            stringResource(R.string.config_import_title),
+            stringResource(R.string.config_import_summary),
+        ),
         SettingsSearchItem(SettingsSectionId.Apps, stringResource(R.string.settings_about_project)),
         SettingsSearchItem(SettingsSectionId.Apps, stringResource(R.string.settings_open_source_licenses)),
         SettingsSearchItem(
