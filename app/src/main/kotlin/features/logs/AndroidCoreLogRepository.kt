@@ -4,7 +4,7 @@
 package features.logs
 
 import android.content.Context
-import engine.root.runtime.rootAsteriskdLogPath
+import engine.root.runtime.rootBoxdLogPath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -15,14 +15,14 @@ internal object AndroidCoreLogRepository : AndroidSingBoxLogRepository(
     logTag = "AndroidCoreLogRepository",
 )
 
-internal object AndroidAsteriskdLogRepository : AndroidSingBoxLogRepository(
+internal object AndroidBoxdLogRepository : AndroidSingBoxLogRepository(
     logFile = { context ->
         CoreLogFile(
-            path = context.rootAsteriskdLogPath(),
+            path = context.rootBoxdLogPath(),
             defaultLevel = "info",
         )
     },
-    logTag = "AndroidAsteriskdLogRepository",
+    logTag = "AndroidBoxdLogRepository",
 )
 
 internal abstract class AndroidSingBoxLogRepository(

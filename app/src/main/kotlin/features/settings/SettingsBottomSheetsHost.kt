@@ -243,7 +243,7 @@ internal fun SettingsBottomSheetsHost(
                         reportFailure(
                             context = FailureLogContext(
                                 operation = "save_service_control",
-                                stage = "restart_asteriskd",
+                                stage = "restart_boxd",
                             ),
                             error = error,
                         )

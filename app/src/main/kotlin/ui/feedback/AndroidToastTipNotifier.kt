@@ -25,10 +25,9 @@ internal class AndroidToastTipNotifier(context: Context) {
         fallbackMessage: String? = null,
         failureContext: FailureLogContext = GenericUserActionFailureContext,
     ) {
-        val rootMessage = error.rootOperationTipMessageOrNull(appContext)
         deliverErrorFeedback(
             error = error,
-            fallbackMessage = rootMessage ?: fallbackMessage,
+            fallbackMessage = fallbackMessage,
             failureContext = failureContext,
             reportFailure = { context, cause -> reportFailure(context, cause) },
             showMessage = ::show,

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * A structured explanation of a failed proxy start.
  *
- * [rawMessage] is always the real error text read from the device (supervisor state plus the
+ * [rawMessage] is always the real error text read from the device (boxd snapshot plus the
  * core's own FATAL line, or the thrown exception). [diagnostics] holds string resource ids for
  * suggested actions, and is empty unless the error matched a rule confirmed on real hardware.
  *
@@ -43,15 +43,6 @@ internal object ProxyErrorBus {
 
     fun observe(): StateFlow<ProxyErrorExplanation?> = state.asStateFlow()
 
-    /**
-     * Publish [explanation], unless the slot already holds that same explanation.
-     *
-     * Per-failure deduplication happens at the source: [RootFailureWatcher] publishes once per
-     * failure episode, so one failed start cannot produce a burst of dialogs. This guard only
-     * covers the trivial repeat — the identical explanation being republished, for example by a
-     * retry loop — and is deliberately an equality check rather than a derived key, so it cannot
-     * suppress a failure that differs in any way.
-     */
     fun publish(explanation: ProxyErrorExplanation) {
         if (state.value == explanation) return
         state.value = explanation

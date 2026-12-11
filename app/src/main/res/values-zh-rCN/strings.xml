@@ -1179,7 +1179,7 @@
     <!-- Proxy error: eBPF socket_assign data plane unavailable (confirmed on kernel 4.19 + KernelSU Next) -->
     <string name="proxy_error_ebpf_tc_unsupported_explanation">eBPF socket_assign 数据面需要内核支持 veth 设备与 TC 挂载。当前内核拒绝创建 veth pair（内核返回 EOPNOTSUPP）。</string>
     <string name="proxy_error_ebpf_tc_unsupported_fallback">若 cgroup 也无法启动：进入「设置 → 高级设置」，在「运行模式」中改选 TUN（ROOT）作为备用方案。</string>
-    <string name="proxy_error_ebpf_tc_unsupported_report">上报时请附上上方错误原文，以及 logcat 中 asteriskd / sing-box 相关段落。</string>
+    <string name="proxy_error_ebpf_tc_unsupported_report">上报时请附上上方错误原文，以及 logcat 中 boxd / sing-box 相关段落。</string>
     <string name="proxy_error_ebpf_tc_unsupported_switch">临时方案：进入「设置 → 高级设置」，确认「运行模式」已选择 eBPF（ROOT）；再在「代理设置（eBPF）」中将「数据面」从 socket_assign 改为 cgroup，然后重试。</string>
     <string name="proxy_service_auto_apply_failed">更新内容未能应用到运行中的服务</string>
     <string name="proxy_service_started">代理服务已启动</string>
@@ -1195,7 +1195,6 @@
     <string name="error_ebpf_start_failed">eBPF 模式启动失败：%1$s</string>
     <string name="error_tun_root_required">ROOT 权限不可用，无法启动 TUN 模式</string>
     <string name="error_tun_start_failed">TUN 模式启动失败：%1$s</string>
-    <string name="root_foreign_owner_conflict">ROOT 代理服务正被 %1$s 占用，请先在 %1$s 中停止服务后重试。</string>
     <string name="settings_ebpf_data_plane">数据面</string>
     <string name="settings_ebpf_dns_disabled">本地 DNS 已关闭，DNS 模式为 off。</string>
     <string name="settings_ebpf_dns_mode">DNS 模式</string>
@@ -1302,11 +1301,7 @@
     <string name="settings_service_control_disconnect_stop">断开 Wi-Fi 时停止</string>
     <string name="settings_service_control_doze_note">定时器不会唤醒设备。若 Android 挂起进程，恢复后会补执行最近一次错过的操作；启停同时到期时以停止为准。</string>
     <string name="settings_service_control_enable">启用服务控制</string>
-    <string name="settings_service_control_enable_summary">代理服务停止后保持 asteriskd 常驻</string>
-    <string name="settings_service_control_keyguard">锁屏控制</string>
-    <string name="settings_service_control_keyguard_enable">启用锁屏控制</string>
-    <string name="settings_service_control_lock_start">锁屏时启动</string>
-    <string name="settings_service_control_lock_stop">锁屏时停止</string>
+    <string name="settings_service_control_enable_summary">启用定时或 Wi-Fi 自动化时保持 boxd 常驻</string>
     <string name="settings_service_control_match_note">SSID 与 BSSID 使用「或」匹配；两个列表均为空时匹配任意 Wi-Fi。</string>
     <string name="settings_service_control_save_failed">服务控制应用失败，编辑内容已保留。</string>
     <string name="settings_service_control_saving">正在重启…</string>
@@ -1318,8 +1313,6 @@
     <string name="settings_service_control_start_cron">服务启动时间</string>
     <string name="settings_service_control_stop_cron">服务停止时间</string>
     <string name="settings_service_control_summary">根据条件自动启停代理服务</string>
-    <string name="settings_service_control_unlock_start">解锁时启动</string>
-    <string name="settings_service_control_unlock_stop">解锁时停止</string>
     <string name="settings_service_control_wifi">Wi-Fi 控制</string>
     <string name="settings_service_control_wifi_enable">启用 Wi-Fi 控制</string>
 

@@ -16,7 +16,7 @@ internal fun clearVpnServiceLogsAsApp(logDirectory: File, logTag: String) {
 
 internal fun clearServiceLogRepositories() {
     clearCoreLogRepositories()
-    AndroidAsteriskdLogRepository.clearInMemory()
+    AndroidBoxdLogRepository.clearInMemory()
 }
 
 private fun clearCoreLogRepositories() {
@@ -36,7 +36,7 @@ internal fun clearServiceLogDirectoryBestEffort(
         return
     }
     entries
-        .filterNot { file -> file.name == LogcatFileName || file.name == RootLogFileName }
+        .filterNot { file -> file.name in PreservedLogFiles }
         .forEach { file ->
             runCatching {
                 require(
@@ -62,5 +62,4 @@ private fun reportCleanupFailure(
     val _ = runCatching { onFailure(file, error) }
 }
 
-private const val LogcatFileName = "logcat.log"
-private const val RootLogFileName = "asteriskd.log"
+private val PreservedLogFiles = setOf("logcat.log", "boxd.log", "boxd.log.1")

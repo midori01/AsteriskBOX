@@ -4,13 +4,13 @@
 package engine.root.mode
 
 import androidx.annotation.StringRes
-import engine.root.daemon.config.AsteriskdMode
+import engine.root.boxd.BoxdMode
 import engine.root.config.RootConfigBuildContext
 import engine.root.config.RootModeStartConfig
 
 internal data class RootModeDefinition(
     val runMode: Int,
-    val daemonMode: AsteriskdMode,
+    val daemonMode: BoxdMode,
     @StringRes val rootRequiredErrorResId: Int,
     @StringRes val startFailedErrorResId: Int,
     val buildConfig: (RootConfigBuildContext) -> RootModeStartConfig,

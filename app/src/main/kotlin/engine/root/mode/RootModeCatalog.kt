@@ -5,7 +5,7 @@ package engine.root.mode
 
 import app.modes.RunModeEbpf
 import app.modes.RunModeTun
-import engine.root.daemon.config.AsteriskdMode
+import engine.root.boxd.BoxdMode
 import engine.root.config.RootConfigBuildContext
 import app.R
 
@@ -13,14 +13,14 @@ internal object RootModeCatalog {
     val definitions: List<RootModeDefinition> = validatedDefinitions(
         RootModeDefinition(
             runMode = RunModeTun,
-            daemonMode = AsteriskdMode.Tun,
+            daemonMode = BoxdMode.Tun,
             rootRequiredErrorResId = R.string.error_tun_root_required,
             startFailedErrorResId = R.string.error_tun_start_failed,
             buildConfig = RootConfigBuildContext::buildTunStartConfig,
         ),
         RootModeDefinition(
             runMode = RunModeEbpf,
-            daemonMode = AsteriskdMode.Ebpf,
+            daemonMode = BoxdMode.Ebpf,
             rootRequiredErrorResId = R.string.error_ebpf_root_required,
             startFailedErrorResId = R.string.error_ebpf_start_failed,
             buildConfig = RootConfigBuildContext::buildEbpfStartConfig,
@@ -42,7 +42,7 @@ private fun validatedDefinitions(vararg values: RootModeDefinition): List<RootMo
         "Duplicate ROOT run mode"
     }
     require(definitions.map(RootModeDefinition::daemonMode).distinct().size == definitions.size) {
-        "Duplicate asteriskd mode"
+        "Duplicate boxd mode"
     }
     return definitions
 }

@@ -36,7 +36,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import ui.feedback.rootOperationTipMessageOrNull
 import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -331,7 +330,7 @@ class ProxyQuickSettingsTileService : TileService() {
         }
 
         private fun Throwable.quickSettingsErrorMessage(context: Context): String {
-            return rootOperationTipMessageOrNull(context) ?: message
+            return message
                 ?: context.getString(R.string.quick_settings_tile_toggle_failed)
         }
 

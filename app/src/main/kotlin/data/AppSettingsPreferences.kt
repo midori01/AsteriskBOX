@@ -13,7 +13,6 @@ import app.modes.normalizeMainSwitchLocation
 import app.modes.normalizeNavigationBarStyle
 import features.settings.withNormalizedConnectionTestSettings
 import features.settings.servicecontrol.ServiceControlSchedule
-import features.settings.servicecontrol.ServiceControlKeyguard
 import features.settings.servicecontrol.ServiceControlSettings
 import features.settings.servicecontrol.ServiceControlWifi
 import features.settings.servicecontrol.ServiceControlWifiRule
@@ -333,13 +332,6 @@ internal class AppSettingsPreferences(
     ): ServiceControlSettings = normalizeServiceControlSettings(
         ServiceControlSettings(
             enabled = getBoolean(KeyServiceControlEnabled, defaults.enabled),
-            keyguard = ServiceControlKeyguard(
-                enabled = getBoolean(KeyServiceControlKeyguardEnabled, defaults.keyguard.enabled),
-                lockStart = getBoolean(KeyServiceControlKeyguardLockStart, defaults.keyguard.lockStart),
-                lockStop = getBoolean(KeyServiceControlKeyguardLockStop, defaults.keyguard.lockStop),
-                unlockStart = getBoolean(KeyServiceControlKeyguardUnlockStart, defaults.keyguard.unlockStart),
-                unlockStop = getBoolean(KeyServiceControlKeyguardUnlockStop, defaults.keyguard.unlockStop),
-            ),
             schedule = ServiceControlSchedule(
                 enabled = getBoolean(KeyServiceControlScheduleEnabled, defaults.schedule.enabled),
                 startCron = getString(KeyServiceControlScheduleStartCron, defaults.schedule.startCron)
@@ -513,13 +505,3 @@ internal const val KeyConnectionTestUnifiedDelay = "connection_test_unified_dela
 internal const val KeyConnectionTestIgnoreHandshakeTime = "connection_test_ignore_handshake_time"
 
 private val SubscriptionHwidLock = Any()
-
-internal const val KeyServiceControlKeyguardEnabled = "service_control_keyguard_enabled"
-
-internal const val KeyServiceControlKeyguardLockStart = "service_control_keyguard_lock_start"
-
-internal const val KeyServiceControlKeyguardLockStop = "service_control_keyguard_lock_stop"
-
-internal const val KeyServiceControlKeyguardUnlockStart = "service_control_keyguard_unlock_start"
-
-internal const val KeyServiceControlKeyguardUnlockStop = "service_control_keyguard_unlock_stop"

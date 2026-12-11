@@ -51,7 +51,7 @@ internal object RootEbpfFailureAnalyzer {
         ),
     )
 
-    /** Synchronous start failure: the throwable carries the underlying asteriskd / core error. */
+    /** Synchronous start failure: the throwable carries the underlying boxd / core error. */
     fun analyze(runMode: Int, error: Throwable, occurredAtEpochMillis: Long): ProxyErrorExplanation {
         val rawMessage = extractRawMessage(error)
         return buildExplanation(runMode, rawMessage, occurredAtEpochMillis)
@@ -116,7 +116,7 @@ internal object RootEbpfFailureAnalyzer {
     /**
      * Walk the cause chain until we find the deepest non-blank `message`. `RootModeEngine.start`
      * wraps the original error in `IllegalStateException(getString(startFailedErrorResId, ...))`,
-     * so the underlying sing-box / asteriskd error lives on `cause`.
+     * so the underlying sing-box / boxd error lives on `cause`.
      */
     private fun extractRawMessage(error: Throwable): String {
         var current: Throwable? = error

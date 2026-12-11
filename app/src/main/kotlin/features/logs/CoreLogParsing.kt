@@ -30,7 +30,7 @@ internal fun parseCoreLogLine(line: String, defaultLevel: String): ParsedCoreLog
         return null
     }
 
-    parseAsteriskdJsonLogLine(trimmedLine)?.let { parsed -> return parsed }
+    parseBoxdJsonLogLine(trimmedLine)?.let { parsed -> return parsed }
 
     SingBoxLogLineRegex.matchEntire(trimmedLine)?.let { match ->
         val (time, level, message) = match.destructured
@@ -65,11 +65,11 @@ internal fun parseCoreLogLine(line: String, defaultLevel: String): ParsedCoreLog
     )
 }
 
-private fun parseAsteriskdJsonLogLine(line: String): ParsedCoreLogLine? {
+private fun parseBoxdJsonLogLine(line: String): ParsedCoreLogLine? {
     if (!line.startsWith('{')) return null
     return runCatching {
         val value = LogJson.parseToJsonElement(line) as? JsonObject ?: return@runCatching null
-        if (value.keys != AsteriskdLogKeys) return@runCatching null
+        if (value.keys != BoxdLogKeys) return@runCatching null
         val timestamp = value.getValue("timestamp").jsonPrimitive.content
         val level = value.getValue("level").jsonPrimitive.content
         if (
@@ -85,7 +85,7 @@ private fun parseAsteriskdJsonLogLine(line: String): ParsedCoreLogLine? {
     }.getOrNull()
 }
 
-private val AsteriskdLogKeys = setOf(
+private val BoxdLogKeys = setOf(
     "timestamp",
     "level",
     "component",

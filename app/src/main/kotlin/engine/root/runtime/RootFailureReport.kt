@@ -29,9 +29,7 @@ import java.util.Locale
  * Everything here is best-effort. A field that cannot be read is omitted rather than failing
  * the report, because the report is only useful if it is produced at all.
  *
- * Scope note: the service log directory is cleaned by the ROOT publication step on every start,
- * so `error.log` and `asteriskd.log` describe the attempt that just failed. `logcat.log` is
- * cumulative, so only its tail is included.
+ * The boxd and app logs can include earlier cycles, so the report limits them to recent lines.
  */
 internal data class RootFailureReport(
     val deviceInfo: String,
@@ -145,14 +143,10 @@ internal data class RootFailureReport(
             layout: RootRuntimeLayout,
             occurredAtEpochMillis: Long,
         ): String {
-            // error.log and asteriskd.log describe the attempt that just failed and are cleared on
-            // every start, so they are the most valuable part of the report. They are collected
-            // first and never truncated away; the cumulative app log fills whatever budget is
-            // left, and only its newest lines survive because those sit nearest the failure.
             val attemptLogs = buildList {
-                readText(shell, "${layout.logDirectoryPath}/error.log")
+                readText(shell, "${layout.logDirectoryPath}/error.log", PerFileLineCap)
                     ?.let { add(it.capLines(PerFileLineCap)) }
-                readText(shell, "${layout.logDirectoryPath}/asteriskd.log")
+                readText(shell, layout.boxdLogPath, PerFileLineCap)
                     ?.let { add(it.capLines(PerFileLineCap)) }
             }.filter { it.isNotBlank() }.joinToString("\n")
 

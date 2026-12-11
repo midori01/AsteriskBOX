@@ -1,7 +1,7 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-package engine.root.daemon.control
+package engine.root.boxd
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject

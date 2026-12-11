@@ -7,7 +7,6 @@ import android.content.Context
 import app.AppState
 import app.modes.isRootRunMode
 import app.modes.normalizeRunMode
-import engine.root.runtime.RootFailureWatcher
 import engine.proxy.AndroidProxyEngine
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -82,10 +81,6 @@ internal class SwitchRunModeUseCase(
             }
         }
 
-        // Stop diagnostics before leaving ROOT, including failed/inactive cycles.
-        if (currentState.runMode.isRootRunMode()) {
-            RootFailureWatcher.stop()
-        }
         return SwitchRunModeResult.Success(
             runMode = normalizedTargetMode,
             proxyRunning = stoppedRunning,

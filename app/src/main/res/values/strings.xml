@@ -1201,7 +1201,7 @@
     <!-- Proxy error: eBPF socket_assign data plane unavailable (confirmed on kernel 4.19 + KernelSU Next) -->
     <string name="proxy_error_ebpf_tc_unsupported_explanation">The eBPF socket_assign data plane needs veth devices and TC attachment support. This kernel refuses to create a veth pair (EOPNOTSUPP).</string>
     <string name="proxy_error_ebpf_tc_unsupported_fallback">If cgroup also fails to start, open Settings → Advanced settings and select TUN (ROOT) in Run mode instead.</string>
-    <string name="proxy_error_ebpf_tc_unsupported_report">When reporting this, include the error text above and the asteriskd / sing-box section of logcat.</string>
+    <string name="proxy_error_ebpf_tc_unsupported_report">When reporting this, include the error text above and the boxd / sing-box section of logcat.</string>
     <string name="proxy_error_ebpf_tc_unsupported_switch">Workaround: open Settings → Advanced settings, confirm eBPF (ROOT) is selected in Run mode, then under Proxy settings (eBPF) change Data plane from socket_assign to cgroup and retry.</string>
     <string name="proxy_service_auto_apply_failed">Unable to apply the update to the running service</string>
     <string name="proxy_service_started">Proxy service started</string>
@@ -1217,7 +1217,6 @@
     <string name="error_ebpf_start_failed">Failed to start eBPF mode: %1$s</string>
     <string name="error_tun_root_required">ROOT access is required for TUN mode</string>
     <string name="error_tun_start_failed">Failed to start TUN mode: %1$s</string>
-    <string name="root_foreign_owner_conflict">The ROOT proxy service is being used by %1$s. Stop it in %1$s and try again.</string>
     <string name="settings_ebpf_data_plane">Data plane</string>
     <string name="settings_ebpf_dns_disabled">Local DNS is disabled; off is in effect.</string>
     <string name="settings_ebpf_dns_mode">DNS mode</string>
@@ -1325,11 +1324,7 @@
     <string name="settings_service_control_disconnect_stop">Stop when Wi-Fi disconnects</string>
     <string name="settings_service_control_doze_note">Timers do not wake the device. If Android suspends the process, the latest missed action is reconciled after resume; stop wins when both are due.</string>
     <string name="settings_service_control_enable">Enable service control</string>
-    <string name="settings_service_control_enable_summary">Keep asteriskd resident while the proxy service is stopped</string>
-    <string name="settings_service_control_keyguard">Lock screen control</string>
-    <string name="settings_service_control_keyguard_enable">Enable lock screen control</string>
-    <string name="settings_service_control_lock_start">Start on lock</string>
-    <string name="settings_service_control_lock_stop">Stop on lock</string>
+    <string name="settings_service_control_enable_summary">Keep boxd resident while schedule or Wi-Fi automation is enabled</string>
     <string name="settings_service_control_match_note">SSID and BSSID lists use OR matching. Leave both empty to match any Wi-Fi.</string>
     <string name="settings_service_control_save_failed">Could not apply service control. Your edits were kept.</string>
     <string name="settings_service_control_saving">Restarting…</string>
@@ -1341,8 +1336,6 @@
     <string name="settings_service_control_start_cron">Service start time</string>
     <string name="settings_service_control_stop_cron">Service stop time</string>
     <string name="settings_service_control_summary">Auto start or stop the proxy by conditions</string>
-    <string name="settings_service_control_unlock_start">Start on unlock</string>
-    <string name="settings_service_control_unlock_stop">Stop on unlock</string>
     <string name="settings_service_control_wifi">Wi-Fi control</string>
     <string name="settings_service_control_wifi_enable">Enable Wi-Fi control</string>
 

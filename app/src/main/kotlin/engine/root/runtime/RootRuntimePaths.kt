@@ -6,4 +6,4 @@ package engine.root.runtime
 import android.content.Context
 import engine.root.publication.rootRuntimeLayout
 
-internal fun Context.rootAsteriskdLogPath(): String = applicationContext.rootRuntimeLayout().asteriskdLogPath
+internal fun Context.rootBoxdLogPath(): String = applicationContext.rootRuntimeLayout().boxdLogPath

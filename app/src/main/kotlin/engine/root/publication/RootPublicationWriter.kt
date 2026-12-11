@@ -3,6 +3,8 @@
 
 package engine.root.publication
 
+import android.system.Os
+import android.util.AtomicFile
 import java.io.File
 
 internal object RootPublicationWriter {
@@ -12,7 +14,20 @@ internal object RootPublicationWriter {
         daemonConfigBytes: ByteArray,
     ) {
         writeFile(File(layout.configPath), coreConfigBytes)
-        writeFile(File(layout.asteriskdConfigPath), daemonConfigBytes)
+        writeBoxd(layout, daemonConfigBytes)
+    }
+
+    fun writeBoxd(layout: RootRuntimeLayout, content: ByteArray) {
+        val file = AtomicFile(File(layout.boxdConfigPath))
+        val output = file.startWrite()
+        try {
+            Os.fchmod(output.fd, 0b110_000_000)
+            output.write(content)
+            file.finishWrite(output)
+        } catch (error: Exception) {
+            file.failWrite(output)
+            throw error
+        }
     }
 
     private fun writeFile(file: File, content: ByteArray) {

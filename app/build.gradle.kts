@@ -139,8 +139,7 @@ dependencies {
     implementation(libs.coil)
     implementation(libs.coil.compose)
     implementation(libs.dexlib2)
-    implementation(dependencies.project(":asteriskd"))
-    implementation(dependencies.project(":bpfmatcher"))
+    implementation(dependencies.project(":boxd"))
     //noinspection UseTomlInstead
     implementation("com.github.asterisk4magisk:libbox:${ProjectConfig.ANDROID_LIB_BOX_LITE_VERSION}@aar")
     implementation(libs.ktor.http)

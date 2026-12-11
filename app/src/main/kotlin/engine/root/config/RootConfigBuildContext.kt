@@ -27,7 +27,7 @@ internal class RootConfigBuildContext(
     fun buildRootStartConfig(): RootStartConfig {
         val compiled = SingBoxConfigCompiler.compile(androidContext, appState)
         return appState.toRootStartConfig(
-            runtimeEventReceiver = ComponentName(androidContext, QuickSettingsTileRefreshReceiver::class.java)
+            notifyReceiver = ComponentName(androidContext, QuickSettingsTileRefreshReceiver::class.java)
                 .flattenToString(),
             singBoxConfigBytes = compiled.toByteArray(Charsets.UTF_8),
             resourceFilePaths = resourceFilePaths,
@@ -45,7 +45,7 @@ internal fun Context.prepareRootConfigBuildContext(request: ProxyEngineStartRequ
 }
 
 private fun AppState.toRootStartConfig(
-    runtimeEventReceiver: String,
+    notifyReceiver: String,
     singBoxConfigBytes: ByteArray,
     resourceFilePaths: SingBoxResourceFilePaths,
 ): RootStartConfig {
@@ -56,13 +56,12 @@ private fun AppState.toRootStartConfig(
             coreExecutablePath = resourceFilePaths.singBoxCorePath,
             coreConfigPath = File(dataDirectory, "config.json").absolutePath,
             workingDirectory = resourceFilePaths.dataDir,
-            statePath = File(dataDirectory, "asteriskd.state").absolutePath,
-            logPath = File(File(dataDirectory, "logs"), "asteriskd.log").absolutePath,
+            logDirectory = File(dataDirectory, "logs").absolutePath,
         ),
         enableIpv6 = enableIpv6,
         enableRootIpv6Disabler = enableRootIpv6Disabler,
         enableBoot = enableRootBootScript,
         serviceControl = serviceControl,
-        runtimeEventReceiver = runtimeEventReceiver,
+        notifyReceiver = notifyReceiver,
     )
 }

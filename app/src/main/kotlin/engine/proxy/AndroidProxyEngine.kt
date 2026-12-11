@@ -4,11 +4,8 @@
 package engine.proxy
 
 import android.content.Context
-import app.modes.RunModeEbpf
 import engine.proxy.mode.AndroidModeProxyEngine
 import engine.root.RootModeEngine
-import engine.root.runtime.model.RootRuntimeMode
-import engine.root.runtime.model.RootRuntimeOwner
 import engine.stats.SingBoxTrafficStatsNotificationService
 import engine.stats.toSingBoxTrafficStatsRuntime
 import engine.singbox.withResolvedSingBoxControlPort
@@ -18,7 +15,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,7 +28,7 @@ import system.AndroidRootShellGateway
  */
 internal class AndroidProxyEngine(
     context: Context,
-    rootAccess: AndroidRootShellGateway,
+    private val rootAccess: AndroidRootShellGateway,
 ) : ProxyLifecycleLock {
     private val appContext = context.applicationContext
     private val rootEngines = RootModeEngine.createAll(appContext, rootAccess)
@@ -130,14 +126,12 @@ internal class AndroidProxyEngine(
 
     /** Reads ROOT status without adopting the engine or starting runtime monitors. */
     internal suspend fun readRootStatus(runMode: Int): ProxyEngineStatus = operationMutex.withLock {
-        normalizeRootRuntimeStatus(rootEnginesByRunMode.getValue(runMode).readStatus(), ::rootRunMode)
+        rootEnginesByRunMode.getValue(runMode).status()
     }
 
     internal fun observeRootStatus(runMode: Int): Flow<ProxyEngineStatus> {
         val engine = rootEnginesByRunMode[runMode] ?: return emptyFlow()
-        return engine.observeStatus().map { status ->
-            normalizeRootRuntimeStatus(status, ::rootRunMode)
-        }
+        return engine.observeStatus()
     }
 
     private suspend fun startUnlocked(
@@ -256,7 +250,7 @@ internal class AndroidProxyEngine(
 
         suspend fun probeRoot(engine: RootModeEngine): ProxyEngineStatus {
             rootStatus?.let { return it }
-            return normalizeRootRuntimeStatus(engine.status(), ::rootRunMode).also { rootStatus = it }
+            return engine.status().also { rootStatus = it }
         }
 
         fun accept(status: ProxyEngineStatus, source: AndroidModeProxyEngine): ProxyEngineStatus {
@@ -283,9 +277,7 @@ internal class AndroidProxyEngine(
             if (preferredStatus.running) {
                 return@withContext accept(preferredStatus, preferredEngine)
             }
-            if (preferredStatus.rootSnapshot != null || fallbackStatus?.rootSnapshot == null) {
-                fallbackStatus = preferredStatus
-            }
+            fallbackStatus = preferredStatus
         }
 
         if (rootStatus == null) {
@@ -294,9 +286,7 @@ internal class AndroidProxyEngine(
                 probeEngine to probeRoot(probeEngine)
             }?.let { (probeEngine, status) ->
                 if (status.running) return@withContext accept(status, probeEngine)
-                if (status.rootSnapshot != null && fallbackStatus?.rootSnapshot == null) {
-                    fallbackStatus = status
-                }
+                if (fallbackStatus == null) fallbackStatus = status
             }
         }
 
@@ -304,10 +294,6 @@ internal class AndroidProxyEngine(
         (fallbackStatus ?: ProxyEngineStatus(running = false, runMode = preferredRunMode))
             .withTrafficStatsReconciled(appState)
     }
-
-    private fun rootRunMode(mode: RootRuntimeMode): Int? = rootEngines
-        .firstOrNull { engine -> engine.daemonMode.wireValue == mode.wireValue }
-        ?.runMode
 
     private fun Int.engine(): AndroidModeProxyEngine {
         return rootEnginesByRunMode[this] ?: error("Unsupported run mode: $this")
@@ -328,19 +314,6 @@ internal class AndroidProxyEngine(
         }
         return this
     }
-}
-
-internal fun normalizeRootRuntimeStatus(
-    probed: ProxyEngineStatus,
-    runModeFor: (RootRuntimeMode) -> Int?,
-): ProxyEngineStatus {
-    val snapshot = probed.rootSnapshot ?: return probed
-    val activeRunMode = runModeFor(snapshot.mode) ?: probed.runMode ?: return probed
-    return ProxyEngineStatus.fromRootSnapshot(
-        localOwner = RootRuntimeOwner.AsteriskBox,
-        runMode = activeRunMode,
-        snapshot = snapshot,
-    )
 }
 
 internal suspend fun <T> withRootRuntimeProbe(

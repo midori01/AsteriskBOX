@@ -4,11 +4,10 @@
 package engine.root.mode
 
 import engine.proxy.toLocalProxyOptions
-import engine.root.daemon.config.AsteriskdMode
-import engine.root.daemon.config.AsteriskdModeOptions
+import engine.root.boxd.BoxdMode
 import engine.root.config.RootConfigBuildContext
 import engine.root.config.RootModeStartConfig
-import engine.root.config.buildAsteriskdConfig
+import engine.root.config.buildBoxdConfig
 
 internal fun RootConfigBuildContext.buildEbpfStartConfig(): RootModeStartConfig {
     val appState = appState
@@ -16,9 +15,8 @@ internal fun RootConfigBuildContext.buildEbpfStartConfig(): RootModeStartConfig 
     return RootModeStartConfig(
         root = rootStartConfig,
         localProxyOptions = appState.toLocalProxyOptions(),
-        asteriskdConfig = rootStartConfig.buildAsteriskdConfig(
-            mode = AsteriskdMode.Ebpf,
-            modeOptions = AsteriskdModeOptions(tunnelName = null),
+        boxdConfig = rootStartConfig.buildBoxdConfig(
+            mode = BoxdMode.Ebpf,
         ),
     )
 }

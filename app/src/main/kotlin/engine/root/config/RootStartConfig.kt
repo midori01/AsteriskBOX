@@ -5,14 +5,13 @@ package engine.root.config
 
 import features.settings.servicecontrol.ServiceControlSettings
 import engine.proxy.LocalProxyOptions
-import engine.root.daemon.config.AsteriskdConfig
+import engine.root.boxd.BoxdConfig
 
 internal data class RootConfigRuntimePaths(
     val coreExecutablePath: String,
     val coreConfigPath: String,
     val workingDirectory: String,
-    val statePath: String,
-    val logPath: String,
+    val logDirectory: String,
 )
 
 internal data class RootStartConfig(
@@ -22,7 +21,7 @@ internal data class RootStartConfig(
     val enableRootIpv6Disabler: Boolean,
     val enableBoot: Boolean,
     val serviceControl: ServiceControlSettings,
-    val runtimeEventReceiver: String,
+    val notifyReceiver: String,
 ) {
     val configPath: String
         get() = runtimePaths.coreConfigPath
@@ -36,7 +35,7 @@ internal data class RootStartConfig(
             enableRootIpv6Disabler == other.enableRootIpv6Disabler &&
             enableBoot == other.enableBoot &&
             serviceControl == other.serviceControl &&
-            runtimeEventReceiver == other.runtimeEventReceiver
+            notifyReceiver == other.notifyReceiver
     }
 
     override fun hashCode(): Int {
@@ -46,7 +45,7 @@ internal data class RootStartConfig(
         result = 31 * result + enableRootIpv6Disabler.hashCode()
         result = 31 * result + enableBoot.hashCode()
         result = 31 * result + serviceControl.hashCode()
-        result = 31 * result + runtimeEventReceiver.hashCode()
+        result = 31 * result + notifyReceiver.hashCode()
         return result
     }
 }
@@ -54,5 +53,5 @@ internal data class RootStartConfig(
 internal data class RootModeStartConfig(
     val root: RootStartConfig,
     val localProxyOptions: LocalProxyOptions?,
-    val asteriskdConfig: AsteriskdConfig,
+    val boxdConfig: BoxdConfig,
 )

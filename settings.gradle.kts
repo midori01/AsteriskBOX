@@ -38,5 +38,4 @@ dependencyResolutionManagement {
 }
 
 include(":app")
-include(":asteriskd")
-include(":bpfmatcher")
+include(":boxd")
