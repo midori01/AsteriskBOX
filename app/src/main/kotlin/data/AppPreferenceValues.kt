@@ -105,6 +105,7 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     boolean(KeyDnsDisableCache, dnsDisableCache)
     boolean(KeyDnsDisableExpire, dnsDisableExpire)
     string(KeyDnsTimeout, dnsTimeout)
+    string(KeyDnsClientSubnet, dnsClientSubnet)
     boolean(KeyEnableFakeIp, enableFakeIp)
     string(KeyDnsFakeIpRange, dnsFakeIpRange)
     boolean(KeyStoreFakeIp, storeFakeIp)

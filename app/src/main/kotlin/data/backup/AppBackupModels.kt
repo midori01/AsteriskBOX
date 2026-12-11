@@ -113,6 +113,7 @@ internal data class AppBackupSettings(
     val dnsDisableCache: Boolean = BackupDefaults.dnsDisableCache,
     val dnsDisableExpire: Boolean = BackupDefaults.dnsDisableExpire,
     val dnsTimeout: String = BackupDefaults.dnsTimeout,
+    val dnsClientSubnet: String = BackupDefaults.dnsClientSubnet,
     val ebpfLocalDataPlane: String = BackupDefaults.ebpfLocalDataPlane,
     val ebpfSharedDataPlane: String = BackupDefaults.ebpfSharedDataPlane,
     val ebpfLocalDnsMode: String = BackupDefaults.ebpfLocalDnsMode,

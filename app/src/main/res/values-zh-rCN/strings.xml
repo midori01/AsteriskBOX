@@ -947,7 +947,9 @@
     <string name="settings_dns_cache_capacity">LRU 缓存容量</string>
     <string name="settings_dns_cache_capacity_invalid">请输入 0 到 4294967295 之间的整数，或留空</string>
     <string name="settings_dns_cidr_invalid">无效 CIDR</string>
+    <string name="settings_dns_global_client_subnet">客户端子网（ECS，可选）</string>
     <string name="settings_dns_client_subnet">客户端子网（可选）</string>
+    <string name="settings_dns_remove_client_subnet">移除客户端子网（ECS）</string>
     <string name="settings_dns_configuration_servers_empty">没有支持此条件的 DNS 服务器</string>
     <string name="settings_dns_configuration_values_required">请添加匹配值，或取消选择此服务器</string>
     <string name="settings_dns_custom_response_code">自定义数字响应码</string>

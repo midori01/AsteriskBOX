@@ -83,6 +83,7 @@ import features.settings.sheets.WindowDropdownPreference
 import app.R
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskInfoChip
+import ui.components.AsteriskNoWrapTextField
 import ui.components.AsteriskSaveButton
 import ui.components.EditorPagePane
 import ui.components.EditorPageScaffold
@@ -179,6 +180,7 @@ internal fun DnsSettingsBottomSheet(
         .associate { choice -> choice.tag to choice.remarks }
     val unavailableLabel = stringResource(R.string.common_unavailable)
     val timeoutError = dnsDurationError(draft.dnsTimeout, stringResource(R.string.settings_dns_duration_invalid))
+    val subnetError = dnsSubnetError(draft.dnsClientSubnet, stringResource(R.string.settings_dns_cidr_invalid))
     val cacheCapacityError = draft.dnsCacheCapacity.trim()
         .takeIf(String::isNotEmpty)
         ?.let { value ->
@@ -206,6 +208,7 @@ internal fun DnsSettingsBottomSheet(
     val fakeIpPoolError = stringResource(R.string.settings_fake_ip_pool_invalid)
         .takeIf { draft.enableLocalDns && draft.enableFakeIp && !isValidFakeIpIpv4Pool(draft.dnsFakeIpRange) }
     val canSave = fakeIpPoolError == null && timeoutError == null &&
+        subnetError == null &&
         cacheCapacityError == null &&
         defaultServerError == null &&
         defaultDomainResolverError == null &&
@@ -368,6 +371,12 @@ internal fun DnsSettingsBottomSheet(
                         onValueChange = { onDraftChange(draft.copy(dnsTimeout = it)) },
                         label = stringResource(R.string.settings_dns_timeout),
                         errorText = timeoutError,
+                    )
+                    SettingsTextField(
+                        value = draft.dnsClientSubnet,
+                        onValueChange = { onDraftChange(draft.copy(dnsClientSubnet = it)) },
+                        label = stringResource(R.string.settings_dns_global_client_subnet),
+                        errorText = subnetError,
                     )
                     AnimatedVisibility(
                         visible = draft.enableLocalDns && draft.enableFakeIp,
@@ -753,6 +762,36 @@ private fun DnsServerEditorSheet(
                             checked = server.tlsInsecure,
                             onCheckedChange = { onEditorChange(server.copy(tlsInsecure = it)) },
                         )
+                        SwitchPreference(
+                            title = stringResource(R.string.outbound_field_ech),
+                            icon = Icons.Rounded.Lock,
+                            checked = server.tlsEchEnabled,
+                            onCheckedChange = { onEditorChange(server.copy(tlsEchEnabled = it)) },
+                        )
+                        if (server.tlsEchEnabled) {
+                            AsteriskNoWrapTextField(
+                                value = server.tlsEchConfig.joinToString("\n"),
+                                onValueChange = { onEditorChange(server.copy(tlsEchConfig = it.split('\n'))) },
+                                label = { Text(stringResource(R.string.outbound_field_ech_config)) },
+                                minLines = 3,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .padding(bottom = 12.dp),
+                            )
+                            SettingsTextField(
+                                value = server.tlsEchConfigPath,
+                                onValueChange = { onEditorChange(server.copy(tlsEchConfigPath = it)) },
+                                label = stringResource(R.string.outbound_field_ech_config_path),
+                                errorText = null,
+                            )
+                            SettingsTextField(
+                                value = server.tlsEchQueryServerName,
+                                onValueChange = { onEditorChange(server.copy(tlsEchQueryServerName = it)) },
+                                label = stringResource(R.string.outbound_field_ech_query_server_name),
+                                errorText = null,
+                            )
+                        }
                     }
                     DnsDialFields(
                         server = server,
@@ -937,9 +976,10 @@ internal fun DnsRuleEditorScaffold(
         if (isSingBoxUnsigned32(value)) null
         else stringResource(R.string.settings_dns_ttl_invalid)
     }
-    val subnetError = rule.clientSubnet.takeIf { value -> !nested && routeOptionsAction && value.isNotBlank() }?.let { value ->
-        if (isIpAddress(value) || isCidrAddress(value)) null
-        else stringResource(R.string.settings_dns_cidr_invalid)
+    val subnetError = if (!nested && routeOptionsAction && !rule.removeClientSubnet) {
+        dnsSubnetError(rule.clientSubnet, stringResource(R.string.settings_dns_cidr_invalid))
+    } else {
+        null
     }
     val rcodeError = rule.rcode
         .takeIf { value -> !nested && rule.action == "predefined" && value.isNotBlank() }
@@ -1799,13 +1839,20 @@ private fun DnsRuleRouteOptions(
         errorText = timeoutError,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
     )
-    RuleEditorTextField(
-        value = rule.clientSubnet,
-        onValueChange = { onRuleChange(rule.copy(clientSubnet = it)) },
-        label = stringResource(R.string.settings_dns_client_subnet),
-        errorText = subnetError,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+    RuleEditorSwitchCard(
+        title = stringResource(R.string.settings_dns_remove_client_subnet),
+        checked = rule.removeClientSubnet,
+        onCheckedChange = { onRuleChange(rule.copy(removeClientSubnet = it).withoutInactiveFields()) },
     )
+    if (!rule.removeClientSubnet) {
+        RuleEditorTextField(
+            value = rule.clientSubnet,
+            onValueChange = { onRuleChange(rule.copy(clientSubnet = it)) },
+            label = stringResource(R.string.settings_dns_client_subnet),
+            errorText = subnetError,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+        )
+    }
 }
 
 @Composable
@@ -1925,6 +1972,7 @@ internal fun DnsSettingsDraft.sanitized(): DnsSettingsDraft =
         dnsDisableCache = dnsDisableCache && !dnsOptimisticCache,
         dnsDisableExpire = dnsDisableExpire && !dnsOptimisticCache,
         dnsTimeout = dnsTimeout.trim().ifBlank { DefaultSingBoxDnsTimeout },
+        dnsClientSubnet = dnsClientSubnet.trim(),
         dnsServers = dnsServers.map(SingBoxDnsServerState::sanitized),
     )
 
@@ -2087,6 +2135,10 @@ internal fun dnsDurationError(value: String, invalidMessage: String): String? {
     val normalized = value.trim()
     if (normalized.isEmpty()) return invalidMessage
     return if (isNonNegativeSingBoxDuration(normalized)) null else invalidMessage
+}
+
+private fun dnsSubnetError(value: String, invalidMessage: String): String? {
+    return if (value.isBlank() || isIpAddress(value) || isCidrAddress(value)) null else invalidMessage
 }
 
 private fun dnsPredefinedHostError(input: String, invalidMessage: String): String? {

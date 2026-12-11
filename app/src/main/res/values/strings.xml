@@ -966,7 +966,9 @@
     <string name="settings_dns_cache_capacity">LRU cache capacity</string>
     <string name="settings_dns_cache_capacity_invalid">Enter an integer from 0 to 4294967295, or leave empty</string>
     <string name="settings_dns_cidr_invalid">Invalid CIDR</string>
+    <string name="settings_dns_global_client_subnet">Client subnet (ECS, optional)</string>
     <string name="settings_dns_client_subnet">Client subnet (optional)</string>
+    <string name="settings_dns_remove_client_subnet">Remove client subnet (ECS)</string>
     <string name="settings_dns_configuration_servers_empty">No DNS servers support this condition</string>
     <string name="settings_dns_configuration_values_required">Add a matching value or deselect this server</string>
     <string name="settings_dns_custom_response_code">Custom numeric response code</string>

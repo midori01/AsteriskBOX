@@ -129,6 +129,7 @@ internal object SingBoxDnsCompiler {
                 appState.dnsTimeout.trim().takeIf(String::isNotEmpty)?.let { timeout ->
                     put("timeout", timeout)
                 }
+                putIfNotBlank("client_subnet", appState.dnsClientSubnet.trim())
             },
             defaultDomainResolver = defaultDomainResolver,
         )
@@ -215,6 +216,9 @@ internal fun SingBoxDnsServerState.sanitized(): SingBoxDnsServerState =
         domainResolver = domainResolver.trim(),
         detour = detour.trim(),
         tlsServerName = tlsServerName.trim(),
+        tlsEchConfig = tlsEchConfig.map(String::trim).filter(String::isNotEmpty),
+        tlsEchConfigPath = tlsEchConfigPath.trim(),
+        tlsEchQueryServerName = tlsEchQueryServerName.trim(),
         servers = servers.toTrimmedNonEmptyDistinctList(),
     )
 
@@ -314,7 +318,7 @@ private fun SingBoxDnsServerState.toJson(hostsPaths: List<String>): JsonObject =
 
     if (type in DialDnsServerTypes) {
         putIfNotBlank("domain_resolver", domainResolver)
-        putIfNotBlank("detour", detour)
+        putIfNotBlank("detour", detour.takeUnless { it == APP_DIRECT_OUTBOUND }.orEmpty())
     }
 }
 
@@ -333,6 +337,14 @@ private fun kotlinx.serialization.json.JsonObjectBuilder.putNetworkServerFields(
             put("enabled", true)
             putIfNotBlank("server_name", serverState.tlsServerName)
             if (serverState.tlsInsecure) put("insecure", true)
+            if (serverState.tlsEchEnabled) {
+                putJsonObject("ech") {
+                    put("enabled", true)
+                    putStringArrayIfNotEmpty("config", serverState.tlsEchConfig)
+                    putIfNotBlank("config_path", serverState.tlsEchConfigPath)
+                    putIfNotBlank("query_server_name", serverState.tlsEchQueryServerName)
+                }
+            }
         }
     }
 }
@@ -489,7 +501,11 @@ private fun kotlinx.serialization.json.JsonObjectBuilder.putRouteOptions(ruleSta
         ?.takeIf { ttl -> ttl in 0..SingBoxUnsigned32Max }
         ?.let { ttl -> put("rewrite_ttl", ttl) }
     putIfNotBlank("timeout", ruleState.timeout)
-    putIfNotBlank("client_subnet", ruleState.clientSubnet)
+    if (ruleState.removeClientSubnet) {
+        put("remove_client_subnet", true)
+    } else {
+        putIfNotBlank("client_subnet", ruleState.clientSubnet)
+    }
 }
 
 private fun kotlinx.serialization.json.JsonObjectBuilder.putIfNotBlank(
