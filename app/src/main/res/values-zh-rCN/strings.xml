@@ -186,6 +186,7 @@
     <string name="monitor_connections_rate">速率</string>
     <string name="monitor_connections_source">来源地址</string>
     <string name="monitor_connections_target">目标地址</string>
+    <string name="monitor_connections_location">位置</string>
     <string name="monitor_connections_title">连接监控</string>
     <string name="monitor_overlay_title">连接监控</string>
     <string name="monitor_overlay_total_upload">累计上传</string>

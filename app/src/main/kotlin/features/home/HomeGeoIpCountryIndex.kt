@@ -8,7 +8,9 @@ import android.os.SystemClock
 import android.util.AtomicFile
 import app.R
 import engine.network.withProxyAuthenticator
+import engine.singbox.runtime.SingBoxConnection
 import features.monitoring.network.PublicProbeProxy
+import features.monitoring.network.countryCodeToEmoji
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -128,10 +130,10 @@ internal object HomeGeoIpCountryIndex {
 }
 
 /**
- * Lightweight in-memory LRU cache resolving active proxied /24 IPv4 prefixes to city-level
+ * Lightweight in-memory LRU cache resolving active /24 IPv4 prefixes to city-level
  * coordinates via geojs.io batch endpoint (routed through the active sing-box local proxy).
  * Domain-only destinations are keyed by host and resolved remotely by ip-api, so no local DNS
- * query is made for proxied hosts.
+ * query is made for those hosts.
  */
 internal object HomeFlowCityGeoCache {
     private const val MaxEntries = 256
@@ -393,6 +395,22 @@ internal object HomeFlowCityGeoCache {
             }
         }.getOrNull()
     }
+}
+
+internal data class ConnectionGeo(val countryCode: String, val city: String?) {
+    fun label(): String {
+        val place = city?.trim()?.takeIf { it.isNotEmpty() }?.let { "$it, $countryCode" } ?: countryCode
+        return "$place ${countryCodeToEmoji(countryCode)}"
+    }
+}
+
+internal fun SingBoxConnection.destinationGeo(): ConnectionGeo? {
+    val geoKey = publicIpv4Prefix24OrNull(destinationIp)
+        ?: flowGeoHostKeyOrNull(destinationIp, destinationAddress)
+    geoKey?.let(HomeFlowCityGeoCache::peek)?.let { return ConnectionGeo(it.countryCode, it.city) }
+    return HomeGeoIpCountryIndex.peekCached()
+        ?.lookupConnectionDestination(destinationIp, destinationAddress)
+        ?.let { ConnectionGeo(it, city = null) }
 }
 
 internal fun publicIpv4Prefix24OrNull(rawHost: String): String? {

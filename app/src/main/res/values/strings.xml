@@ -189,6 +189,7 @@
     <string name="monitor_connections_rate">Rate</string>
     <string name="monitor_connections_source">Source</string>
     <string name="monitor_connections_target">Target</string>
+    <string name="monitor_connections_location">Location</string>
     <string name="monitor_connections_title">Connections</string>
     <string name="monitor_overlay_title">Connection monitor</string>
     <string name="monitor_overlay_total_upload">Session upload</string>
