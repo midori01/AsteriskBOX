@@ -28,7 +28,6 @@ internal fun Context.reportProxyStartFailure(
     if (error is ReportedProxyStartException) return null
 
     val localized = applicationContext.localizedFromSavedLanguage()
-    error.rootOperationTipMessageOrNull(localized)?.let { return it }
     if (error is ProxyStartRequirementException) {
         return localized.getString(error.messageId, *error.arguments)
     }
@@ -50,7 +49,6 @@ internal fun Context.reportProxyStartFailure(
 internal fun Context.proxyToggleFailureMessage(error: Throwable, runMode: Int, shouldRun: Boolean): String {
     if (error is CancellationException) throw error
     if (!shouldRun) {
-        error.rootOperationTipMessageOrNull(this)?.let { return it }
         return getString(R.string.quick_settings_tile_toggle_failed)
     }
     return reportProxyStartFailure(error, runMode) ?: getString(R.string.proxy_start_failed_open_app)

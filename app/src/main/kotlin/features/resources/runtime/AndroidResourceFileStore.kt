@@ -315,7 +315,8 @@ internal class AndroidResourceFileStore(
     fun currentPaths(): SingBoxResourceFilePaths {
         return SingBoxResourceFilePaths(
             dataDir = dataDir.absolutePath,
-            asteriskdPath = File(appContext.applicationInfo.nativeLibraryDir, AsteriskdLibraryName).absolutePath,
+            assetsDir = assetsDir.absolutePath,
+            boxdPath = appContext.boxdBinary().absolutePath,
             singBoxCorePath = effectiveSingBoxCoreFile().absolutePath,
         )
     }
@@ -367,7 +368,8 @@ internal fun shouldRestoreBundledResourceFile(
 
 internal data class SingBoxResourceFilePaths(
     val dataDir: String,
-    val asteriskdPath: String,
+    val assetsDir: String,
+    val boxdPath: String,
     val singBoxCorePath: String,
 )
 
@@ -416,7 +418,6 @@ private fun Context.packageUpdatedAtMillis(): Long {
     }.getOrDefault(0L)
 }
 
-private const val AsteriskdLibraryName = "libasteriskd.so"
 private const val SingBoxCoreLibraryName = "libsing-box.so"
 private const val SingBoxHomeDirName = "sing-box"
 

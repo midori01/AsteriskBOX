@@ -13,23 +13,20 @@ private const val RootConfigFileName = "config.json"
 internal data class RootRuntimeLayout(
     val configPath: String,
     val singBoxCorePath: String,
-    val asteriskdPath: String,
+    val boxdPath: String,
     val dataDir: String,
 ) {
     val startupScriptPath: String
         get() = dataDir.posixChild("startup.sh")
 
-    val asteriskdConfigPath: String
-        get() = dataDir.posixChild("asteriskd.json")
-
-    val asteriskdStatePath: String
-        get() = dataDir.posixChild("asteriskd.state")
+    val boxdConfigPath: String
+        get() = dataDir.posixChild("boxd.json")
 
     val logDirectoryPath: String
         get() = dataDir.posixChild("logs")
 
-    val asteriskdLogPath: String
-        get() = logDirectoryPath.posixChild("asteriskd.log")
+    val boxdLogPath: String
+        get() = logDirectoryPath.posixChild("boxd.log")
 }
 
 internal fun Context.rootRuntimeLayout(): RootRuntimeLayout = singBoxResourceFilePaths().toRootRuntimeLayout()
@@ -76,7 +73,7 @@ internal fun SingBoxResourceFilePaths.toRootRuntimeLayout(): RootRuntimeLayout {
     return RootRuntimeLayout(
         configPath = File(dir, RootConfigFileName).absolutePath,
         singBoxCorePath = singBoxCorePath,
-        asteriskdPath = asteriskdPath,
+        boxdPath = boxdPath,
         dataDir = dataDir,
     )
 }

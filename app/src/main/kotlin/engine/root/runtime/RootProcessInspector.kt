@@ -3,10 +3,7 @@
 
 package engine.root.runtime
 
-import engine.root.daemon.config.AsteriskdOwner
-import engine.root.daemon.control.AsteriskdPhase
+import engine.root.boxd.BoxdPhase
 
 internal suspend fun RootSupervisorController.runningCorePid(): Int? =
-    status().result.snapshot
-        ?.takeIf { snapshot -> snapshot.owner == AsteriskdOwner.AsteriskBox && snapshot.phase == AsteriskdPhase.Running }
-        ?.corePid
+    status()?.takeIf { it.phase == BoxdPhase.Running }?.corePid

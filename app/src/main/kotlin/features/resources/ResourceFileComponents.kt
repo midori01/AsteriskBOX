@@ -208,11 +208,10 @@ internal fun ResourceOverviewCard(
 @Composable
 internal fun ResourceFileCard(
     fileName: String,
-    status: ResourceFileStatus,
+    status: ResourceFileStatus?,
     onReplace: () -> Unit,
     modifier: Modifier = Modifier,
     onRestore: (() -> Unit)? = null,
-    description: String? = null,
     actionsEnabled: Boolean = true,
     inGrid: Boolean = false,
 ) {
@@ -223,9 +222,9 @@ internal fun ResourceFileCard(
     ResourceFileCardSurface(
         fileName = fileName,
         visualKind = resourceVisualKind(fileName),
-        status = status,
+        status = status ?: ResourceFileStatus(),
         modifier = modifier,
-        description = description,
+        loading = status == null,
         updateState = ResourceFileUpdateDisplayState.Idle,
         actionsEnabled = actionsEnabled,
         inGrid = inGrid,
@@ -293,6 +292,7 @@ private fun ResourceFileCardSurface(
     modifier: Modifier = Modifier,
     description: String? = null,
     referenceCount: Int? = null,
+    loading: Boolean = false,
     inGrid: Boolean,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -377,16 +377,20 @@ private fun ResourceFileCardSurface(
                     }
                 }
             }
-            ResourceFileStatusChip(
-                text = stringResource(
-                    if (status.exists) {
-                        R.string.settings_resource_files_ready
-                    } else {
-                        R.string.settings_resource_files_missing
-                    },
-                ),
-                ready = status.exists,
-            )
+            if (loading) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                ResourceFileStatusChip(
+                    text = stringResource(
+                        if (status.exists) {
+                            R.string.settings_resource_files_ready
+                        } else {
+                            R.string.settings_resource_files_missing
+                        },
+                    ),
+                    ready = status.exists,
+                )
+            }
             Box {
                 when (updateState) {
                     ResourceFileUpdateDisplayState.Idle -> AsteriskOverflowMenuButton(

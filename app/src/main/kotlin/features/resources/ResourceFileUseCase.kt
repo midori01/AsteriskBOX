@@ -10,6 +10,7 @@ import app.CustomResourceFileState
 import app.ResourceFileKind
 import app.ResourceFilesStatus
 import features.resources.runtime.AndroidResourceFileRepository
+import features.resources.runtime.BoxdBinaryStore
 import features.resources.runtime.AndroidResourceCatalogRepository
 import system.AndroidRootShellGateway
 import system.RootShellGateway
@@ -20,6 +21,7 @@ class ResourceFileUseCase(
     currentAppState: () -> AppState,
     rootShell: RootShellGateway = AndroidRootShellGateway(),
 ) {
+    internal val boxd = BoxdBinaryStore(context.applicationContext, rootShell)
     private val repository = AndroidResourceFileRepository(
         context = context.applicationContext,
         currentAppState = currentAppState,
