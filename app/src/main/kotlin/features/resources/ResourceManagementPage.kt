@@ -3,6 +3,7 @@
 
 package features.resources
 
+import android.net.Uri
 import features.resources.runtime.withScannedResourceFiles
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +40,7 @@ import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.R
 import app.ResourceFileKind
+import app.ResourceFileStatus
 import app.ResourceFilesStatus
 import app.collectAppState
 import app.customResourceReferenceCounts
@@ -47,12 +49,14 @@ import app.nextAvailableCustomResourceFileId
 import app.statusOf
 import app.withRemovedManagedResourceFiles
 import features.resources.runtime.ResourceFileBatchDownloadFailedException
+import features.settings.usecase.RootBootScriptResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import ui.layout.pageReadableWidth
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskTopAppBar
+import ui.components.WarningConfirmDialog
 import ui.components.SectionedLazyColumn
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
@@ -75,7 +79,8 @@ fun ResourceManagementPage(
 ) {
     val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
-    val appState by LocalAppStateStore.current.collectAppState()
+    val stateStore = LocalAppStateStore.current
+    val appState by stateStore.collectAppState()
     val updateAppState = LocalUpdateAppState.current
     val services = LocalAppServices.current
     val resourceFileUseCase = services.resourceFileUseCase
@@ -119,6 +124,7 @@ fun ResourceManagementPage(
     fun runResourceFileAction(
         action: suspend () -> ResourceFilesStatus?,
         successMessage: String?,
+        failureMessage: String? = resourceFileActionFailedMessage,
         onSuccess: (() -> Unit)? = null,
     ) {
         if (resourceActionRunning) return
@@ -135,7 +141,7 @@ fun ResourceManagementPage(
                 result.completeExceptionally(error)
                 throw error
             } catch (error: Throwable) {
-                tipNotifier.showError(error, resourceFileActionFailedMessage)
+                tipNotifier.showError(error, failureMessage)
                 result.complete(null)
             }
         }
@@ -149,6 +155,58 @@ fun ResourceManagementPage(
                 resourceActionRunning = false
             }
         }
+    }
+
+    val boxd = resourceFileUseCase.boxd
+    val boxdName = stringResource(R.string.boxd_title)
+    val bootFailed = stringResource(R.string.boxd_boot_failed)
+    var pendingBoxd by remember { mutableStateOf<Uri?>(null) }
+    LaunchedEffect(boxd) { boxd.load() }
+
+    fun changeBoxd(uri: Uri?) {
+        runResourceFileAction(
+            action = {
+                services.proxyEngine.changeBoxd(
+                    publish = {
+                        val state = stateStore.state.value
+                        boxd.publish(uri) {
+                            when (val result = services.rootBootScriptUseCase.refreshWithinLifecycle(state)) {
+                                RootBootScriptResult.Success -> Unit
+                                RootBootScriptResult.RootUnavailable -> error(bootFailed)
+                                is RootBootScriptResult.Failed -> throw IllegalStateException(bootFailed, result.error)
+                            }
+                        }
+                        state
+                    },
+                    onRestart = { result ->
+                        updateAppState { state ->
+                            state.copy(
+                                proxyRunning = result.running,
+                                localProxyPort = result.appState?.localProxyPort ?: state.localProxyPort,
+                            )
+                        }
+                    },
+                )
+                resourceFileUseCase.status(stateStore.state.value.customResourceFiles)
+            },
+            successMessage = (if (uri == null) restoredMessage else replacedMessage).formatTemplate("name" to boxdName),
+            failureMessage = null,
+        )
+    }
+
+    pendingBoxd?.let { uri ->
+        WarningConfirmDialog(
+            show = true,
+            title = stringResource(R.string.boxd_replace_title),
+            summary = stringResource(R.string.boxd_replace_warning),
+            dismissText = stringResource(R.string.common_cancel),
+            confirmText = stringResource(R.string.common_replace),
+            onDismissRequest = { pendingBoxd = null },
+            onConfirm = {
+                pendingBoxd = null
+                changeBoxd(uri)
+            },
+        )
     }
 
     fun updateCustomResourceFile(file: CustomResourceFileState) {
@@ -395,7 +453,9 @@ fun ResourceManagementPage(
         }
     }
 
-    val overview = reduceResourceOverview(status, appState.customResourceFiles)
+    val binary by boxd.status.collectAsState()
+    val boxdStatus = binary?.let { ResourceFileStatus(it.exists, it.sizeBytes, it.updatedAtMillis) }
+    val overview = reduceResourceOverview(status, appState.customResourceFiles, boxdStatus)
     val referenceCounts = remember(
         appState.routeRules,
         appState.dnsRules,
@@ -498,7 +558,6 @@ fun ResourceManagementPage(
                 fileName = kind.displayName,
                 status = status.statusOf(kind),
                 actionsEnabled = !resourceActionRunning,
-                description = stringResource(R.string.settings_resource_files_root_only),
                 onReplace = {
                     runResourceFileAction(
                         action = { resourceFileUseCase.replace(kind, appState.customResourceFiles) },
@@ -511,6 +570,18 @@ fun ResourceManagementPage(
                         successMessage = restoredMessage.formatTemplate("name" to kind.displayName),
                     )
                 },
+            )
+        }
+
+        @Composable
+        fun BoxdFileCard() {
+            ResourceFileCard(
+                inGrid = useResourceGrid,
+                fileName = binary?.version?.let { "$boxdName $it" } ?: boxdName,
+                status = boxdStatus,
+                actionsEnabled = !resourceActionRunning && binary != null,
+                onReplace = { scope.launch { pendingBoxd = services.importFilePicker() } },
+                onRestore = { changeBoxd(null) },
             )
         }
 
@@ -603,6 +674,7 @@ fun ResourceManagementPage(
                     ResourceSectionTitle(stringResource(R.string.settings_resource_files_files))
                 }
                 item(key = ResourceFileKind.SingBoxCore.fileName) { CoreFileCard() }
+                item(key = "boxd") { BoxdFileCard() }
                 if (gridReorderState != null && preview.items.isNotEmpty()) {
                     resourceGridHeader("resource_custom_section") {
                         ResourceSectionTitle(stringResource(R.string.settings_resource_files_custom_section))
@@ -644,6 +716,7 @@ fun ResourceManagementPage(
                     ResourceSectionTitle(stringResource(R.string.settings_resource_files_core_files))
                 }
                 item(key = ResourceFileKind.SingBoxCore.fileName) { CoreFileCard() }
+                item(key = "boxd") { BoxdFileCard() }
                 sectionTitleItem(key = "resource_rules_section") {
                     ResourceSectionTitle(stringResource(R.string.settings_resource_files_files))
                 }

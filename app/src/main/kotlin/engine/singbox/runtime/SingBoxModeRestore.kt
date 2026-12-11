@@ -26,7 +26,7 @@ internal suspend fun restoreRootSingBoxMode(appState: AppState) = withContext(Di
         },
     )
     try {
-        // The TUN interface can precede the API by several hundred milliseconds.
+        // boxd may report the child as running just before its API starts listening.
         // Retry more often during the first second, keeping the original total delay budget.
         var waited = 0L
         while (true) {

@@ -64,6 +64,8 @@ import features.resources.ResourceFileUpdateResult
 import features.resources.isBusy
 import kotlinx.coroutines.flow.first
 import ui.feedback.AndroidToastTipNotifier
+import engine.stats.SingBoxTrafficStatsRuntime
+import engine.stats.toSingBoxTrafficStatsRuntime
 
 class AsteriskApplication : Application(), SingletonImageLoader.Factory {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -349,6 +351,27 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
                         stateStore.state.value.outboundGroups,
                     )
                 }
+        }
+        appScope.launch {
+            val _ = runCatching {
+                val runMode = stateStore.state.value.runMode
+                val status = proxyEngine.readRootStatus(runMode)
+                if (status.running) {
+                    stateStore.update { it.copy(proxyRunning = true, runMode = status.runMode ?: runMode) }
+                }
+            }
+            var activeTrafficRuntime: SingBoxTrafficStatsRuntime? = null
+            stateStore.state.collect { state ->
+                val runtime = if (state.proxyRunning) {
+                    state.toSingBoxTrafficStatsRuntime()
+                } else {
+                    null
+                }
+                if (runtime != activeTrafficRuntime) {
+                    activeTrafficRuntime = runtime
+                    SingBoxTrafficStatsNotificationService.reconcile(applicationContext, runtime)
+                }
+            }
         }
     }
 

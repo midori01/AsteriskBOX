@@ -81,7 +81,7 @@ internal suspend fun observeRootProxyStatus(
                 } catch (error: Throwable) {
                     AndroidAppLogger.warn(
                         ProxyStatusWatchLogTag,
-                        "asteriskd status watch failed",
+                        "boxd status watch failed",
                         error,
                     )
                 }

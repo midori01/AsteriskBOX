@@ -60,13 +60,14 @@ internal data class CustomResourceDraftValidation(
 internal fun reduceResourceOverview(
     status: ResourceFilesStatus,
     customFiles: List<CustomResourceFileState>,
+    boxdStatus: ResourceFileStatus?,
 ): ResourceOverviewState {
     val builtInStatuses = ResourceFileKind.entries.map(status::statusOf)
     val customStatuses = customFiles.map { file ->
         status.customResourceFiles.firstOrNull { fileStatus -> fileStatus.file.id == file.id }
             ?.status ?: ResourceFileStatus()
     }
-    val allStatuses = builtInStatuses + customStatuses
+    val allStatuses = builtInStatuses + customStatuses + listOfNotNull(boxdStatus)
     return ResourceOverviewState(
         readyCount = allStatuses.count(ResourceFileStatus::exists),
         totalCount = allStatuses.size,
@@ -87,7 +88,7 @@ internal fun customResourceDisplayActions(file: CustomResourceFileState): List<R
 
 internal fun resourceVisualKind(fileName: String): ResourceVisualKind {
     return when {
-        fileName == ResourceFileSingBoxCoreName -> ResourceVisualKind.Core
+        fileName == ResourceFileSingBoxCoreName || fileName.substringBefore(' ') == "boxd" -> ResourceVisualKind.Core
         fileName.hasSingBoxRuleSetExtension() -> ResourceVisualKind.RuleSet
         else -> ResourceVisualKind.Custom
     }
