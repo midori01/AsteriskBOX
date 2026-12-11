@@ -19,7 +19,10 @@ internal object RootBootPublicationCommand {
         appendRemoveBoot(this, layout)
     }.trimEnd()
 
-    internal fun appendInstallBoot(builder: StringBuilder, layout: RootRuntimeLayout) = with(builder) {
+    internal fun appendInstallBoot(
+        builder: StringBuilder,
+        layout: RootRuntimeLayout,
+    ) = with(builder) {
         appendLine("mkdir -p ${RootBootScriptDir.shellQuote()}")
         appendLine("mkdir -p ${layout.dataDir.shellQuote()}")
         appendLine("printf '%s' ${buildStartupScript(layout).shellQuote()} > ${layout.startupScriptPath.shellQuote()}")
@@ -36,7 +39,7 @@ internal object RootBootPublicationCommand {
     internal fun buildStartupScript(layout: RootRuntimeLayout): String = """
         #!/system/bin/sh
         set -eu
-        exec ${layout.asteriskdPath.shellQuote()} boot --config ${layout.asteriskdConfigPath.shellQuote()}
+        exec ${layout.boxdPath.shellQuote()} run --config ${layout.boxdConfigPath.shellQuote()} --boot
     """.trimIndent() + "\n"
 
     internal fun buildServiceScript(layout: RootRuntimeLayout): String = """

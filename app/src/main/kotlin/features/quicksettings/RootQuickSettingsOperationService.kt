@@ -30,7 +30,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
-import ui.feedback.rootOperationTipMessageOrNull
 
 internal class RootQuickSettingsOperationService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -109,7 +108,7 @@ internal class RootQuickSettingsOperationService : Service() {
 
     private fun reportNotificationStopFailure(error: Throwable) {
         AndroidAppLogger.warn(LogTag, "Failed to stop proxy from traffic notification", error)
-        val message = error.rootOperationTipMessageOrNull(this) ?: getString(R.string.sing_box_dashboard_stop_failed)
+        val message = getString(R.string.sing_box_dashboard_stop_failed)
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 

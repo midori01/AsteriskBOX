@@ -5,5 +5,5 @@ package features.logs
 
 internal fun clearServiceLogRepositories() {
     AndroidCoreLogRepository.clearInMemory()
-    AndroidAsteriskdLogRepository.clearInMemory()
+    AndroidBoxdLogRepository.clearInMemory()
 }

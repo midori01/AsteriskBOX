@@ -5,7 +5,6 @@ package features.settings.usecase
 
 import app.AppState
 import app.modes.normalizeRunMode
-import engine.root.runtime.RootFailureWatcher
 import engine.proxy.AndroidProxyEngine
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +51,6 @@ internal class SwitchRunModeUseCase(
             false
         }
 
-        RootFailureWatcher.stop()
         return SwitchRunModeResult.Success(
             runMode = normalizedTargetMode,
             proxyRunning = stoppedRunning,

@@ -13,19 +13,19 @@ Android sing-box GUI client.
 
 ### TUN
 
-- Runs sing-box under asteriskd.
+- Runs sing-box under boxd.
 - Uses the sing-box TUN inbound to capture traffic.
 
 ### eBPF
 
-- Runs the local sing-box executable directly with libsu.
+- Runs sing-box under boxd.
 - Uses the sing-box eBPF inbound to capture traffic.
 - Availability depends on eBPF support in the device kernel.
 
-### asteriskd
+### boxd
 
 - Supervises sing-box, prepares Android tethering offload for TUN, and applies the optional system IPv6 disabler.
-- Cleans up networking rules owned by the active ROOT mode when the service stops.
+- Runs schedule and Wi-Fi automation and restores system IPv6 settings when the service stops.
 
 ## Resource Files
 
@@ -56,11 +56,7 @@ Updates run in the background without starting the proxy. Broadcast delivery doe
 
 ## Development
 
-Initialize submodules before building:
-
-```bash
-git submodule update --init --recursive
-```
+Install stable Rust with the `aarch64-linux-android` target before building.
 
 Build with Android Studio or the Gradle wrapper:
 
@@ -74,7 +70,7 @@ On macOS or Linux:
 ./gradlew assembleDebug
 ```
 
-The build downloads the pinned AndroidLibBoxLite AAR, builds the native submodules, and produces ABI split APKs plus a universal APK.
+The build resolves the configured reF1nd sing-box versions, builds boxd, and produces ABI split APKs plus a universal APK.
 
 Debug builds carry the application id `org.asterisk.zcc.abox.debug` and a DEV-badged launcher icon (`app/src/debug/res`), so a debug build installs alongside a release build.
 

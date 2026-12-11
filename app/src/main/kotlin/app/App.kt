@@ -20,7 +20,7 @@ import data.backup.AndroidAppBackupDocumentGateway
 import data.backup.AppBackupUseCase
 import engine.proxy.ProxyServiceUseCase
 import features.logs.AndroidCoreLogRepository
-import features.logs.AndroidAsteriskdLogRepository
+import features.logs.AndroidBoxdLogRepository
 import features.logs.AndroidLogcatRepository
 import features.resources.ResourceFileUseCase
 import features.settings.locale.ProvideAppLanguage
@@ -163,7 +163,7 @@ fun App(
             logFileCreator = logFileCreator,
             outboundShareFileCreator = outboundShareFileCreator,
             coreLogRepository = AndroidCoreLogRepository,
-            rootLogRepository = AndroidAsteriskdLogRepository,
+            rootLogRepository = AndroidBoxdLogRepository,
             logcatRepository = AndroidLogcatRepository,
         )
     }

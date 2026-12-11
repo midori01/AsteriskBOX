@@ -97,21 +97,6 @@ fun aboutLibrariesJson(project: Project): Provider<String> =
                 listOf("MIT"),
             ),
             library(
-                "github:Asterisk4Magisk/asteriskd",
-                ProjectConfig.ASTERISKD_VERSION,
-                "asteriskd",
-                "A root Android daemon that synchronizes local-address bypass rules and pinned eBPF maps.",
-                "https://github.com/Asterisk4Magisk/asteriskd",
-                "https://github.com/Asterisk4Magisk/asteriskd",
-                listOf("GPL-3.0"),
-            ),
-            library(
-                "github:Asterisk4Magisk/bpfmatcher",
-                ProjectConfig.BPF_MATCHER_VERSION,
-                "bpfmatcher",
-                "An eBPF socket-filter loader for iptables xt_bpf matching.",
-                "https://github.com/Asterisk4Magisk/bpfmatcher",
-                "https://github.com/Asterisk4Magisk/bpfmatcher",
                 listOf("GPL-3.0"),
             ),
             library(
