@@ -50,6 +50,7 @@ import app.withPrunedManagedInboundReferences
 import data.backup.AppBackupRestorePreview
 import engine.proxy.ProxyServiceResult
 import features.resources.runtime.singBoxRuleSetFiles
+import features.importing.config.rememberSingBoxConfigImport
 import features.settings.sheets.ebpfEndpointConnectedBypassSummary
 import features.settings.sheets.snifferSettingsSummary
 import features.settings.sheets.tunBypassRuleSetSummary
@@ -141,6 +142,7 @@ private fun SettingsContent(
     val appBackupUseCase = services.appBackupUseCase
     val proxyServiceUseCase = services.proxyServiceUseCase
     val tipNotifier = services.tipNotifier
+    val importSingBoxConfig = rememberSingBoxConfigImport()
     val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()
     val wideGridState = rememberLazyGridState()
@@ -541,6 +543,7 @@ private fun SettingsContent(
             settingsSection("settings_backup_restore") {
                 SettingsBackupRestoreSection(
                     progressText = backupRestoreProgressText,
+                    onImportSingBoxConfig = importSingBoxConfig,
                     onBackupUserData = {
                         if (backupRestoreOperation == null) {
                             val stateSnapshot = appState
