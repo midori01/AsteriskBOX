@@ -290,6 +290,10 @@ data class SingBoxDnsServerState(
     val detour: String = "",
     val tlsServerName: String = "",
     val tlsInsecure: Boolean = false,
+    val tlsEchEnabled: Boolean = false,
+    val tlsEchConfig: List<String> = emptyList(),
+    val tlsEchConfigPath: String = "",
+    val tlsEchQueryServerName: String = "",
     val servers: List<String> = emptyList(),
 ) {
     val tag: String
@@ -329,6 +333,7 @@ data class SingBoxDnsRuleState(
     val rewriteTtl: String = "",
     val timeout: String = "",
     val clientSubnet: String = "",
+    val removeClientSubnet: Boolean = false,
     val rejectMethod: String = "default",
     val noDrop: Boolean = false,
     val rcode: String = "",
