@@ -134,6 +134,7 @@ data class AppState(
     val dnsDisableCache: Boolean = false,
     val dnsDisableExpire: Boolean = false,
     val dnsTimeout: String = DefaultSingBoxDnsTimeout,
+    val dnsClientSubnet: String = "",
     val enableFakeIp: Boolean = false,
     val dnsFakeIpRange: String = engine.network.DefaultFakeIpIpv4Pool,
     val storeFakeIp: Boolean = true,
@@ -258,6 +259,7 @@ internal fun AppState.runtimeConfigChangedFrom(previous: AppState): Boolean {
         dnsDisableCache != previous.dnsDisableCache ||
         dnsDisableExpire != previous.dnsDisableExpire ||
         dnsTimeout != previous.dnsTimeout ||
+        dnsClientSubnet != previous.dnsClientSubnet ||
         enableFakeIp != previous.enableFakeIp ||
         dnsFakeIpRange != previous.dnsFakeIpRange ||
         storeFakeIp != previous.storeFakeIp ||

@@ -21,6 +21,7 @@ internal fun AppState.withDnsSettings(draft: DnsSettingsDraft): AppState {
         dnsDisableCache = draft.dnsDisableCache,
         dnsDisableExpire = draft.dnsDisableExpire,
         dnsTimeout = draft.dnsTimeout,
+        dnsClientSubnet = draft.dnsClientSubnet,
         enableFakeIp = draft.enableFakeIp,
         dnsFakeIpRange = draft.dnsFakeIpRange,
         storeFakeIp = draft.storeFakeIp,
