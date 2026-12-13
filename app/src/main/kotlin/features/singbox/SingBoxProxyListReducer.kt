@@ -159,7 +159,8 @@ internal fun reduceSingBoxProxyGroupSections(
     val keyword = query.trim()
     return proxies.groups.mapNotNull { group ->
         val matchesGroup = group.displayName.contains(keyword, ignoreCase = true) ||
-            group.name.contains(keyword, ignoreCase = true)
+            group.name.contains(keyword, ignoreCase = true) ||
+            protocolTypes[group.name]?.contains(keyword, ignoreCase = true) == true
         val nodes = reduceSingBoxProxyNodeNames(
             group = group,
             proxies = proxies,

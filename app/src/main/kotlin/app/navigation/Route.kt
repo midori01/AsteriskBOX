@@ -44,6 +44,9 @@ sealed interface Route : NavKey {
     data object OutboundGroupCreate : Route
 
     @Serializable
+    data class OutboundGroupEdit(val groupId: Int) : Route
+
+    @Serializable
     data object ProxyAppList : Route
 
     @Serializable
