@@ -265,6 +265,13 @@ fun AppContent(
                         onBack = navigator::pop,
                     )
                 }
+                entry<Route.OutboundGroupEdit> { route ->
+                    OutboundGroupListPage(
+                        padding = padding,
+                        editGroupId = route.groupId,
+                        onBack = navigator::pop,
+                    )
+                }
                 entry<Route.ProxyAppList> {
                     ProxyAppListPage(
                         padding = padding,
