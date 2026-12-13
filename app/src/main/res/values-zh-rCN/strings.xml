@@ -143,6 +143,7 @@
 
     <!-- Monitoring - Overview -->
     <string name="monitor_connections_menu_sort">排序方式</string>
+    <string name="monitor_sort_total">累计流量</string>
     <string name="monitor_connections_menu_state">连接状态</string>
     <string name="monitor_copy_value">复制数值</string>
     <string name="monitor_data_stale">数据可能已过期</string>
@@ -154,6 +155,8 @@
     <string name="monitor_refresh">刷新</string>
     <string name="monitor_service_not_enabled">服务未启用</string>
     <string name="monitor_sort_rate">实时速率</string>
+    <string name="monitor_sort_download">下载速率</string>
+    <string name="monitor_sort_upload">上传速率</string>
     <string name="monitor_sort_started">开始时间</string>
     <string name="monitor_sort_target">目标</string>
     <string name="monitor_speed_per_second">%1$s/s</string>
@@ -179,7 +182,6 @@
     <string name="monitor_connections_details">连接详情</string>
     <string name="monitor_connections_download">下载</string>
     <string name="monitor_connections_empty">暂无活动连接</string>
-    <string name="monitor_connections_focus_routes">代理 %1$d · 直连 %2$d</string>
     <string name="monitor_connections_inbound">入站</string>
     <string name="monitor_connections_network">网络协议</string>
     <string name="monitor_connections_pause">暂停连接监控</string>
@@ -193,7 +195,6 @@
     <string name="monitor_connections_target">目标地址</string>
     <string name="monitor_connections_location">位置</string>
     <string name="monitor_connections_title">连接监控</string>
-    <string name="monitor_connections_total">连接总数</string>
     <string name="monitor_connections_unknown_source">未知来源</string>
     <string name="monitor_connections_upload">上传</string>
     <string name="monitor_overlay_minimize">收起为悬浮图标</string>

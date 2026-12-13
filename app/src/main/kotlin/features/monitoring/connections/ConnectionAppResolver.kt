@@ -21,25 +21,28 @@ import java.util.Locale
  */
 internal class ConnectionAppResolver(context: Context) {
     private val appLookup = MonitoringAppLookup(context)
+    private val identities = HashMap<Pair<Long?, String?>, ConnectionAppIdentity>()
 
     fun resolve(connection: SingBoxConnection): ConnectionAppIdentity {
         val processName = connection.appProcessName()
+        val owner = connection.uid to processName
+        identities[owner]?.let { return it }
         val packageName = connection.uid?.let { uid -> packageForUid(uid, processName) }
             ?: processName?.takeIf { name -> appLookup.labelForPackage(name) != null }
-        if (packageName != null) {
-            return ConnectionAppIdentity(
+        val identity = if (packageName != null) {
+            ConnectionAppIdentity(
                 key = "package:$packageName",
                 packageName = packageName,
                 label = appLookup.labelForPackage(packageName) ?: packageName,
             )
-        }
-        if (processName != null) {
-            return ConnectionAppIdentity(
+        } else if (processName != null) {
+            ConnectionAppIdentity(
                 key = "process:${processName.lowercase(Locale.ROOT)}",
                 label = processName,
             )
-        }
-        return unknownConnectionAppIdentity
+        } else unknownConnectionAppIdentity
+        identities[owner] = identity
+        return identity
     }
 
     private fun packageForUid(uid: Long, processName: String?): String? {
