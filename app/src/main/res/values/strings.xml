@@ -226,6 +226,10 @@
 
     <!-- Monitoring - DNS -->
     <string name="monitor_dns_answered">Answered</string>
+    <string name="monitor_dns_failed">Failed</string>
+    <string name="monitor_dns_view_connections">View related connections</string>
+    <string name="home_requests_sort_newest">Newest</string>
+    <string name="monitor_dns_slowest">Longest delay</string>
     <string name="monitor_dns_cached">Cached</string>
     <string name="monitor_dns_enable_info">No DNS lookups yet. Enable core logging and set its level to Info, Debug, or Trace.</string>
     <string name="monitor_dns_count">Recent lookups</string>
