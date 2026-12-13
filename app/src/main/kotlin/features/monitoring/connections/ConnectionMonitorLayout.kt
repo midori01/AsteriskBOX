@@ -204,12 +204,15 @@ internal fun MonitoringDetailRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    address: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    if (value.isBlank()) return
     MonitoringValueRow(
         label = label,
         value = value,
         modifier = modifier,
+        monospace = address,
         valueMaxLines = Int.MAX_VALUE,
         trailing = trailing,
     )
