@@ -330,8 +330,8 @@ fun AppContent(
                 entry<Route.ResourceMonitor> {
                     ResourceMonitorPage(padding = padding)
                 }
-                entry<Route.ConnectionsMonitor> {
-                    ConnectionsMonitorPage(padding = padding)
+                entry<Route.ConnectionsMonitor> { route ->
+                    ConnectionsMonitorPage(padding = padding, route = route)
                 }
                 entry<Route.TrafficMonitor> {
                     TrafficMonitorPage(padding = padding)

@@ -341,7 +341,7 @@ fun SingBoxDashboardPage(
                         MonitoringEntryCard(
                             title = stringResource(R.string.home_monitor_connections),
                             icon = Icons.Rounded.Lan,
-                            onClick = { navigator.push(AppRoute.ConnectionsMonitor) },
+                            onClick = { navigator.push(AppRoute.ConnectionsMonitor()) },
                             modifier = Modifier.weight(1f),
                         ) {
                             TileInlineMetric(
