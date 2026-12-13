@@ -130,12 +130,15 @@
     <string name="monitor_loading">Loading live data…</string>
     <string name="monitor_milliseconds" translatable="false">%1$d ms</string>
     <string name="monitor_no_samples">No samples yet. Paused intervals remain as gaps.</string>
-    <string name="monitor_rate_pair">↑ %1$s · ↓ %2$s</string>
+    <string name="monitor_rate_pair">↓ %2$s · ↑ %1$s</string>
     <string name="monitor_refresh">Refresh</string>
     <string name="monitor_service_not_enabled">Service not enabled</string>
     <string name="monitor_connections_menu_state">Connection state</string>
     <string name="monitor_connections_menu_sort">Sort by</string>
+    <string name="monitor_sort_total">Total traffic</string>
     <string name="monitor_sort_rate">Real-time rate</string>
+    <string name="monitor_sort_download">Download rate</string>
+    <string name="monitor_sort_upload">Upload rate</string>
     <string name="monitor_sort_started">Start time</string>
     <string name="monitor_sort_target">Target</string>
     <string name="monitor_speed_per_second">%1$s/s</string>
@@ -163,7 +166,6 @@
     <string name="monitor_connections_details">Connection details</string>
     <string name="monitor_connections_download">Download</string>
     <string name="monitor_connections_empty">No active connections</string>
-    <string name="monitor_connections_focus_routes">Proxy %1$d · Direct %2$d</string>
     <string name="monitor_connections_inbound">Inbound</string>
     <string name="monitor_connections_network">Network</string>
     <string name="monitor_connections_protocol">Detected protocol</string>
@@ -184,7 +186,6 @@
     <string name="monitor_overlay_open_failed">Could not open the connection monitor overlay.</string>
     <string name="monitor_overlay_minimize">Minimize to a floating icon</string>
     <string name="monitor_overlay_restore">Restore connection monitor</string>
-    <string name="monitor_connections_total">Total connections</string>
     <string name="monitor_connections_unknown_source">Unknown source</string>
     <string name="monitor_dns_cached">Cached</string>
     <string name="monitor_dns_enable_info">No DNS lookups yet. Enable core logging and set its level to Info, Debug, or Trace.</string>

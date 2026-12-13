@@ -3,16 +3,25 @@
 
 package features.monitoring
 
+import app.visibleManagedReference
 import engine.singbox.runtime.SingBoxConnection
 import engine.singbox.runtime.ConnectionRouteKind
 import engine.singbox.runtime.connectionCounts
 import engine.singbox.runtime.resolvedConnectionRoute
+import features.home.destinationGeo
+import features.home.extractHostPart
+import features.monitoring.connections.ConnectionAppResolver
 import java.util.Locale
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
-internal enum class ConnectionSort {
+enum class ConnectionSort {
     StartedAt,
     Traffic,
+    Download,
+    Upload,
     Target,
+    ClosedAt,
 }
 
 internal fun resolveDisplayedConnections(
@@ -48,21 +57,19 @@ internal fun clearDisplayedConnections(
 
 internal fun reduceConnections(
     connections: List<SingBoxConnection>,
-    query: String = "",
     route: ConnectionRouteKind? = null,
     sort: ConnectionSort = ConnectionSort.Traffic,
     descending: Boolean = true,
+    closedAt: (String) -> Long? = { null },
 ): List<SingBoxConnection> {
-    val normalizedQuery = query.trim().lowercase(Locale.ROOT)
-    val filtered = connections.filter { connection ->
-        val matchesRoute = route == null || connection.resolvedConnectionRoute() == route
-        val matchesQuery = normalizedQuery.isEmpty() || connection.searchableText().contains(normalizedQuery)
-        matchesRoute && matchesQuery
-    }
+    val filtered = if (route == null) connections else connections.filter { it.resolvedConnectionRoute() == route }
     return filtered.sortedWith { first, second ->
         val keyComparison = when (sort) {
+            ConnectionSort.ClosedAt -> compareValues(closedAt(first.id), closedAt(second.id))
             ConnectionSort.StartedAt -> compareValues(first.startedAtMillis ?: Long.MIN_VALUE, second.startedAtMillis ?: Long.MIN_VALUE)
             ConnectionSort.Traffic -> compareValues(first.sortableRateOrTraffic(), second.sortableRateOrTraffic())
+            ConnectionSort.Download -> compareValues(first.sortableDownload(), second.sortableDownload())
+            ConnectionSort.Upload -> compareValues(first.sortableUpload(), second.sortableUpload())
             ConnectionSort.Target -> first.destinationAddress.compareTo(second.destinationAddress, ignoreCase = true)
         }
         val directed = if (descending) -keyComparison else keyComparison
@@ -92,41 +99,74 @@ internal fun deriveConnectionRates(
     )
 }
 
-private fun SingBoxConnection.searchableText(): String {
-    return buildString {
-        append(destinationAddress)
-        append(' ')
-        append(sourceAddress)
-        append(' ')
-        append(process)
-        append(' ')
-        append(processPath)
-        append(' ')
-        append(inboundType)
-        append(' ')
-        append(outbound)
-        append(' ')
-        append(outboundType)
-        append(' ')
-        append(chains.joinToString(" "))
-        append(' ')
-        append(protocol)
-        if ('-' in protocol) {
-            append(' ')
-            append(protocol.replace('-', ' '))
+internal suspend fun filterConnections(
+    connections: List<SingBoxConnection>,
+    query: String,
+    country: String?,
+    city: String?,
+    domain: String?,
+    locale: Locale,
+    labels: Map<String, String>,
+    resolver: ConnectionAppResolver,
+): List<SingBoxConnection> {
+    val terms = query.trim().lowercase(Locale.ROOT).split(Regex("\\s+")).filter(String::isNotEmpty)
+    val context = currentCoroutineContext()
+    val countries = mutableMapOf<String, String>()
+    val aliases = mutableMapOf<String, String>()
+    fun alias(tag: String) = aliases.getOrPut(tag) { visibleManagedReference(tag, labels, "") }
+    return connections.filter { connection ->
+        context.ensureActive()
+        if (domain != null && !extractHostPart(connection.destinationAddress).trimEnd('.').equals(domain, ignoreCase = true)) {
+            return@filter false
         }
-        append(' ')
-        append(rule)
-    }.lowercase(Locale.ROOT)
+        val geo = if (country != null || terms.isNotEmpty()) connection.destinationGeo() else null
+        if (country != null && (geo == null || geo.countryCode != country || city != null && geo.city != city)) return@filter false
+        if (terms.isEmpty()) return@filter true
+        val app = resolver.resolve(connection)
+        val text = buildString {
+            appendLine(connection.destinationAddress)
+            appendLine(connection.destinationIp)
+            appendLine(connection.sourceAddress)
+            appendLine(connection.process)
+            appendLine(connection.processPath)
+            appendLine(app.label)
+            appendLine(app.packageName.orEmpty())
+            appendLine(connection.inboundType)
+            appendLine(connection.network)
+            appendLine(connection.outbound)
+            appendLine(alias(connection.outbound))
+            appendLine(connection.outboundType)
+            connection.chains.forEach { tag ->
+                appendLine(tag)
+                appendLine(alias(tag))
+            }
+            appendLine(connection.protocol)
+            if ('-' in connection.protocol) appendLine(connection.protocol.replace('-', ' '))
+            appendLine(connection.rule)
+            geo?.let {
+                appendLine(it.countryCode)
+                appendLine(it.city.orEmpty())
+                append(countries.getOrPut(it.countryCode) {
+                    val region = Locale.forLanguageTag("und-${it.countryCode}")
+                    region.getDisplayCountry(locale) + " " + region.getDisplayCountry(Locale.ENGLISH)
+                })
+            }
+        }.lowercase(Locale.ROOT)
+        terms.all { it in text }
+    }
 }
 
-private fun SingBoxConnection.totalBytes(): Long {
+internal fun SingBoxConnection.totalBytes(): Long {
     val upload = uploadBytes.coerceAtLeast(0L)
     val download = downloadBytes.coerceAtLeast(0L)
     return if (Long.MAX_VALUE - upload < download) Long.MAX_VALUE else upload + download
 }
 
 private fun SingBoxConnection.sortableRateOrTraffic(): Long = totalRate() ?: totalBytes()
+
+private fun SingBoxConnection.sortableDownload(): Long = downloadBytesPerSecond ?: downloadBytes.coerceAtLeast(0L)
+
+private fun SingBoxConnection.sortableUpload(): Long = uploadBytesPerSecond ?: uploadBytes.coerceAtLeast(0L)
 
 internal fun SingBoxConnection.totalRate(): Long? {
     val upload = uploadBytesPerSecond

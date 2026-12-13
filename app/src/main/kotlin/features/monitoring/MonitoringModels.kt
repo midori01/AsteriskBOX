@@ -5,7 +5,6 @@ package features.monitoring
 
 import engine.singbox.runtime.SingBoxConnectionsState
 import engine.singbox.runtime.SingBoxTrafficSample
-import engine.singbox.runtime.connectionCounts
 import features.home.HomeProxyCountryFlow
 import features.monitoring.dns.DnsRecord
 import features.monitoring.resource.ProcessStatsSample
@@ -57,27 +56,6 @@ internal data class MonitoringConnectionsSummary(
     val error: String = "",
     val stale: Boolean = false,
 )
-
-internal data class MonitoringConnectionsFocusState(
-    val status: ConnectionMonitorStatus,
-    val activeCount: Int?,
-    val proxyCount: Int,
-    val directCount: Int,
-    val error: String = "",
-)
-
-internal fun buildMonitoringConnectionsFocusState(
-    summary: MonitoringConnectionsSummary,
-): MonitoringConnectionsFocusState {
-    val counts = summary.snapshot.connections.connectionCounts()
-    return MonitoringConnectionsFocusState(
-        status = summary.status,
-        activeCount = summary.activeCount,
-        proxyCount = counts.proxyCount,
-        directCount = counts.directCount,
-        error = summary.error,
-    )
-}
 
 internal data class MonitoringTrafficSummary(
     val sessionUploadBytes: Long? = null,

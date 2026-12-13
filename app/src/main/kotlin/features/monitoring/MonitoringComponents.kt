@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +39,7 @@ import app.R
 import ui.components.AsteriskStatusCard
 import ui.components.AsteriskDropdownAnchor
 import ui.components.AsteriskStatusCardHeader
+import ui.components.AsteriskInfoChip
 import ui.components.AsteriskValueRow
 import utils.toReadableBytes
 import ui.icons.AsteriskIcons as Icons
@@ -53,6 +53,7 @@ internal fun MonitoringScaffold(
     searchQuery: String? = null,
     onSearchQueryChange: (String) -> Unit = {},
     searchPlaceholder: String = "",
+    titleCount: Int? = null,
     beforeSearch: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -66,7 +67,15 @@ internal fun MonitoringScaffold(
                         onQueryChange = onSearchQueryChange,
                         placeholder = searchPlaceholder,
                         beforeSearch = { beforeSearch() },
-                        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(title, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                titleCount?.let {
+                                    Spacer(Modifier.width(8.dp))
+                                    AsteriskInfoChip(text = it.toString())
+                                }
+                            }
+                        },
                         navigationIcon = {
                             IconButton(onClick = navigator::pop) {
                                 Icon(
@@ -223,7 +232,7 @@ internal fun MonitoringPauseButton(
             imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
             contentDescription = contentDescription,
             modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -238,10 +247,8 @@ internal fun MonitoringStatusMenu(
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 40.dp) {
         TextButton(
             onClick = { onExpandedChange(true) },
-            // Align the arrow with the header actions.
-            modifier = Modifier.offset(x = 12.dp),
         ) {
-            Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = label, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.width(4.dp))
             AsteriskDropdownAnchor(
                 expanded = expanded,
