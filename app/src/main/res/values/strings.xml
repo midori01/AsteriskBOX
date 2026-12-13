@@ -247,6 +247,7 @@
     <string name="monitor_resource_1_hour">1 hour</string>
     <string name="monitor_resource_active_connections">Active connections</string>
     <string name="monitor_resource_card_cpu">CPU</string>
+    <string name="monitor_resource_chart_description">%1$s chart, current %2$s, peak %3$s</string>
     <string name="monitor_resource_card_memory">Memory</string>
     <string name="monitor_resource_cpu">Process CPU</string>
     <string name="monitor_resource_cpu_average">CPU average</string>
@@ -263,6 +264,7 @@
     <!-- Monitoring - Traffic -->
     <string name="monitor_traffic_30_days">Last 30 days</string>
     <string name="monitor_traffic_7_days">Last 7 days</string>
+    <string name="monitor_traffic_7_days_chart_description">7-day traffic chart: total %1$s, download %2$s, upload %3$s</string>
     <string name="monitor_traffic_local_notice">Traffic history is recorded only in this app’s private local storage and is never sent to probe or subscription services.</string>
     <string name="monitor_traffic_runtime">Runtime</string>
     <string name="monitor_traffic_session">This service session</string>

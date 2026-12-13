@@ -30,9 +30,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import android.text.format.DateUtils
 import androidx.compose.ui.unit.dp
@@ -176,16 +179,27 @@ private fun ResourceMetricCard(
     modifier: Modifier,
 ) {
     MonitoringSectionCard(title, modifier) {
+        val chartDescription = stringResource(
+            R.string.monitor_resource_chart_description,
+            title,
+            value,
+            scaleLabel ?: "—",
+        )
         // The section card wraps its content in a Box, so the value and the plot need an explicit
         // column: without it the two would be drawn on top of each other.
         Column {
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(10.dp))
-            ResourceMetricPlot(amplitudes = amplitudes, scaleLabel = scaleLabel, color = color)
+            ResourceMetricPlot(
+                amplitudes = amplitudes,
+                scaleLabel = scaleLabel,
+                color = color,
+                chartDescription = chartDescription,
+            )
         }
     }
 }
@@ -195,21 +209,30 @@ private fun ResourceMetricPlot(
     amplitudes: FloatArray,
     scaleLabel: String?,
     color: Color,
+    chartDescription: String,
 ) {
     if (amplitudes.all { value -> value.isNaN() }) {
-        Text(
-            stringResource(R.string.monitor_no_samples),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Box(Modifier.fillMaxWidth().height(ResourceChartHeight), contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(R.string.monitor_no_samples),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         return
     }
+    val guide = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
     Row(modifier = Modifier.fillMaxWidth().height(ResourceChartHeight)) {
         Canvas(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .semantics { contentDescription = chartDescription },
         ) {
+            for (step in 1..4) {
+                val y = size.height * step / 4
+                drawLine(guide, Offset(0f, y), Offset(size.width, y))
+            }
             drawSmoothAreaLine(
                 values = amplitudes,
                 color = color,
@@ -238,7 +261,7 @@ private fun ResourceAxisLabel(text: String?) {
     if (text == null) return
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
     )
