@@ -108,6 +108,7 @@ import ui.icons.AsteriskIcons as Icons
 internal fun OutboundGroupListPage(
     padding: PaddingValues,
     createOnOpen: Boolean = false,
+    editGroupId: Int? = null,
     onBack: (() -> Unit)? = null,
 ) {
     val stateStore = LocalAppStateStore.current
@@ -119,8 +120,10 @@ internal fun OutboundGroupListPage(
     val context = LocalContext.current
     val isWideScreen = LocalIsWideScreen.current
     val scope = rememberCoroutineScope()
-    var editorGroup by remember { mutableStateOf<OutboundGroupState?>(null) }
-    var showGroupEditor by remember { mutableStateOf(createOnOpen) }
+    var editorGroup by remember {
+        mutableStateOf(appState.outboundGroups.firstOrNull { it.id == editGroupId })
+    }
+    var showGroupEditor by remember { mutableStateOf(createOnOpen || editorGroup != null) }
     var groupEditorDirty by remember { mutableStateOf(false) }
     var pendingGroupSwitchId by remember { mutableStateOf<Int?>(null) }
     val inlineEditor = LocalAdaptiveWindow.current.showTwoColumns && LocalDensity.current.fontScale <= 1.3f
@@ -551,7 +554,7 @@ internal fun OutboundGroupListPage(
                     is OutboundCommandResult.GroupSaved -> {
                         if (groupEditorSession == session) {
                             showGroupEditor = false
-                            if (createOnOpen) navigator.pop()
+                            if (createOnOpen || editGroupId != null) navigator.pop()
                         }
                         val saved = result.group
                         if (saved.url.isNotBlank() && expected?.url != saved.url) {
@@ -697,7 +700,7 @@ internal fun OutboundGroupListPage(
         if (savingGroupEditorSession == groupEditorSession) return
         showGroupEditor = false
         groupEditorDirty = false
-        if (createOnOpen) navigator.pop()
+        if (createOnOpen || editGroupId != null) navigator.pop()
     }
 
     BackHandler(enabled = showInlineEditor, onBack = ::dismissGroupEditor)
