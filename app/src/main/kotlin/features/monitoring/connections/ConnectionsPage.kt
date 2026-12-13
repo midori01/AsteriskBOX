@@ -23,12 +23,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -45,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,8 +56,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -141,6 +138,7 @@ internal fun ConnectionsMonitorPage(
     val context = LocalContext.current
     val iconSizePx = with(LocalDensity.current) { ConnectionIconSizeDp.dp.roundToPx() }
     var query by rememberSaveable { mutableStateOf("") }
+    val dnsState = rememberSaveableStateHolder()
     var dnsQuery by rememberSaveable { mutableStateOf("") }
     var country by rememberSaveable { mutableStateOf(route.country) }
     var domain by rememberSaveable { mutableStateOf(route.domain) }
@@ -351,7 +349,16 @@ internal fun ConnectionsMonitorPage(
         },
     ) { contentPadding ->
         if (showDns) {
-            DnsMonitorContent(contentPadding = contentPadding, query = dnsQuery)
+            dnsState.SaveableStateProvider("dns") {
+                DnsMonitorContent(contentPadding = contentPadding, query = dnsQuery) { host ->
+                    country = null
+                    domain = host
+                    query = ""
+                    showClosed = false
+                    paused = false
+                    selectedTab = ConnectionMonitorTab.All
+                }
+            }
             return@MonitoringScaffold
         }
         val selectedConnection = selectedId?.let { id -> visibleConnections.firstOrNull { it.id == id } }
@@ -798,15 +805,15 @@ private fun ConnectionCard(
         connection.destinationGeo()
     }
     val colors = MaterialTheme.colorScheme
-    val top = if (first) AsteriskShapeTokens.InnerContainerRadius else 0.dp
-    val bottom = if (last) AsteriskShapeTokens.InnerContainerRadius else 0.dp
     val closed = detectedClosedAt != null
     val activeRate = !closed && (connection.totalRate() ?: 0L) > 0L
-    Card(
+    MonitoringRecordCard(
+        first = first,
+        last = last,
+        selected = selected,
         onClick = onOpen,
-        modifier = ContentWidthModifier.then(modifier).semantics { this.selected = selected },
-        shape = RoundedCornerShape(top, top, bottom, bottom),
-        colors = CardDefaults.cardColors(containerColor = if (selected) colors.primaryContainer else colors.surfaceContainerLow),
+        modifier = ContentWidthModifier.then(modifier),
+        dividerStart = if (app == null) 16.dp else (28 + ConnectionIconSizeDp).dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = if (closed) 16.dp else 4.dp),
@@ -880,12 +887,6 @@ private fun ConnectionCard(
                     Icon(Icons.Rounded.LinkOff, stringResource(R.string.monitor_connections_close_one), Modifier.size(20.dp))
                 }
             }
-        }
-        if (!last) {
-            HorizontalDivider(
-                modifier = Modifier.padding(start = if (app == null) 16.dp else (28 + ConnectionIconSizeDp).dp, end = 16.dp),
-                color = colors.outlineVariant.copy(alpha = 0.45f),
-            )
         }
     }
 }

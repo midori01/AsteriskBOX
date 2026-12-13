@@ -3,6 +3,7 @@
 
 package features.monitoring.dns
 
+import app.AppState
 import engine.network.DnsEventUpdate
 import features.logs.AndroidAppLogger
 import features.monitoring.ConnectionMonitorStatus
@@ -26,7 +27,7 @@ internal data class DnsMonitorTarget(
     val connected: Boolean,
 )
 
-internal class DnsMonitorCollector {
+internal class DnsMonitorCollector(private val appState: () -> AppState) {
     private val dispatcher = Dispatchers.IO.limitedParallelism(1)
     private val mutableState = MutableStateFlow(MonitoringDnsSummary())
     val state = mutableState.asStateFlow()
@@ -52,10 +53,17 @@ internal class DnsMonitorCollector {
                     },
                 )
             }
-            if (current == null || !current.connected) return@targetChanged
+            if (current == null) return@targetChanged
+            if (!current.connected) {
+                mutableState.update {
+                    it.copy(status = if (it.records.isEmpty()) ConnectionMonitorStatus.Loading else ConnectionMonitorStatus.Error)
+                }
+                return@targetChanged
+            }
 
-            val records = LinkedHashMap<Long, DnsRecord>(MaxRecords)
             while (true) {
+                val sources = DnsAnswerSources(appState())
+                val records = LinkedHashMap<Long, DnsRecord>(MaxRecords)
                 var unpublished = false
                 try {
                     coroutineScope {
@@ -73,7 +81,7 @@ internal class DnsMonitorCollector {
                                 is DnsEventUpdate.Received -> {
                                     val event = update.event
                                     val id = records[event.seq]?.id ?: nextId++
-                                    records[event.seq] = DnsRecord(id, event)
+                                    records[event.seq] = DnsRecord(id, event, sources.resolve(event))
                                     if (records.size > MaxRecords) records.remove(records.keys.first())
                                     unpublished = true
                                     if (pendingPublish == null) {
