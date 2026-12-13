@@ -187,9 +187,8 @@ internal fun MonitoringValueRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    verticalAlignment: Alignment.Vertical = Alignment.Top,
     valueMaxLines: Int = 3,
-    trailing: @Composable (() -> Unit)? = null,
+    monospace: Boolean = false,
 ) {
     AsteriskValueRow(
         title = label,
@@ -197,8 +196,7 @@ internal fun MonitoringValueRow(
         modifier = modifier,
         titleMinWidth = 112.dp,
         valueMaxLines = valueMaxLines,
-        verticalAlignment = verticalAlignment,
-        trailing = trailing,
+        monospace = monospace,
     )
 }
 
