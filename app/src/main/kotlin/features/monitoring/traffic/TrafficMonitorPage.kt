@@ -23,12 +23,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.LocalAppServices
 import app.R
@@ -37,6 +42,7 @@ import features.monitoring.MonitoringScaffold
 import features.monitoring.MonitoringSectionCard
 import features.monitoring.MonitoringValueRow
 import features.monitoring.ObserveMonitoring
+import ui.isInDarkTheme
 import ui.layout.LocalAdaptiveWindow
 import ui.layout.pageReadableWidth
 import ui.layout.rememberPageGutter
@@ -78,7 +84,7 @@ internal fun TrafficMonitorPage(padding: PaddingValues) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         combinedBytes(traffic.sessionDownloadBytes, traffic.sessionUploadBytes),
-                        style = MaterialTheme.typography.displaySmall,
+                        style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.SemiBold,
                     )
                     MonitoringValueRow(
@@ -171,39 +177,67 @@ private fun SevenDayTrafficCard(
     val days = localTrafficDaysEndingAt(today, 7)
     val values = days.map { day -> dailyTotals[day] ?: TrafficBytes() }
     val hasTraffic = values.any { it.total > 0L }
-    val downloadColor = MaterialTheme.colorScheme.primary
-    val uploadColor = MaterialTheme.colorScheme.tertiary
+    // Same fixed pair as the dashboard download/upload badges, which avoid the dynamic primary on purpose.
+    val dark = isInDarkTheme()
+    val downloadColor = if (dark) Color(0xFF6BA2F2) else Color(0xFF2F7CF6)
+    val uploadColor = if (dark) Color(0xFFF09A4F) else Color(0xFFF08A24)
+    val guide = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+    val chartDescription = stringResource(
+        R.string.monitor_traffic_7_days_chart_description,
+        total.total.toReadableBytes(),
+        total.download.toReadableBytes(),
+        total.upload.toReadableBytes(),
+    )
     MonitoringSectionCard(stringResource(R.string.monitor_traffic_7_days)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(total.total.toReadableBytes(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            if (showZeroValues || hasTraffic) {
-                Canvas(Modifier.fillMaxWidth().height(170.dp)) {
-                    val max = maxOf(1L, values.maxOfOrNull { it.total } ?: 0L).toFloat()
-                    val groupWidth = size.width / values.size.coerceAtLeast(1)
-                    val barWidth = groupWidth * 0.26f
-                    values.forEachIndexed { index, bytes ->
-                        val center = groupWidth * (index + 0.5f)
-                        val downloadHeight = size.height * (bytes.download / max)
-                        val uploadHeight = size.height * (bytes.upload / max)
-                        if (showZeroValues || bytes.download > 0L) drawLine(
-                            downloadColor,
-                            Offset(center - barWidth * 0.65f, size.height),
-                            Offset(center - barWidth * 0.65f, size.height - downloadHeight),
-                            strokeWidth = barWidth,
-                            cap = StrokeCap.Round,
-                        )
-                        if (showZeroValues || bytes.upload > 0L) drawLine(
-                            uploadColor,
-                            Offset(center + barWidth * 0.65f, size.height),
-                            Offset(center + barWidth * 0.65f, size.height - uploadHeight),
-                            strokeWidth = barWidth,
-                            cap = StrokeCap.Round,
+            Text(
+                total.total.toReadableBytes(),
+                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (values.isNotEmpty() && (showZeroValues || hasTraffic)) {
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(170.dp)
+                        .semantics { contentDescription = chartDescription },
+                ) {
+                    val peak = maxOf(1L, values.maxOf { maxOf(it.download, it.upload) }).toFloat()
+                    val groupWidth = size.width / values.size
+                    val barWidth = minOf(groupWidth * 0.26f, 18.dp.toPx())
+                    for (step in 1..4) {
+                        val y = size.height * step / 4
+                        drawLine(guide, Offset(0f, y), Offset(size.width, y))
+                    }
+                    fun bar(center: Float, bytes: Long, color: Color) {
+                        if (bytes == 0L) return
+                        val height = size.height * (bytes / peak)
+                        drawRoundRect(
+                            color = color,
+                            topLeft = Offset(center - barWidth / 2, size.height - height),
+                            size = Size(barWidth, height),
+                            cornerRadius = CornerRadius(minOf(barWidth, height) * 0.32f),
                         )
                     }
+                    values.forEachIndexed { index, bytes ->
+                        val center = groupWidth * (index + 0.5f)
+                        bar(center - barWidth * 0.65f, bytes.download, downloadColor)
+                        bar(center + barWidth * 0.65f, bytes.upload, uploadColor)
+                    }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                    days.forEach { day ->
-                        Text(day.takeLast(5), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val compact = maxWidth < 270.dp * LocalDensity.current.fontScale
+                    Row(Modifier.fillMaxWidth()) {
+                        days.forEach { day ->
+                            Text(
+                                text = day.takeLast(if (compact) 2 else 5),
+                                modifier = Modifier.weight(1f),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
                 Row(
