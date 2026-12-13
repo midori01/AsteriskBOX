@@ -65,6 +65,7 @@ import app.visibleManagedReference
 import coil3.compose.AsyncImage
 import engine.singbox.runtime.ConnectionRouteKind
 import engine.singbox.runtime.SingBoxConnection
+import features.home.destinationGeo
 import features.monitoring.ConnectionMonitorStatus
 import features.monitoring.ConnectionSort
 import features.monitoring.MonitoringConnectionsFocusState
@@ -75,7 +76,6 @@ import features.monitoring.MonitoringMenuGroupHeader
 import features.monitoring.MonitoringPauseButton
 import features.monitoring.MonitoringStatusHeader
 import features.monitoring.MonitoringStatusMenu
-import features.monitoring.MonitoringValueRow
 import features.monitoring.formatMonitoringRatePair
 import features.monitoring.ObserveMonitoring
 import features.monitoring.buildMonitoringConnectionsFocusState
@@ -117,7 +117,9 @@ private enum class ConnectionMonitorTab(val routeFilter: ConnectionRouteKind? = 
 private val ConnectionAppLookupDispatcher = Dispatchers.IO.limitedParallelism(1)
 
 @Composable
-internal fun ConnectionsMonitorPage(padding: PaddingValues) {
+internal fun ConnectionsMonitorPage(
+    padding: PaddingValues,
+) {
     val horizontalPadding = rememberPageGutter()
     val services = LocalAppServices.current
     val appState by LocalAppStateStore.current.collectAppState()
@@ -197,6 +199,7 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
         frozen = frozenConnections,
         paused = paused,
     )
+    val connectionRefreshMillis = displayedConnections.snapshot.updatedAtMillis
     val visibleConnections = remember(listedConnections, query, tab, sort) {
         if (tab.replacesConnections) emptyList() else reduceConnections(
             connections = listedConnections,
@@ -250,6 +253,7 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
         } else null
         ConnectionCard(
             connection = connection,
+            connectionRefreshMillis = connectionRefreshMillis,
             app = app,
             iconSizePx = iconSizePx,
             selected = selectedId == connection.id,
@@ -402,12 +406,9 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
                 }
             },
             details = { connection ->
-                DetailRow(
-                    stringResource(R.string.monitor_connections_rate),
-                    formatConnectionRate(connection),
-                )
                 ConnectionDetails(
                     connection = connection,
+                    connectionRefreshMillis = connectionRefreshMillis,
                     policyChain = connectionPolicyChain(connection, referenceLabels, unavailableLabel),
                     detectedClosedAt = if (showClosed) {
                         displayedHistory.closed[connection.id]?.detectedAtMillis
@@ -667,6 +668,7 @@ internal fun ConnectionAppIcon(
 @Composable
 private fun ConnectionCard(
     connection: SingBoxConnection,
+    connectionRefreshMillis: Long,
     app: ConnectionAppIdentity?,
     iconSizePx: Int,
     selected: Boolean,
@@ -679,6 +681,9 @@ private fun ConnectionCard(
     unavailableLabel: String,
 ) {
     val policyChain = connectionPolicyChain(connection, referenceLabels, unavailableLabel)
+    val geo = remember(connection.id, connection.destinationIp, connection.destinationAddress, connectionRefreshMillis) {
+        connection.destinationGeo()
+    }
     AsteriskSelectionCard(
         selected = selected,
         onClick = onOpen,
@@ -710,6 +715,7 @@ private fun ConnectionCard(
                         connection.inboundType.takeIf { it.isNotBlank() },
                         connection.network.uppercase().ifBlank { stringResource(R.string.common_unknown) },
                         formatDuration(connection.startedAtMillis, detectedClosedAt),
+                        geo?.label(),
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -745,48 +751,67 @@ private fun ConnectionCard(
 }
 
 @Composable
-private fun ConnectionDetails(
+internal fun ConnectionDetails(
     connection: SingBoxConnection,
+    connectionRefreshMillis: Long,
     policyChain: String,
     detectedClosedAt: Long?,
 ) {
+    MonitoringDetailRow(stringResource(R.string.monitor_connections_rate), formatConnectionRate(connection))
     detectedClosedAt?.let { time ->
-        DetailRow(
+        MonitoringDetailRow(
             stringResource(R.string.monitor_connections_closed_time),
             java.text.DateFormat.getDateTimeInstance().format(java.util.Date(time)),
         )
     }
-    DetailRow(stringResource(R.string.monitor_connections_source), connection.sourceAddress)
-    DetailRow(stringResource(R.string.monitor_connections_inbound), connection.inboundType)
-    DetailRow(stringResource(R.string.monitor_connections_target), connection.destinationAddress)
-    DetailRow(stringResource(R.string.monitor_connections_process), connection.process)
-    DetailRow(stringResource(R.string.monitor_connections_network), connection.network.uppercase())
-    DetailRow(stringResource(R.string.monitor_connections_protocol), singBoxProtocolLabel(connection.protocol))
-    DetailRow(
+    MonitoringDetailRow(stringResource(R.string.monitor_connections_source), connection.sourceAddress, address = true)
+    MonitoringDetailRow(stringResource(R.string.monitor_connections_inbound), connection.inboundType)
+    MonitoringDetailRow(stringResource(R.string.monitor_connections_target), connection.destinationAddress, address = true)
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val geo = remember(connection.id, connection.destinationIp, connection.destinationAddress, connectionRefreshMillis) {
+        connection.destinationGeo()
+    }
+    geo?.let {
+        MonitoringDetailRow(
+            stringResource(R.string.monitor_connections_location),
+            formatConnectionDetailLocation(it.countryCode, it.city, locale),
+        )
+    }
+    MonitoringDetailRow(stringResource(R.string.monitor_connections_process), connection.process)
+    MonitoringDetailRow(stringResource(R.string.monitor_connections_network), connection.network.uppercase())
+    MonitoringDetailRow(stringResource(R.string.monitor_connections_protocol), singBoxProtocolLabel(connection.protocol))
+    MonitoringDetailRow(
         stringResource(R.string.monitor_connections_rule),
         connection.rule,
     )
-    DetailRow(
+    MonitoringDetailRow(
         stringResource(R.string.monitor_connections_chain),
         policyChain,
     )
-    DetailRow(stringResource(R.string.monitor_connections_download), connection.downloadBytes.toReadableBytes())
-    DetailRow(stringResource(R.string.monitor_connections_upload), connection.uploadBytes.toReadableBytes())
+    MonitoringDetailRow(stringResource(R.string.monitor_connections_download), connection.downloadBytes.toReadableBytes())
+    MonitoringDetailRow(stringResource(R.string.monitor_connections_upload), connection.uploadBytes.toReadableBytes())
+}
+
+private fun formatConnectionDetailLocation(
+    countryCode: String,
+    city: String?,
+    locale: java.util.Locale,
+): String {
+    val countryName = java.util.Locale.forLanguageTag("und-$countryCode")
+        .getDisplayCountry(locale)
+        .takeIf { it.isNotBlank() && !it.equals(countryCode, ignoreCase = true) }
+        ?: countryCode
+    val place = city?.trim()?.takeIf { it.isNotEmpty() }?.let { "$it, $countryName" } ?: countryName
+    return "$place ${features.monitoring.network.countryCodeToEmoji(countryCode)}"
 }
 
 // The core reports the final outbound first, followed by its enclosing groups.
-private fun connectionPolicyChain(
+internal fun connectionPolicyChain(
     connection: SingBoxConnection,
     referenceLabels: Map<String, String>,
     unavailableLabel: String,
 ): String = connection.chains.asReversed().joinToString(" → ") { chain ->
     visibleManagedReference(chain, referenceLabels, unavailableLabel)
-}
-
-@Composable
-private fun DetailRow(label: String, value: String) {
-    if (value.isBlank()) return
-    MonitoringValueRow(label, value)
 }
 
 @Composable

@@ -200,17 +200,12 @@ private fun MonitoringDetailContent(modifier: Modifier = Modifier, content: @Com
 }
 
 @Composable
-internal fun MonitoringDetailRow(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    trailing: (@Composable () -> Unit)? = null,
-) {
+internal fun MonitoringDetailRow(label: String, value: String, address: Boolean = false) {
+    if (value.isBlank()) return
     MonitoringValueRow(
         label = label,
         value = value,
-        modifier = modifier,
+        monospace = address,
         valueMaxLines = Int.MAX_VALUE,
-        trailing = trailing,
     )
 }
