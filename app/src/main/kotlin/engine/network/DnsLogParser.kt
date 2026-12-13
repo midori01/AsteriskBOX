@@ -78,7 +78,8 @@ internal class DnsLogParser {
         if (contextId != null) recentAnswers.remove(contextId)
         val name = failure.groupValues[1].removeDnsRootDot()
         val type = failure.groupValues[2].toDnsType()
-        val rcode = when (failure.groupValues[3].substringAfterLast(": ")) {
+        val reason = failure.groupValues[3].substringAfterLast(": ")
+        val rcode = when (reason) {
             "FORMERR" -> 1
             "SERVFAIL" -> 2
             "NXDOMAIN" -> 3
@@ -86,7 +87,12 @@ internal class DnsLogParser {
             "REFUSED" -> 5
             else -> null
         }
-        return DnsEvent(++sequence, now, delay, name, type, "failed", rcode = rcode)
+        val status = when (reason) {
+            "context deadline exceeded", "i/o timeout", "timeout" -> "timeout"
+            else -> "failed"
+        }
+        val source = if (message.endsWith(" (cached)")) "cache" else null
+        return DnsEvent(++sequence, now, delay, name, type, status, rcode = rcode, answerSource = source)
     }
 
     private fun String.toDelayMillis(): Long? = when {

@@ -188,6 +188,9 @@
     <string name="monitor_dns_elapsed">%1$d ms</string>
     <string name="monitor_dns_answered">Answered</string>
     <string name="monitor_dns_failed">Failed</string>
+    <string name="monitor_dns_view_connections">View related connections</string>
+    <string name="home_requests_sort_newest">Newest</string>
+    <string name="monitor_dns_slowest">Longest delay</string>
     <string name="monitor_dns_filter">Filter</string>
     <string name="monitor_dns_filter_clear">Clear filters</string>
     <string name="monitor_dns_filter_upstream">Filter by upstream</string>

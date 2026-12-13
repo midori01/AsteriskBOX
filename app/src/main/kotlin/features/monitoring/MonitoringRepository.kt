@@ -84,7 +84,7 @@ internal class MonitoringRepository(
         proxyProvider = { resolvePublicProbeProxy() },
     )
     private val trafficLedgerStore = TrafficLedgerStore(context)
-    private val dnsCollector by lazy { DnsMonitorCollector() }
+    private val dnsCollector by lazy { DnsMonitorCollector { stateStore.state.value } }
     private var previousProcessSnapshot: ProcessTickSnapshot? = null
     private var previousProcessSource: ProcessStatsSourceKind? = null
     private var networkPageWasVisible = false

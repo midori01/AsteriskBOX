@@ -519,7 +519,7 @@ private fun resolveHostsResourcePaths(
     paths[id]?.takeIf(String::isNotBlank)
 }
 
-private fun parsePredefinedHosts(values: List<String>): Map<String, List<String>> =
+internal fun parsePredefinedHosts(values: List<String>): Map<String, List<String>> =
     buildMap {
         values.forEach { entry ->
             val separator = entry.indexOf('=')
