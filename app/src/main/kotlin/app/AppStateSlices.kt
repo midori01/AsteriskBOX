@@ -14,6 +14,7 @@ import data.AndroidAppStateStore
 data class AppChromeState(
     val colorMode: Int,
     val languageMode: Int,
+    val glassEffect: Boolean,
     val seedIndex: Int,
 )
 
@@ -42,6 +43,7 @@ private fun AppState.toAppChromeState(): AppChromeState {
     return AppChromeState(
         colorMode = colorMode,
         languageMode = languageMode,
+        glassEffect = glassEffect,
         seedIndex = seedIndex,
     )
 }

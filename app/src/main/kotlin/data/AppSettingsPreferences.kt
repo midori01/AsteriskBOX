@@ -59,6 +59,7 @@ internal class AppSettingsPreferences(
             ),
             languageMode = preferences.getInt(KeyLanguageMode, defaults.languageMode),
             seedIndex = preferences.getInt(KeySeedIndex, defaults.seedIndex),
+            glassEffect = preferences.getBoolean(KeyGlassEffect, defaults.glassEffect),
             autoHideNavigationBar = preferences.getBoolean(
                 KeyAutoHideNavigationBar,
                 defaults.autoHideNavigationBar,
@@ -420,6 +421,7 @@ internal const val KeyColorMode = "color_mode"
 internal const val KeyNetworkActivityStyle = "network_activity_style"
 internal const val KeyLanguageMode = "language_mode"
 internal const val KeySeedIndex = "seed_index"
+internal const val KeyGlassEffect = "glass_effect"
 internal const val KeyAutoHideNavigationBar = "auto_hide_navigation_bar"
 internal const val KeyNavigationBarStyle = "navigation_bar_style"
 internal const val KeyQuickSettingsTileLongPress = "quick_settings_tile_long_press"

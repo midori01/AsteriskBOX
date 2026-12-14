@@ -68,6 +68,8 @@ import ui.KeyColors
 import ui.components.AsteriskStatusRow
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskSearchTopAppBar
+import ui.components.TrackTopBarScroll
+import ui.layout.LocalAdaptiveWindow
 import ui.layout.canShowTwoColumns
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageHorizontalPadding
@@ -605,6 +607,7 @@ private fun SettingsContent(
                 )
             }
         }
+        TrackTopBarScroll { activeGridState.canScrollBackward }
         LazyVerticalGrid(
             columns = GridCells.Fixed(1),
             state = activeGridState,

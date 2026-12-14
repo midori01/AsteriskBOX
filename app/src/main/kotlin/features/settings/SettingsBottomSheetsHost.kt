@@ -339,6 +339,7 @@ internal fun SettingsBottomSheetsHost(
             networkActivityStyle = appState.networkActivityStyle,
             navigationBarStyle = appState.navigationBarStyle,
             quickSettingsTileLongPress = appState.quickSettingsTileLongPress,
+            glassEffect = appState.glassEffect,
             autoHideNavigationBar = appState.autoHideNavigationBar,
             onColorModeChange = { index ->
                 updateAppState { state -> state.copy(colorMode = index) }
@@ -354,6 +355,9 @@ internal fun SettingsBottomSheetsHost(
             },
             onQuickSettingsTileLongPressChange = { action ->
                 updateAppState { state -> state.copy(quickSettingsTileLongPress = action) }
+            },
+            onGlassEffectChange = { enabled ->
+                updateAppState { state -> state.copy(glassEffect = enabled) }
             },
             onAutoHideNavigationBarChange = { enabled ->
                 updateAppState { state -> state.copy(autoHideNavigationBar = enabled) }

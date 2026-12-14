@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import ui.theme.AsteriskMotion
+import ui.theme.asteriskSurfaceStyle
 
 internal data class EditorListItem(val id: Int, val title: String)
 
@@ -67,12 +69,14 @@ internal fun EditorListPane(
             enter = expandHorizontally(sizeMotion, expandFrom = Alignment.Start) + fadeIn(sidebarFade),
             exit = shrinkHorizontally(sizeMotion, shrinkTowards = Alignment.Start) + fadeOut(sidebarFade),
         ) {
+            val style = asteriskSurfaceStyle()
             LazyColumn(
                 modifier = Modifier
                     .width(268.dp)
                     .padding(top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding())
                     .padding(start = 16.dp, end = 8.dp)
-                    .background(colors.surfaceContainerLow, shape)
+                    .background(style.cardColor(false, colors.surfaceContainerLow), shape)
+                    .then(style.cardBorder?.let { Modifier.border(it, shape) } ?: Modifier)
                     .then(if (onSelect != null) Modifier.selectableGroup() else Modifier),
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

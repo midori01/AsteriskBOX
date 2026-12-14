@@ -49,6 +49,7 @@ import app.R
 import ui.components.AsteriskCodeActionButton
 import ui.components.AsteriskCodeSearchHost
 import ui.components.EditorPageScaffold
+import ui.components.TrackTopBarScroll
 import ui.components.rememberAsteriskCodeSearchState
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
@@ -206,7 +207,7 @@ internal fun ResourceTextEditorPage(
                 onClick = ::formatCurrentJson,
             )
         },
-    ) { searchButton, editorModifier, backdrop ->
+    ) { searchButton, editorModifier ->
         EditorPageScaffold(
             outerPadding = padding,
             isWideScreen = isWideScreen,
@@ -230,9 +231,9 @@ internal fun ResourceTextEditorPage(
                 }
             },
             onSave = ::save,
-            backdrop = backdrop,
             actions = { if (isHosts) searchButton() },
         ) { contentPadding ->
+            TrackTopBarScroll { false }
             AnimatedContent(
                 targetState = loadState,
                 transitionSpec = transitionSpec,

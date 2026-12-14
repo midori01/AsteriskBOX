@@ -44,6 +44,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -56,6 +62,7 @@ import app.R
 import ui.components.AsteriskExpressiveCard
 import ui.components.AsteriskModalBottomSheet
 import ui.components.sheetBottomInsetPadding
+import ui.components.TrackTopBarScroll
 import features.monitoring.MonitoringValueRow
 import ui.icons.AsteriskIcons as Icons
 import ui.layout.LocalAdaptiveWindow
@@ -63,6 +70,7 @@ import ui.layout.pageListPadding
 import ui.theme.AsteriskShapeTokens
 import ui.layout.pageReadableWidth
 import ui.theme.AsteriskMotion
+import ui.theme.asteriskSurfaceStyle
 
 internal val ConnectionMonitorContentMaxWidth = 960.dp
 private val ConnectionMonitorPageMaxWidth = 1260.dp
@@ -157,6 +165,7 @@ internal fun <T : Any> MonitoringRecordList(
             val layoutDirection = LocalLayoutDirection.current
             val listWidth = ConnectionMonitorContentMaxWidth +
                 padding.calculateStartPadding(layoutDirection) + padding.calculateEndPadding(layoutDirection)
+            TrackTopBarScroll { state.canScrollBackward }
             LazyColumn(
                 modifier = modifier.pageReadableWidth(listWidth),
                 state = state,
@@ -181,11 +190,31 @@ internal fun MonitoringRecordCard(
     val colors = MaterialTheme.colorScheme
     val top = if (first) AsteriskShapeTokens.InnerContainerRadius else 0.dp
     val bottom = if (last) AsteriskShapeTokens.InnerContainerRadius else 0.dp
+    val style = asteriskSurfaceStyle()
+    val border = style.cardBorder
+    val outline = if (border == null) Modifier else Modifier.drawWithCache {
+        val width = border.width.toPx()
+        val radius = AsteriskShapeTokens.InnerContainerRadius.toPx()
+        val above = if (first) 0f else radius + width
+        val below = if (last) 0f else radius + width
+        val origin = Offset(width / 2, width / 2 - above)
+        val bounds = Size(size.width - width, size.height - width + above + below)
+        val corner = CornerRadius(radius - width / 2)
+        val stroke = Stroke(width)
+        onDrawWithContent {
+            drawContent()
+            clipRect {
+                drawRoundRect(border.brush, origin, bounds, corner, style = stroke)
+            }
+        }
+    }
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics { this.selected = selected },
+        modifier = modifier.fillMaxWidth().then(outline).semantics { this.selected = selected },
         shape = RoundedCornerShape(top, top, bottom, bottom),
-        colors = CardDefaults.cardColors(containerColor = if (selected) colors.primaryContainer else colors.surfaceContainerLow),
+        colors = CardDefaults.cardColors(
+            containerColor = style.cardColor(selected, if (selected) colors.primaryContainer else colors.surfaceContainerLow),
+        ),
     ) {
         content()
         if (!last) {

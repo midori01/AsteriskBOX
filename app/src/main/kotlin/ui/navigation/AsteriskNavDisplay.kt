@@ -48,6 +48,7 @@ import androidx.navigationevent.NavigationEventTransitionState.InProgress
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import ui.theme.AsteriskMotion
+import ui.theme.LocalAsteriskSurfaceStyle
 import ui.theme.LocalReduceMotion
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -200,7 +201,8 @@ internal fun <T : Any> AsteriskNavDisplay(
                             }
                             shape = cornerShape
                             clip = depth > -1f && depth < 0f
-                        }.then(if (sceneKey == scene.key) Modifier else Modifier.clearAndSetSemantics {})
+                        }.then(if (index > 0) LocalAsteriskSurfaceStyle.current.pageBackground else Modifier)
+                            .then(if (sceneKey == scene.key) Modifier else Modifier.clearAndSetSemantics {})
                             .pointerInput(settled) {
                                 if (!settled) awaitPointerEventScope {
                                     while (true) {

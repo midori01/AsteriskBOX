@@ -20,6 +20,7 @@ import engine.singbox.SingBoxSnifferProtocols
 import engine.singbox.config.APP_ROOT_INBOUND
 import engine.singbox.config.APP_TUN_INBOUND
 import app.R
+import ui.theme.asteriskSurfaceStyle
 
 @Composable
 internal fun <T> ReferenceSelectionCard(
@@ -38,10 +39,12 @@ internal fun <T> ReferenceSelectionCard(
         .map { selectedValue ->
             selectedValue to (staleLabel?.invoke(selectedValue) ?: unavailableLabel)
         }
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = modifier.fillMaxWidth(),
+        border = style.cardBorder,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerHigh),
         ),
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {

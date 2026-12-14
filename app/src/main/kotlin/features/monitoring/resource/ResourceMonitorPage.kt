@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +52,7 @@ import app.R
 import ui.charts.drawSmoothAreaLine
 import ui.components.AsteriskSegmentItem
 import ui.components.AsteriskSegmentedControl
+import ui.components.TrackTopBarScroll
 import ui.layout.LocalAdaptiveWindow
 import ui.layout.pageListPadding
 import ui.layout.pageReadableWidth
@@ -103,8 +105,11 @@ internal fun ResourceMonitorPage(padding: PaddingValues) {
         BoxWithConstraints(Modifier.pageReadableWidth(maxWidth = 1008.dp).fillMaxSize()) {
             val twoColumns = LocalAdaptiveWindow.current.supportsWideContent &&
                 maxWidth - horizontalPadding * 2 >= 680.dp && LocalDensity.current.fontScale <= 1.3f
+            val listState = rememberLazyListState()
+            TrackTopBarScroll { listState.canScrollBackward }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = pageListPadding(contentPadding, bottomExtra = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

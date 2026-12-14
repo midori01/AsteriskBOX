@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -49,6 +50,7 @@ import ui.clipboard.setPlainText
 import ui.components.AsteriskAlertDialog
 import ui.components.AsteriskCodeActionButton
 import ui.components.EditorPageScaffold
+import ui.components.TrackTopBarScroll
 import ui.components.localizedLabel
 import ui.layout.EditorListItem
 import ui.layout.EditorListPane
@@ -269,7 +271,10 @@ internal fun OutboundEditorPage(
             selectionEnabled = !saving,
         ) {
             key(activeOutboundId) {
+                val listState = rememberLazyListState()
+                TrackTopBarScroll { listState.canScrollBackward }
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.pageReadableWidth(maxWidth = 800.dp),
                     contentPadding = contentPadding,
                 ) {

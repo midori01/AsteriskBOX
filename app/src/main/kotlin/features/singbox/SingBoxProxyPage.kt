@@ -144,6 +144,7 @@ import ui.components.AsteriskScaffold
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.AsteriskTopBarControls
 import ui.components.ProxyNodeDelayLine
+import ui.components.TrackTopBarScroll
 import ui.components.localizedLabel
 import ui.components.sheetBottomInsetPadding
 import ui.feedback.AndroidToastTipNotifier
@@ -682,6 +683,7 @@ internal fun SingBoxProxyContent(
             label = "proxy-service-availability",
         ) { serviceStopped ->
             if (serviceStopped) {
+                TrackTopBarScroll { false }
                 SingBoxProxyServiceStoppedState(
                     modifier = Modifier.padding(contentPadding),
                 )
@@ -750,6 +752,7 @@ internal fun SingBoxProxyContent(
                                 isExpanded = ::isExpanded,
                             )
                         }
+                        TrackTopBarScroll { gridState.canScrollBackward }
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(columns),
                             state = gridState,
@@ -902,6 +905,8 @@ internal fun SingBoxProxyContent(
                         }
                         val selectedNodeName = (pendingSelections[group?.name] ?: group?.now).orEmpty().takeIf(String::isNotBlank)
                         val pageGridState = rememberLazyGridState()
+                        val isCurrentPage = groupPagerState.currentPage == page
+                        if (isCurrentPage) TrackTopBarScroll { pageGridState.canScrollBackward }
                         locator.ObserveGrid(
                             grid = pageGridState,
                             columns = columns,

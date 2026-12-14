@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -62,6 +63,7 @@ import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskSegmentItem
 import ui.components.AsteriskSegmentedControl
 import ui.components.AsteriskSelectionCard
+import ui.components.TrackTopBarScroll
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
 
@@ -217,7 +219,9 @@ internal fun <T> AppPackageList(
     showEmpty: Boolean = true,
     itemContent: @Composable (T) -> Unit,
 ) {
-    LazyColumn(modifier = modifier, contentPadding = contentPadding) {
+    val lazyListState = rememberLazyListState()
+    TrackTopBarScroll { lazyListState.canScrollBackward }
+    LazyColumn(state = lazyListState, modifier = modifier, contentPadding = contentPadding) {
         if (title != null) {
             item(key = "selected_apps_title", contentType = "title") {
                 Text(

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Cable
@@ -119,6 +120,7 @@ internal object AsteriskIcons {
         val Apps: ImageVector get() = MaterialIcons.Rounded.Apps
         val ArrowDownward: ImageVector get() = MaterialIcons.Rounded.ArrowDownward
         val ArrowUpward: ImageVector get() = MaterialIcons.Rounded.ArrowUpward
+        val AutoAwesome: ImageVector get() = MaterialIcons.Rounded.AutoAwesome
         val AutoFixHigh: ImageVector get() = MaterialIcons.Rounded.AutoFixHigh
         val BugReport: ImageVector get() = MaterialIcons.Rounded.BugReport
         val Cable: ImageVector get() = MaterialIcons.Rounded.Cable

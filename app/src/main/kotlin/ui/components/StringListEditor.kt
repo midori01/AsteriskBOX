@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import app.R
 import ui.theme.AsteriskShapeTokens
 import ui.theme.AsteriskMotion
+import ui.theme.asteriskSurfaceStyle
 
 @Composable
 internal fun StringListEditor(
@@ -89,9 +90,13 @@ internal fun StringListEditor(
         currentOnPendingChange?.invoke(hasPendingInput)
     }
 
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = modifier.padding(horizontal = horizontalPadding).fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = style.cardBorder,
+        colors = CardDefaults.cardColors(
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerHigh),
+        ),
         shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {

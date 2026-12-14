@@ -39,6 +39,7 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     int(KeyNetworkActivityStyle, networkActivityStyle)
     int(KeyLanguageMode, languageMode)
     int(KeySeedIndex, seedIndex)
+    boolean(KeyGlassEffect, glassEffect)
     boolean(KeyAutoHideNavigationBar, autoHideNavigationBar)
     int(KeyNavigationBarStyle, navigationBarStyle)
     int(KeyQuickSettingsTileLongPress, quickSettingsTileLongPress)

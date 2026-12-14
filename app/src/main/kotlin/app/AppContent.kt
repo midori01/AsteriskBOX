@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +77,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
@@ -150,6 +152,8 @@ import ui.layout.pageWindowPadding
 import ui.layout.rememberAdaptiveWindow
 import ui.navigation.AsteriskNavDisplay
 import ui.theme.AsteriskMotion
+import ui.theme.LocalAsteriskSurfaceStyle
+import ui.theme.asteriskSurfaceStyle
 
 private data class MainNavigationItem(
     val destination: MainDestination,
@@ -397,14 +401,18 @@ private fun AppFoldOverview() {
     val status = stringResource(
         if (state.proxyRunning) R.string.home_service_enabled else R.string.home_service_disabled,
     )
+    val style = asteriskSurfaceStyle()
+    val colors = CardDefaults.cardColors(
+        containerColor = style.cardColor(false, CardDefaults.cardColors().containerColor),
+    )
     val outboundCounts = remember(state.outbounds) { state.outbounds.groupingBy(OutboundState::groupId).eachCount() }
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().then(style.rootBackground),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "status") {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = colors, border = style.cardBorder) {
                 Text(status, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
             }
         }
@@ -413,7 +421,7 @@ private fun AppFoldOverview() {
         }
         items(state.outboundGroups, key = { it.id }) { group ->
             val count = outboundCounts[group.id] ?: 0
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = colors, border = style.cardBorder) {
                 Column(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -541,7 +549,7 @@ private fun Home(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .then(LocalAsteriskSurfaceStyle.current.pageBackground),
     ) {
         if (sharedRailBackdropAlpha > 0.001f) {
             HomeHeroBackground(
@@ -556,7 +564,6 @@ private fun Home(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(nestedScrollConnection),
-            containerColor = if (useSharedHomeRailBackdrop) Color.Transparent else MaterialTheme.colorScheme.background,
             contentWindowInsets = if (showNavigationRail) {
                 WindowInsets.systemBars.union(
                     WindowInsets.displayCutout.exclude(
@@ -598,7 +605,8 @@ private fun Home(
                 },
                 mainDestinationState = mainDestinationState,
                 drawHomeBackground = !showNavigationRail,
-                modifier = if (showNavigationRail) Modifier else Modifier.pageWindowPadding(padding),
+                railWidth = 0.dp,
+                contentModifier = if (showNavigationRail) Modifier else Modifier.pageWindowPadding(padding),
             )
         }
     }
@@ -655,25 +663,28 @@ private fun MainDestinationContent(
     padding: PaddingValues,
     mainDestinationState: MainDestinationState,
     drawHomeBackground: Boolean,
-    modifier: Modifier = Modifier,
+    railWidth: Dp,
+    contentModifier: Modifier,
 ) {
     val stateHolder = rememberSaveableStateHolder()
     AnimatedContent(
         targetState = mainDestinationState.current,
-        modifier = modifier,
         transitionSpec = AsteriskMotion.destinationChange { it.index },
         label = "main-destination",
     ) { destination ->
         stateHolder.SaveableStateProvider(destination.id) {
             key(destination) {
-                when (destination) {
-                    MainDestination.Home -> SingBoxDashboardPage(
-                        padding = padding,
-                        drawBackground = drawHomeBackground,
-                    )
-                    MainDestination.Proxies -> SingBoxProxyDestination(padding = padding)
-                    MainDestination.Groups -> OutboundGroupListPage(padding = padding)
-                    MainDestination.Settings -> SettingsPage(padding = padding)
+                val start = if (destination == MainDestination.Home) 0.dp else railWidth
+                Box(Modifier.fillMaxSize().padding(start = start).then(contentModifier)) {
+                    when (destination) {
+                        MainDestination.Home -> SingBoxDashboardPage(
+                            padding = padding,
+                            drawBackground = drawHomeBackground,
+                        )
+                        MainDestination.Proxies -> SingBoxProxyDestination(padding = padding)
+                        MainDestination.Groups -> OutboundGroupListPage(padding = padding)
+                        MainDestination.Settings -> SettingsPage(padding = padding)
+                    }
                 }
             }
         }

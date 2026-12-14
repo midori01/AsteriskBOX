@@ -40,6 +40,7 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 import ui.layout.rememberRuleGridColumns
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 
 @Composable
 internal fun <T> RuleManagementGrid(
@@ -66,6 +67,7 @@ internal fun <T> RuleManagementGrid(
         scrollThresholdPadding = verticalReorderScrollThresholdPadding(contentPadding),
     ) { from, to -> preview.onMove(from.index, to.index) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        TrackTopBarScroll { gridState.canScrollBackward }
         LazyVerticalGrid(
             columns = GridCells.Fixed(rememberRuleGridColumns(maxWidth, contentPadding)),
             state = gridState,
@@ -151,7 +153,8 @@ internal fun RuleManagementCard(
     modifier: Modifier = Modifier,
     matches: @Composable () -> Unit,
 ) {
-    val containerColor by animateColorAsState(
+    val style = asteriskSurfaceStyle()
+    val materialColor by animateColorAsState(
         targetValue = if (isDragging) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
@@ -160,6 +163,7 @@ internal fun RuleManagementCard(
         animationSpec = AsteriskMotion.effects(),
         label = "rule-card-color",
     )
+    val containerColor = style.cardColor(false, materialColor)
     val lift = animateDraggedCardLift(isDragging, label = "rule-card")
     Card(
         onClick = onEdit,
@@ -169,6 +173,7 @@ internal fun RuleManagementCard(
             .alpha(if (displayedEnabled) 1f else 0.68f),
         shape = AsteriskShapeTokens.ListCard,
         colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = style.cardBorder,
     ) {
         Row(
             modifier = Modifier

@@ -6,7 +6,6 @@ package features.singbox
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,6 +104,7 @@ import ui.components.AsteriskInfoChip
 import ui.icons.AsteriskIcons as Icons
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.LocalAsteriskSurfaceStyle
 
 @Composable
 internal fun HomeRequestsPane(
@@ -479,12 +479,12 @@ internal fun HomeRequestsPane(
     }
     BackHandler(enabled = selectedConnection != null) { selectedId = null }
     val shape = AsteriskShapeTokens.PageCard
-    val glass = homeGlassCardColors()
+    val style = LocalAsteriskSurfaceStyle.current
     Surface(
         modifier = modifier,
         shape = shape,
-        color = if (inBottomSheet) Color.Transparent else glass.container,
-        border = if (inBottomSheet) null else BorderStroke(1.dp, glass.border),
+        color = if (inBottomSheet) Color.Transparent else style.card,
+        border = if (inBottomSheet) null else style.cardBorder,
         contentColor = colorScheme.onSurface,
     ) {
         AnimatedContent(

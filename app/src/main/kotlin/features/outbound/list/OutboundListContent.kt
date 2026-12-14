@@ -31,6 +31,7 @@ import features.outbound.share.OutboundShareAction
 import features.outbound.share.OutboundShareUrlResult
 import sh.calvin.reorderable.ReorderableItem
 import ui.components.ReorderPreview
+import ui.components.TrackTopBarScroll
 import ui.components.longPressReorderDragHandle
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import ui.components.verticalReorderScrollThresholdPadding
@@ -40,6 +41,7 @@ import ui.icons.AsteriskIcons as Icons
 
 @Composable
 internal fun OutboundPage(
+    currentPage: Boolean,
     preview: ReorderPreview<OutboundListItem>,
     contentPadding: PaddingValues,
     hasQuery: Boolean,
@@ -59,6 +61,7 @@ internal fun OutboundPage(
         lazyGridState = gridState,
         scrollThresholdPadding = verticalReorderScrollThresholdPadding(contentPadding),
     ) { from, to -> preview.onMove(from.index, to.index) }
+    if (currentPage) TrackTopBarScroll { gridState.canScrollBackward }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = gridState,

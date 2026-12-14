@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 
 internal fun <T, K> ruleEditorAnimatedListContentKey(
     items: List<T>,
@@ -99,12 +100,14 @@ internal fun RuleEditorChoiceCard(
     val selected = resolveRuleEditorChoice(choices, selectedValue, missingLabel)
     val labelMotion = AsteriskMotion.fastEffects<Float>()
     Box {
+        val style = asteriskSurfaceStyle()
         Card(
             onClick = { expanded = true },
             modifier = modifier.fillMaxWidth(),
             enabled = interactionEnabled,
+            border = style.cardBorder,
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerHigh),
             ),
         ) {
             Row(
@@ -234,10 +237,12 @@ internal fun <T> RuleEditorChipGroupCard(
     staleLabel: ((T) -> String)? = null,
 ) {
     val visibleChoices = ruleEditorChipChoices(choices, selected, staleLabel)
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = Modifier.fillMaxWidth(),
+        border = style.cardBorder,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerHigh),
         ),
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {

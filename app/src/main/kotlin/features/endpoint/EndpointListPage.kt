@@ -82,6 +82,7 @@ import ui.components.AsteriskInfoChip
 import ui.components.EditDeleteDropdownMenu
 import ui.components.ManagementCardContent
 import ui.components.ManagementCardGrid
+import ui.components.TrackTopBarScroll
 import ui.components.WarningConfirmDialog
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
@@ -94,6 +95,7 @@ import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -382,6 +384,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
                 lazyGridState = gridState,
                 scrollThresholdPadding = verticalReorderScrollThresholdPadding(gridContentPadding),
             ) { from, to -> preview.onMove(from.index, to.index) }
+            TrackTopBarScroll { gridState.canScrollBackward }
             ManagementCardGrid(contentPadding = gridContentPadding, state = gridState) { multiColumn ->
                 if (visibleEndpoints.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -474,7 +477,8 @@ private fun EndpointCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor by animateColorAsState(
+    val style = asteriskSurfaceStyle()
+    val materialColor by animateColorAsState(
         targetValue = if (isDragging) {
             MaterialTheme.colorScheme.surfaceContainerHighest
         } else {
@@ -483,11 +487,13 @@ private fun EndpointCard(
         animationSpec = AsteriskMotion.effects(),
         label = "endpoint-card-color",
     )
+    val containerColor = style.cardColor(false, materialColor)
     val lift = animateDraggedCardLift(isDragging, label = "endpoint-card")
     Card(
         onClick = onEdit,
         modifier = modifier.draggedCardLift(lift, cornerRadius = AsteriskShapeTokens.InnerContainerRadius),
         colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = style.cardBorder,
     ) {
         val type = endpointTypeTitle(endpoint.type)
         val title = endpoint.remarks.ifBlank { type }

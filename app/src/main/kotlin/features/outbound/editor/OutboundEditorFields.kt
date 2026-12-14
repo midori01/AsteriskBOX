@@ -44,6 +44,7 @@ import ui.components.AsteriskNoWrapTextField
 import ui.components.singBoxOptionLabel
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -177,15 +178,17 @@ private fun OutboundKeyValueField(
         onDocumentChange(document.setEntries(field.path, updated))
     }
 
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .animateContentSize(animationSpec = AsteriskMotion.contentSize()),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerHigh),
         ),
         shape = AsteriskShapeTokens.InnerContainer,
+        border = style.cardBorder,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),

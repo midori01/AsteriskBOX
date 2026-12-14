@@ -81,8 +81,6 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.LocalAppServices
 import app.R
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.theme.AsteriskMotion
@@ -99,9 +97,8 @@ internal fun AsteriskCodeSearchHost(
     enabled: Boolean = true,
     showSearchButton: Boolean = enabled,
     editorTools: (@Composable RowScope.(searchButton: @Composable () -> Unit) -> Unit)? = null,
-    content: @Composable (searchButton: @Composable () -> Unit, editorModifier: Modifier, backdrop: HazeState) -> Unit,
+    content: @Composable (searchButton: @Composable () -> Unit, editorModifier: Modifier) -> Unit,
 ) {
-    val backdrop = rememberHazeState()
     val keyboard = LocalSoftwareKeyboardController.current
     var anchor by remember { mutableStateOf(Rect.Zero) }
     var editorBounds by remember { mutableStateOf(Rect.Zero) }
@@ -141,25 +138,22 @@ internal fun AsteriskCodeSearchHost(
         content(
             searchButton,
             Modifier.onGloballyPositioned { editorBounds = it.boundsInWindow() },
-            backdrop,
         )
-        CompositionLocalProvider(LocalChromeBackdrop provides backdrop) {
-            if (editorTools != null && enabled) {
-                CodeEditorToolsOverlay(editorBounds, origin) { editorTools(searchButton) }
-            }
-            CodeSearchOverlay(state.active, anchor) { dragHandle ->
-                CodeSearchPanel(
-                    searchActive = state.active,
-                    matchCase = state.matchCase,
-                    onToggleMatchCase = { if (state.active) state.matchCase = !state.matchCase },
-                    useRegex = state.useRegex,
-                    onToggleRegex = { if (state.active) state.useRegex = !state.useRegex },
-                    searchState = state,
-                    searchPending = state.pending,
-                    onSearch = { keyboard?.hide() },
-                    dragHandle = dragHandle,
-                )
-            }
+        if (editorTools != null && enabled) {
+            CodeEditorToolsOverlay(editorBounds, origin) { editorTools(searchButton) }
+        }
+        CodeSearchOverlay(state.active, anchor) { dragHandle ->
+            CodeSearchPanel(
+                searchActive = state.active,
+                matchCase = state.matchCase,
+                onToggleMatchCase = { if (state.active) state.matchCase = !state.matchCase },
+                useRegex = state.useRegex,
+                onToggleRegex = { if (state.active) state.useRegex = !state.useRegex },
+                searchState = state,
+                searchPending = state.pending,
+                onSearch = { keyboard?.hide() },
+                dragHandle = dragHandle,
+            )
         }
     }
 }

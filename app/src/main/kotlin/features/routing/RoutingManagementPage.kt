@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import ui.components.AsteriskBackButton
 import ui.components.SectionedLazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,6 +85,7 @@ import ui.components.RuleEditorSectionTitle
 import ui.components.RuleEditorSwitchCard
 import ui.components.RuleEditorTextField
 import ui.components.StringListEditor
+import ui.components.TrackTopBarScroll
 import ui.components.WarningConfirmDialog
 import ui.components.localizedLabel
 import ui.components.RuleManagementCard
@@ -476,8 +478,11 @@ internal fun RouteRuleEditorScaffold(
                     // Keep outgoing animation callbacks separate from active save validation.
                     remember(visibleType, visibleGeneration) { mutableStateMapOf() }
                 }
+            val listState = rememberLazyListState()
+            TrackTopBarScroll { listState.canScrollBackward }
             SectionedLazyColumn(
                 modifier = Modifier.fillMaxWidth(),
+                state = listState,
                 contentPadding = contentPadding,
                 itemSpacing = 14.dp,
             ) {

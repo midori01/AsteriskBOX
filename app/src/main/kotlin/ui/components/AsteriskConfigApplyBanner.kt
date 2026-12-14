@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import ui.icons.AsteriskIcons as Icons
 import ui.layout.pageListPadding
+import ui.theme.LocalAsteriskSurfaceStyle
 import ui.theme.LocalSpacing
 
 @Stable
@@ -168,6 +169,7 @@ internal fun AsteriskConfigApplyBanner(
     AsteriskExpressiveCard(
         modifier = modifier.fillMaxWidth(),
         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        style = LocalAsteriskSurfaceStyle.current.opaque,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(spacing.large),

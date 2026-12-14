@@ -6,7 +6,6 @@ package features.proxy.app
 import ui.layout.pageReadableWidth
 import android.content.pm.PackageManager
 import android.os.SystemClock
-import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -563,7 +562,7 @@ private fun ProxyAppListContent(
         }
         if (showAutomaticLoading) {
             ProxyAppListLoadingState(
-                Modifier.fillMaxSize().padding(listPadding).background(MaterialTheme.colorScheme.background),
+                Modifier.fillMaxSize().padding(listPadding),
             )
         }
     }
