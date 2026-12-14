@@ -5,5 +5,15 @@ package engine.root.runtime
 
 import engine.root.boxd.BoxdPhase
 
-internal suspend fun RootSupervisorController.runningCorePid(): Int? =
-    status()?.takeIf { it.phase == BoxdPhase.Running }?.corePid
+internal data class RootProcessPids(
+    val boxdPid: Int,
+    val corePid: Int?,
+)
+
+internal suspend fun RootSupervisorController.runningProcessPids(): RootProcessPids? =
+    status()?.let { snapshot ->
+        RootProcessPids(
+            boxdPid = snapshot.pid,
+            corePid = snapshot.corePid.takeIf { snapshot.phase == BoxdPhase.Running },
+        )
+    }

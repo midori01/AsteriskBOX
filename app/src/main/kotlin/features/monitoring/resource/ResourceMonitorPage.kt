@@ -48,6 +48,8 @@ import features.monitoring.MonitoringSectionCard
 import features.monitoring.MonitoringStatusHeader
 import features.monitoring.MonitoringValueRow
 import features.monitoring.ObserveMonitoring
+import features.monitoring.ProcessKind
+import features.monitoring.ProcessUsage
 import app.R
 import ui.charts.drawSmoothAreaLine
 import ui.components.AsteriskSegmentItem
@@ -159,6 +161,11 @@ internal fun ResourceMonitorPage(padding: PaddingValues) {
                         item("cpu_card") { cpuCard(ResourceContentModifier) }
                         item("memory_card") { memoryCard(ResourceContentModifier) }
                     }
+                }
+                item("processes") {
+                    ResourceProcesses(resource.processes)
+                }
+                if (monitoring.serviceRunning) {
                     item("details") {
                         ResourceDetails(
                             resource = resource,
@@ -401,6 +408,34 @@ private fun buildResourceSampleStats(samples: List<ProcessStatsSample>): Resourc
         memoryAverage = if (memoryCount > 0) (memorySum / memoryCount).toLong() else null,
         memoryPeak = memoryPeak,
     )
+}
+
+@Composable
+private fun ResourceProcesses(processes: List<ProcessUsage>) {
+    val byKind = processes.associateBy(ProcessUsage::kind)
+    MonitoringSectionCard(stringResource(R.string.monitor_resource_processes), ResourceContentModifier) {
+        Column {
+            ProcessKind.entries.forEach { kind ->
+                val usage = byKind[kind] ?: ProcessUsage(kind)
+                val label = when (kind) {
+                    ProcessKind.Core -> stringResource(R.string.monitor_resource_process_core)
+                    ProcessKind.Boxd -> "boxd"
+                    ProcessKind.App -> "MidoriBOX"
+                }
+                val cpuText = usage.cpuPercent?.let { "%.1f%%".format(it) } ?: "—"
+                val memoryText = usage.memoryBytes?.toReadableBytes() ?: "—"
+                val value = if (usage.cpuPercent == null && usage.memoryBytes == null) {
+                    "—"
+                } else {
+                    stringResource(R.string.monitor_resource_process_value, cpuText, memoryText)
+                }
+                MonitoringValueRow(
+                    label = label,
+                    value = value,
+                )
+            }
+        }
+    }
 }
 
 @Composable
