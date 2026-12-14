@@ -1,9 +1,12 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-package features.endpoint
+package features.endpoint.usecase.importer
 
 import engine.singbox.config.SingBoxJson
+import features.endpoint.model.EndpointImportFormat
+import features.endpoint.model.ImportedSingBoxEndpoint
+import features.endpoint.model.RecognizedEndpointImport
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportIssueSeverity
@@ -12,6 +15,9 @@ import features.importing.ImportMutation
 import features.importing.ImportOutcome
 import features.importing.ImportStage
 import features.importing.MaxImportBytes
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.URI
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,9 +31,6 @@ import utils.encodeBase64
 import utils.parseUrlQueryPairs
 import utils.requireIntIn
 import utils.toCsvValues
-import java.net.Inet6Address
-import java.net.InetAddress
-import java.net.URI
 
 internal object WireGuardEndpointParser {
     fun parseUrlOutcomeOrNull(content: String): RecognizedEndpointImport? {

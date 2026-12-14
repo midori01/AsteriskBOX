@@ -306,7 +306,7 @@ private fun SingBoxDnsServerState.toJson(hostsPaths: List<String>): JsonObject =
         "https", "h3" -> putNetworkServerFields(this@toJson, includeTls = true, includePath = true)
         "dhcp" -> putIfNotBlank("interface", interfaceName)
         "mdns" -> putStringArrayIfNotEmpty("interface", interfaceNames)
-        "tailscale", "openconnect", "openvpn" -> {
+        "tailscale", "openconnect", "openvpn", "ikev2" -> {
             putIfNotBlank("endpoint", endpoint)
             if (acceptDefaultResolvers) put("accept_default_resolvers", true)
             if (acceptSearchDomain) put("accept_search_domain", true)

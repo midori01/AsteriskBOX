@@ -46,6 +46,7 @@ fun App(
     backupFileCreator: suspend (String) -> Uri?,
     logFileCreator: suspend (String) -> Uri?,
     outboundShareFileCreator: suspend (String) -> Uri?,
+    endpointShareFileCreator: suspend (String) -> Uri?,
     requestConnectionOverlayPermission: () -> Boolean,
 ) {
     val appContext = LocalContext.current.applicationContext
@@ -90,6 +91,8 @@ fun App(
     val outboundPingRuntime = application.outboundPingRuntime
     val outboundRepository = application.outboundRepository
     val outboundListProjectionCache = application.outboundListProjectionCache
+    val endpointPingRuntime = application.endpointPingRuntime
+    val endpointListProjectionCache = application.endpointListProjectionCache
     val monitoring = application.monitoring
     val proxyEngine = application.proxyEngine
     val rootBootScriptUseCase = remember(appContext, rootAccess, proxyEngine) {
@@ -125,6 +128,8 @@ fun App(
         outboundPingRuntime,
         outboundRepository,
         outboundListProjectionCache,
+        endpointPingRuntime,
+        endpointListProjectionCache,
         monitoring,
         proxyServiceUseCase,
         requestConnectionOverlayPermission,
@@ -134,6 +139,7 @@ fun App(
         tipNotifier,
         logFileCreator,
         outboundShareFileCreator,
+        endpointShareFileCreator,
     ) {
         AppServices(
             appScope = appScope,
@@ -152,6 +158,8 @@ fun App(
             outboundPingRuntime = outboundPingRuntime,
             outboundRepository = outboundRepository,
             outboundListProjectionCache = outboundListProjectionCache,
+            endpointPingRuntime = endpointPingRuntime,
+            endpointListProjectionCache = endpointListProjectionCache,
             monitoring = monitoring,
             connectionMonitorOverlay = application.connectionMonitorOverlay,
             proxyServiceUseCase = proxyServiceUseCase,
@@ -162,6 +170,7 @@ fun App(
             tipNotifier = tipNotifier,
             logFileCreator = logFileCreator,
             outboundShareFileCreator = outboundShareFileCreator,
+            endpointShareFileCreator = endpointShareFileCreator,
             coreLogRepository = AndroidCoreLogRepository,
             logcatRepository = AndroidLogcatRepository,
         )

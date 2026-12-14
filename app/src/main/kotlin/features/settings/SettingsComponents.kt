@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -118,11 +119,11 @@ internal fun SettingsSearchProvider(query: String, content: @Composable () -> Un
 }
 
 @Composable
-internal fun SettingsSectionTitle(text: String) {
+internal fun SettingsSectionTitle(text: String, color: Color = MaterialTheme.colorScheme.primary) {
     Text(
         text = text,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        color = MaterialTheme.colorScheme.primary,
+        color = color,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
     )

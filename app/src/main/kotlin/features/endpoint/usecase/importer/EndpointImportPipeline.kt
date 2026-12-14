@@ -1,9 +1,10 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-package features.endpoint
+package features.endpoint.usecase.importer
 
-import features.importing.ImportFormat
+import features.endpoint.model.EndpointImportFormat
+import features.endpoint.model.ImportedSingBoxEndpoint
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportIssueSeverity
@@ -13,20 +14,6 @@ import features.importing.ImportOutcome
 import features.importing.ImportStage
 import features.importing.requireImportTextWithinLimit
 
-internal enum class EndpointImportFormat(
-    override val id: String,
-) : ImportFormat {
-    JSON("json"),
-    WIREGUARD_URL("wireguard_url"),
-    WIREGUARD_CONFIG("wireguard_config"),
-    OPENVPN("openvpn"),
-    OPENCONNECT("openconnect"),
-}
-
-internal data class RecognizedEndpointImport(
-    val outcome: ImportOutcome<ImportedSingBoxEndpoint>,
-)
-
 internal object EndpointImportPipeline {
     fun parseFileOutcome(
         content: String,
@@ -34,7 +21,9 @@ internal object EndpointImportPipeline {
     ): ImportOutcome<ImportedSingBoxEndpoint> {
         val outcome = parseOutcome(content)
         val remarks = endpointImportRemarksFromFileName(fileName)
-        if (remarks.isBlank() || outcome.accepted.size != 1) return outcome
+        if (remarks.isBlank() || outcome.accepted.size != 1 || outcome.accepted.single().sourceTag.isNotBlank()) {
+            return outcome
+        }
         return ImportOutcome(
             format = outcome.format,
             detectedCount = outcome.detectedCount,

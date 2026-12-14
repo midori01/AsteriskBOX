@@ -106,8 +106,8 @@ import features.about.AboutPage
 import features.about.LicensePage
 import features.dns.DnsManagementPage
 import features.dns.DnsRuleEditorPage
-import features.endpoint.EndpointEditorPage
-import features.endpoint.EndpointListPage
+import features.endpoint.editor.EndpointEditorPage
+import features.endpoint.list.EndpointListPage
 import features.home.HomeServiceOperation
 import features.home.HomeServiceOperationState
 import features.home.HomeSystemVpnMode

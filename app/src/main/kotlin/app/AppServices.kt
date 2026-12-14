@@ -9,6 +9,8 @@ import data.backup.AppBackupUseCase
 import engine.proxy.AndroidProxyEngine
 import engine.proxy.ProxyServiceUseCase
 import engine.singbox.runtime.SingBoxRuntimeRepository
+import features.endpoint.list.EndpointListProjectionCache
+import features.endpoint.runtime.EndpointPingRuntimeRepository
 import features.logs.CoreLogRepository
 import features.monitoring.MonitoringRepository
 import features.monitoring.overlay.ConnectionMonitorOverlay
@@ -45,6 +47,8 @@ internal data class AppServices(
     val outboundPingRuntime: OutboundPingRuntimeRepository,
     val outboundRepository: OutboundRepository,
     val outboundListProjectionCache: OutboundListProjectionCache,
+    val endpointPingRuntime: EndpointPingRuntimeRepository,
+    val endpointListProjectionCache: EndpointListProjectionCache,
     val monitoring: MonitoringRepository,
     val connectionMonitorOverlay: ConnectionMonitorOverlay,
     val proxyServiceUseCase: ProxyServiceUseCase,
@@ -56,6 +60,8 @@ internal data class AppServices(
     val logFileCreator: suspend (String) -> Uri?,
     /** Creates the text document a group's share links are exported to. */
     val outboundShareFileCreator: suspend (String) -> Uri?,
+    /** Creates the JSON document managed endpoints are exported to. */
+    val endpointShareFileCreator: suspend (String) -> Uri?,
     val coreLogRepository: CoreLogRepository,
     val logcatRepository: CoreLogRepository,
 )
