@@ -3,6 +3,9 @@
 
 package features.outbound.editor
 
+import engine.singbox.config.hasUnsupportedTlsMode
+import engine.singbox.config.withSanitizedTransportOptions
+import engine.singbox.config.withoutClientFingerprint
 import engine.singbox.config.SingBoxDeprecatedConfigValidator
 import engine.singbox.config.SingBoxJson
 import engine.singbox.isNonNegativeSingBoxDuration
@@ -27,7 +30,7 @@ internal enum class OutboundEditorValidationReason {
     REQUIRED,
     INVALID_PORT,
     INVALID_VALUE,
-    REALITY_ECH_CONFLICT,
+    UNSUPPORTED_TLS,
     INVALID_INTEGER,
     INVALID_REFERENCE,
     HTTP_PATH_HOST_CONFLICT,
@@ -143,7 +146,7 @@ internal data class OutboundEditorDocument(
                 else -> result
             }
         }
-        return result
+        return result.withoutClientFingerprint().withSanitizedTransportOptions()
     }
 
     fun setText(path: String, text: String): OutboundEditorDocument {
@@ -246,8 +249,8 @@ internal data class OutboundEditorDocument(
             if (boolean("tls.enabled") && !usesQuic && element("tls.record_fragment") != null) {
                 add(OutboundEditorValidationError("tls.fragment", OutboundEditorValidationReason.INVALID_VALUE))
             }
-            if (boolean("tls.enabled") && boolean("tls.reality.enabled") && boolean("tls.ech.enabled")) {
-                add(OutboundEditorValidationError("tls.ech.enabled", OutboundEditorValidationReason.REALITY_ECH_CONFLICT))
+            if (value.hasUnsupportedTlsMode()) {
+                add(OutboundEditorValidationError("tls.enabled", OutboundEditorValidationReason.UNSUPPORTED_TLS))
             }
             if (type == "snell") {
                 schema.fields.filter { it.path in setOf("network", "obfs_mode") && isVisible(it) }.forEach { field ->

@@ -12,7 +12,6 @@ import features.importing.importParseError
 import features.importing.requireImportCandidateCount
 import features.outbound.model.Hysteria2DefaultStunServers
 import features.outbound.model.ImportedSingBoxOutbound
-import features.outbound.model.NaiveQuicCongestionControls
 import features.outbound.model.OutboundImportFormat
 import features.outbound.model.SupportedSingBoxProxyOutboundTypes
 import features.outbound.model.hysteria2HopSeconds
@@ -23,13 +22,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import utils.checkedTlsFingerprint
 import utils.decodePaddedBase64StringOrNull
 import utils.echPem
 import utils.encodeBase64
 import utils.encodeShareCredentials
 import utils.intOrZero
-import utils.isHttpHeaderName
 import utils.normalizeCertificateFingerprint
 import utils.param
 import utils.putIfNotBlank
@@ -44,35 +41,13 @@ private fun canonicalProxyUrlOutboundType(scheme: String): String =
         "socks", "socks4", "socks4a", "socks5", "socks5h" -> "socks"
         "hy1" -> "hysteria"
         "hy2", "hy2+realm", "hy2+realm+http", "hysteria2+realm", "hysteria2+realm+http" -> "hysteria2"
-        "naive", "naive+https", "naive+quic" -> "naive"
         else -> scheme.lowercase()
     }
 
 private val HttpProxyOptions = setOf(
     "type", "network", "headertype", "header_type", "security", "tls", "sni", "peer", "servername",
-    "fp", "fingerprint", "alpn", "ech", "pcs", "vcn", "allowinsecure", "allow_insecure", "allow-insecure",
+    "fp", "client-fingerprint", "fingerprint", "alpn", "ech", "pcs", "vcn", "allowinsecure", "allow_insecure", "allow-insecure",
     "insecure", "skip-cert-verify", "skip_cert_verify",
-)
-
-private val NaiveUrlQueryParameters = setOf(
-    "security",
-    "tls",
-    "sni",
-    "peer",
-    "servername",
-    "ech",
-    "insecure-concurrency",
-    "insecure_concurrency",
-    "extra-headers",
-    "extra_headers",
-    "udp-over-tcp",
-    "udp_over_tcp",
-    "udp-over-tcp-version",
-    "udp_over_tcp_version",
-    "quic",
-    "quic-congestion-control",
-    "quic_congestion_control",
-    "padding",
 )
 
 internal object ProxyUrlOutboundParser {
@@ -162,6 +137,10 @@ internal object ProxyUrlOutboundParser {
 
     private fun parseLink(link: String, index: Int): JsonObject? {
         val scheme = link.substringBefore("://").lowercase()
+        val query = parseQuery(link.substringBefore('#').substringAfter('?', ""))
+        if (query.allValues("security", "tls").any { it.equals("reality", ignoreCase = true) } ||
+            query.keys.any { it.lowercase() in setOf("pbk", "sid", "public-key", "public_key", "short-id", "short_id") }
+        ) return null
         if (scheme == "vmess" && '@' !in link.substringAfter("://").substringBefore('#')) {
             return parseLegacyVmess(link, index)
         }
@@ -184,7 +163,7 @@ internal object ProxyUrlOutboundParser {
         }
         val hopping = parsePortHoppingAuthority(link, scheme)
         val uri = parseProxyUri(hopping?.normalizedLink ?: link)
-        val query = parseQuery(uri.rawQuery)
+
         val type = canonicalProxyUrlOutboundType(scheme)
         if (type !in SupportedSingBoxProxyOutboundTypes) return null
         if (type == "http" && uri.rawUserInfo.isNullOrBlank() &&
@@ -238,17 +217,10 @@ internal object ProxyUrlOutboundParser {
         ) return null
         if (type == "vless" && query.param("encryption").let { it.isNotBlank() && !it.equals("none", ignoreCase = true) }) return null
         if (query.param("pinSHA256").isNotBlank() && type != "hysteria2") return null
-        if (type == "naive") validateNaiveUrlOptions(query)
         val tlsEnabled = isUrlTlsEnabled(type, scheme, query)
         // Inactive SNI and client fingerprint defaults do not imply TLS.
         val tlsOptionsPresent = query.insecureTls() ||
             listOf(
-                "pbk",
-                "public-key",
-                "public_key",
-                "sid",
-                "short-id",
-                "short_id",
                 "ech",
                 "vcn",
                 "pcs",
@@ -256,9 +228,6 @@ internal object ProxyUrlOutboundParser {
             ).any { key -> query.values(key).isNotEmpty() }
         if (type !in TlsCapableOutboundTypes && (tlsEnabled || tlsOptionsPresent)) return null
         if (type in TlsCapableOutboundTypes && tlsOptionsPresent && !tlsEnabled) return null
-        if (query.allValues("security", "tls").any { it.equals("reality", ignoreCase = true) } &&
-            query.param("pbk", "public-key", "public_key").isBlank()
-        ) return null
         if (type in setOf("vmess", "vless") && credentials.first.isBlank()) return null
         // Match NG: presence (including an empty value) wins over lower-priority sources.
         val selectedPorts = query["mport"]?.firstOrNull() ?: query["ports"]?.firstOrNull()
@@ -287,51 +256,6 @@ internal object ProxyUrlOutboundParser {
                     putIfNotBlank("username", credentials.first)
                     putIfNotBlank("password", credentials.second)
                     putIfNotBlank("path", decodeComponent(uri.rawPath))
-                }
-                "naive" -> {
-                    putIfNotBlank("username", credentials.first)
-                    putIfNotBlank("password", credentials.second)
-                    val rawConcurrency = query.param(
-                        "insecure-concurrency",
-                        "insecure_concurrency",
-                    )
-                    val concurrency = rawConcurrency.toIntOrNull()
-                    require(
-                        rawConcurrency.isBlank() ||
-                            concurrency != null && concurrency >= 0,
-                    ) {
-                        "Naive URL insecure concurrency is invalid"
-                    }
-                    concurrency?.takeIf { it > 0 }?.let {
-                        put("insecure_concurrency", it)
-                    }
-                    parseNaiveExtraHeaders(query)?.let { put("extra_headers", it) }
-                    val udpOverTcp = query.naiveBoolean(
-                        "UDP over TCP",
-                        "udp-over-tcp",
-                        "udp_over_tcp",
-                    ) ?: false
-                    if (udpOverTcp) {
-                        put("udp_over_tcp", buildJsonObject {
-                            put("enabled", true)
-                            query.naiveUdpOverTcpVersion()?.let { put("version", it) }
-                        })
-                    }
-                    val queryQuic = query.naiveBoolean("QUIC", "quic")
-                    require(scheme != "naive+quic" || queryQuic != false) {
-                        "naive+quic URL cannot disable QUIC"
-                    }
-                    if (scheme == "naive+quic" || queryQuic == true) {
-                        put("quic", true)
-                    }
-                    val congestionControl = query.param(
-                        "quic-congestion-control",
-                        "quic_congestion_control",
-                    ).lowercase()
-                    require(congestionControl in NaiveQuicCongestionControls) {
-                        "Unsupported Naive QUIC congestion control"
-                    }
-                    putIfNotBlank("quic_congestion_control", congestionControl)
                 }
                 "vmess" -> {
                     put("uuid", credentials.first)
@@ -419,11 +343,7 @@ internal object ProxyUrlOutboundParser {
                     putIfNotBlank("private_key_passphrase", query.param("private_key_passphrase"))
                 }
             }
-            val tls = if (type == "naive") {
-                buildNaiveUrlTls(query)
-            } else {
-                buildUrlTls(type, scheme, query)
-            }
+            val tls = buildUrlTls(type, scheme, query)
             tls?.let { put("tls", it) }
             if (type in setOf("vmess", "vless", "trojan")) {
                 buildUrlTransport(query)?.withLinkHeaders(query)?.let { put("transport", it) }
@@ -465,7 +385,7 @@ internal object ProxyUrlOutboundParser {
         }
     }
 
-    private fun parseLegacyVmess(link: String, index: Int): JsonObject {
+    private fun parseLegacyVmess(link: String, index: Int): JsonObject? {
         val encoded = link.substringAfter("://").substringBefore('#')
         val decoded = encoded.decodePaddedBase64StringOrNull()
             ?: throw IllegalArgumentException("Invalid VMess URL payload")
@@ -481,10 +401,13 @@ internal object ProxyUrlOutboundParser {
         val fragment = decodeComponent(link.substringAfter('#', ""))
         val tag = source.stringOrEmpty("ps").ifBlank { fragment }.ifBlank { "vmess-${index + 1}" }
         val tlsMode = source.stringOrEmpty("tls").lowercase()
-        require(tlsMode.isBlank() || tlsMode in setOf("none", "tls", "reality")) {
+        if (tlsMode == "reality" || source.stringOrEmpty("security").equals("reality", true) ||
+            "pbk" in source || "sid" in source
+        ) return null
+        require(tlsMode.isBlank() || tlsMode in setOf("none", "tls")) {
             "Unsupported VMess TLS mode"
         }
-        val tlsEnabled = tlsMode in setOf("tls", "reality") || source.stringOrEmpty("pbk").isNotBlank()
+        val tlsEnabled = tlsMode == "tls"
         val sourceTransportType = source.stringOrEmpty("net").lowercase().ifBlank { "tcp" }
         val transportType = canonicalV2RayTransport(sourceTransportType)
         requireNotNull(transportType) { "Unsupported VMess transport" }
@@ -517,11 +440,8 @@ internal object ProxyUrlOutboundParser {
             listOf("pqv", "spx")
                 .none { field -> source.stringOrEmpty(field).isNotBlank() },
         ) { "Unsupported VMess security option" }
-        require(tlsMode != "reality" || source.stringOrEmpty("pbk").isNotBlank()) {
-            "VMess Reality public key is required"
-        }
         val queryLike = mapOf(
-            "security" to listOf(if (source.stringOrEmpty("pbk").isNotBlank()) "reality" else tlsMode),
+            "security" to listOf(tlsMode),
             "sni" to listOf(source.stringOrEmpty("sni")),
             "type" to listOf(transportType),
             "headers" to listOf((source["headers"] as? JsonObject)?.toString() ?: source.stringOrEmpty("headers")),
@@ -530,7 +450,6 @@ internal object ProxyUrlOutboundParser {
             "serviceName" to listOf(
                 source.stringOrEmpty("serviceName").ifBlank { source.stringOrEmpty("path") },
             ),
-            "fp" to listOf(source.stringOrEmpty("fp")),
             "alpn" to listOf(source.stringOrEmpty("alpn")),
             "insecure" to listOf(source.stringOrEmpty("insecure")),
             "allowInsecure" to listOf(source.stringOrEmpty("allowInsecure")),
@@ -539,8 +458,6 @@ internal object ProxyUrlOutboundParser {
             "pcs" to listOf(source.stringOrEmpty("pcs")),
             "vcn" to listOf(source.stringOrEmpty("vcn")),
             "ech" to listOf(source.stringOrEmpty("ech")),
-            "pbk" to listOf(source.stringOrEmpty("pbk")),
-            "sid" to listOf(source.stringOrEmpty("sid")),
         )
         require(tlsEnabled || !queryLike.insecureTls() && listOf("pcs", "vcn", "ech").all { queryLike.param(it).isBlank() })
         return buildJsonObject {
@@ -609,14 +526,14 @@ internal object ProxyUrlOutboundParser {
 
     private fun isUrlTlsEnabled(type: String, scheme: String, query: Map<String, List<String>>): Boolean {
         val required = scheme == "https" ||
-            type in setOf("naive", "hysteria", "hysteria2", "shadowtls", "tuic", "anytls")
+            type in setOf("hysteria", "hysteria2", "shadowtls", "tuic", "anytls")
         // Some VMess clients put the cipher in security and use a separate TLS flag.
         val values = query.allValues("security").filter(String::isNotBlank).map { it.lowercase() }.distinct()
         require(values.size <= 1) { "Conflicting security options" }
         val security = values.filterNot { type == "vmess" && it in VmessUrlCiphers }
         val flags = (security + query.allValues("tls")).filter(String::isNotBlank).map { value ->
             when (value.lowercase()) {
-                "tls", "reality", "true", "1", "yes", "on" -> true
+                "tls", "true", "1", "yes", "on" -> true
                 "none", "false", "0", "no", "off" -> false
                 else -> throw IllegalArgumentException("Invalid TLS option")
             }
@@ -636,11 +553,6 @@ internal object ProxyUrlOutboundParser {
         if (!isUrlTlsEnabled(type, scheme, query)) return null
         val serverName = query.param("sni", "peer", "serverName", "servername")
         val insecure = query.insecureTls()
-        val fingerprint = query.param("fp", "fingerprint").checkedTlsFingerprint()
-        // A VLESS link can retain inactive REALITY fields after switching to TLS.
-        val explicitTls = type == "vless" && query.allValues("security").any { it.equals("tls", ignoreCase = true) }
-        val realityPublicKey = if (explicitTls) "" else query.param("pbk", "public-key", "public_key")
-        val realityShortId = query.param("sid", "short-id", "short_id")
         return buildJsonObject {
             put("enabled", true)
             putIfNotBlank("server_name", serverName)
@@ -648,7 +560,6 @@ internal object ProxyUrlOutboundParser {
             val names = query.values("vcn")
             val pins = query.values("pcs")
             require(names.size <= 1 && pins.size <= 1)
-            require(realityPublicKey.isBlank() || names.isEmpty() && pins.isEmpty() && query.values("ech").isEmpty())
             require(type == "vless" || ',' !in query.param("vcn"))
             putIfNotBlank("certificate_server_name", query.param("vcn"))
             if (pins.isNotEmpty()) {
@@ -677,19 +588,6 @@ internal object ProxyUrlOutboundParser {
                 .filter(String::isNotBlank)
                 .takeIf(List<String>::isNotEmpty)
                 ?.let { values -> put("alpn", JsonArray(values.map(::JsonPrimitive))) }
-            if (fingerprint.isNotBlank()) {
-                put("utls", buildJsonObject {
-                    put("enabled", true)
-                    put("fingerprint", fingerprint)
-                })
-            }
-            if (realityPublicKey.isNotBlank()) {
-                put("reality", buildJsonObject {
-                    put("enabled", true)
-                    put("public_key", realityPublicKey)
-                    putIfNotBlank("short_id", realityShortId)
-                })
-            }
             query.values("ech").takeIf(List<String>::isNotEmpty)?.let { configs ->
                 put("ech", buildJsonObject {
                     put("enabled", true)
@@ -697,71 +595,6 @@ internal object ProxyUrlOutboundParser {
                     put("config", JsonArray(listOf(JsonPrimitive(dns ?: echPem(configs)))))
                 })
             }
-        }
-    }
-
-    private fun buildNaiveUrlTls(query: Map<String, List<String>>): JsonObject =
-        buildJsonObject {
-            put("enabled", true)
-            putIfNotBlank(
-                "server_name",
-                query.param("sni", "peer", "serverName", "servername"),
-            )
-            query.allValues("ech")
-                .filter(String::isNotBlank)
-                .takeIf(List<String>::isNotEmpty)
-                ?.let { configs ->
-                put("ech", buildJsonObject {
-                    put("enabled", true)
-                    put("config", JsonArray(listOf(JsonPrimitive(echPem(configs)))))
-                })
-            }
-        }
-
-    private fun validateNaiveUrlOptions(query: Map<String, List<String>>) {
-        val unsupportedParameter = query.keys.firstOrNull { name ->
-            name.lowercase() !in NaiveUrlQueryParameters
-        }
-        require(unsupportedParameter == null) {
-            "Unsupported Naive URL parameter: $unsupportedParameter"
-        }
-        query.allValues("security").forEach { security ->
-            require(security.isBlank() || security.equals("tls", ignoreCase = true)) {
-                "Naive URL only supports TLS"
-            }
-        }
-        query.allValues("tls").forEach { tls ->
-            require(
-                tls.isBlank() ||
-                    tls == "1" ||
-                    tls.equals("true", ignoreCase = true) ||
-                    tls.equals("tls", ignoreCase = true),
-            ) {
-                "Naive URL requires TLS"
-            }
-        }
-    }
-
-    private fun parseNaiveExtraHeaders(
-        query: Map<String, List<String>>,
-    ): JsonObject? {
-        val encodedHeaders = query.param("extra-headers", "extra_headers")
-        if (encodedHeaders.isBlank()) return null
-        val headers = linkedMapOf<String, String>()
-        encodedHeaders
-            .replace("\r\n", "\n")
-            .split('\n')
-            .filter(String::isNotBlank)
-            .forEach { line ->
-                val separator = line.indexOf(':')
-                require(separator > 0) { "Invalid Naive extra header" }
-                val name = line.substring(0, separator).trim()
-                require(name.isHttpHeaderName()) { "Invalid Naive extra header name" }
-                headers[name] = line.substring(separator + 1).trim()
-            }
-        require(headers.isNotEmpty()) { "Naive extra headers are empty" }
-        return buildJsonObject {
-            headers.forEach { [name, value] -> put(name, value) }
         }
     }
 
@@ -850,4 +683,4 @@ private data class IndexedProxyLink(
 )
 
 private val RejectedOutboundUrlSchemes =
-    setOf("tor", "wg", "wireguard", "awg", "warp")
+    setOf("tor", "wg", "wireguard", "awg", "warp", "naive", "naive+https", "naive+quic")

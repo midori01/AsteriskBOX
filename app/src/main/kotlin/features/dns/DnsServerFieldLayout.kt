@@ -9,10 +9,8 @@ internal enum class DnsServerFieldKind {
     Hosts,
     Group,
     Network,
-    Dhcp,
     Mdns,
     Endpoint,
-    Resolved,
 }
 
 internal data class DnsServerFieldLayout(
@@ -36,10 +34,8 @@ internal fun dnsServerFieldLayout(serverType: String): DnsServerFieldLayout =
             showPath = true,
             showTls = true,
         )
-        "dhcp" -> DnsServerFieldLayout(DnsServerFieldKind.Dhcp)
         "mdns" -> DnsServerFieldLayout(DnsServerFieldKind.Mdns)
         "tailscale", "openconnect", "openvpn", "ikev2" ->
             DnsServerFieldLayout(DnsServerFieldKind.Endpoint)
-        "resolved" -> DnsServerFieldLayout(DnsServerFieldKind.Resolved)
         else -> DnsServerFieldLayout(DnsServerFieldKind.None)
     }

@@ -584,9 +584,9 @@
     <string name="outbound_editor_receive_window_hint">KB, MB or GB (e.g. 4 MB)</string>
     <string name="outbound_editor_list_hint">One item per line; commas are also accepted</string>
     <string name="outbound_editor_port_invalid">Port must be between 1 and 65535</string>
-    <string name="outbound_editor_reality_ech_conflict">REALITY and ECH cannot be enabled together.</string>
+    <string name="outbound_editor_reference_unavailable">The selected %1$s is unavailable</string>
     <string name="outbound_editor_section_dial">Dial</string>
-    <string name="outbound_editor_section_dial_summary">Optional interface, resolver, timeout, and network strategy</string>
+    <string name="outbound_editor_section_dial_summary">Optional interface, resolver, and timeout</string>
     <string name="outbound_editor_section_identity">Identity</string>
     <string name="outbound_editor_section_identity_summary">User-visible remarks and application group; identity is managed by the app</string>
     <string name="outbound_editor_section_multiplex">Multiplex</string>
@@ -600,7 +600,7 @@
     <string name="outbound_editor_section_server_summary">Remote endpoint used by this outbound</string>
     <string name="outbound_editor_section_tls">TLS</string>
     <string name="unsupported_by_core">%1$s is not supported by the bundled core.</string>
-    <string name="outbound_editor_section_tls_summary">sing-box TLS and Reality client options</string>
+    <string name="outbound_editor_section_tls_summary">sing-box TLS client options</string>
     <string name="outbound_editor_section_transport">V2Ray transport</string>
     <string name="outbound_editor_section_transport_summary">Optional HTTP, WebSocket, QUIC, gRPC, or HTTPUpgrade transport</string>
     <string name="outbound_editor_tls_required">Required by this protocol</string>
@@ -648,9 +648,7 @@
     <string name="outbound_field_ech_config_path">ECH config path</string>
     <string name="outbound_field_ech_query_server_name">ECH query server name</string>
     <string name="outbound_field_encryption_method">Encryption method</string>
-    <string name="outbound_field_extra_headers">Extra headers</string>
     <string name="outbound_field_fallback_delay">Fallback delay</string>
-    <string name="outbound_field_fallback_network_types">Fallback network types</string>
     <string name="outbound_field_flow">Flow</string>
     <string name="outbound_field_global_padding">Global padding</string>
     <string name="outbound_field_grpc_service_name">gRPC service name</string>
@@ -666,7 +664,6 @@
     <string name="outbound_field_idle_session_timeout">Idle session timeout</string>
     <string name="outbound_field_idle_timeout">Idle timeout</string>
     <string name="outbound_field_initial_packet_size">Initial packet size</string>
-    <string name="outbound_field_insecure_concurrency">Insecure concurrency</string>
     <string name="outbound_field_ipv4_bind_address">IPv4 bind address</string>
     <string name="outbound_field_ipv6_bind_address">IPv6 bind address</string>
     <string name="outbound_field_keep_alive_period">Keep-alive period</string>
@@ -686,8 +683,6 @@
     <string name="outbound_field_multiplex">Multiplex</string>
     <string name="outbound_field_multiplex_protocol">Multiplex protocol</string>
     <string name="outbound_field_network">Network</string>
-    <string name="outbound_field_network_strategy">Network strategy</string>
-    <string name="outbound_field_network_types">Network types</string>
     <string name="outbound_field_obfuscation">Obfuscation</string>
     <string name="outbound_field_obfuscation_host">Obfuscation host</string>
     <string name="outbound_field_obfuscation_mode">Obfuscation mode</string>
@@ -696,7 +691,6 @@
     <string name="outbound_field_padding">Padding</string>
     <string name="outbound_field_password">Password</string>
     <string name="outbound_field_path">Path</string>
-    <string name="outbound_field_permit_without_stream">Permit without stream</string>
     <string name="outbound_field_ping_timeout">PING timeout</string>
     <string name="outbound_field_plugin">Plugin</string>
     <string name="outbound_field_plugin_options">Plugin options</string>
@@ -707,9 +701,6 @@
     <string name="outbound_field_private_key_path">Private key path</string>
     <string name="outbound_field_quic_congestion_control">QUIC congestion control</string>
     <string name="outbound_field_quic_keep_alive_period">QUIC keep-alive period</string>
-    <string name="outbound_field_reality">Reality</string>
-    <string name="outbound_field_reality_public_key">Reality public key</string>
-    <string name="outbound_field_reality_short_id">Reality short ID</string>
     <string name="outbound_field_request_path">Request path</string>
     <string name="outbound_field_reuse_address">Reuse address</string>
     <string name="outbound_field_routing_mark">Routing mark</string>
@@ -744,7 +735,6 @@
     <string name="outbound_field_udp_relay_mode">UDP relay mode</string>
     <string name="outbound_field_upload_bandwidth">Upload bandwidth</string>
     <string name="outbound_field_upload_bandwidth_mbps">Upload bandwidth (Mbps)</string>
-    <string name="outbound_field_use_quic">Use QUIC</string>
     <string name="outbound_field_user">User</string>
     <string name="outbound_field_user_key">User key</string>
     <string name="outbound_field_username">Username</string>
@@ -1009,8 +999,6 @@
     <string name="rule_matcher_inbound">Inbounds</string>
     <string name="rule_matcher_ip_version">IP version</string>
     <string name="rule_matcher_network">Transport network</string>
-    <string name="rule_matcher_network_interface_address">Network interface addresses</string>
-    <string name="rule_matcher_network_is_expensive">Metered network</string>
     <string name="rule_matcher_network_type">Network types</string>
     <string name="rule_matcher_package_name">Android package names</string>
     <string name="rule_matcher_package_name_regex">Android package name regular expression</string>
@@ -1099,7 +1087,6 @@
     <string name="settings_dns_hosts_invalid">Invalid DNS hosts entry</string>
     <string name="settings_dns_hosts_resources">Hosts resources</string>
     <string name="settings_dns_hosts_resources_empty">Add a .hosts file in Resource management first</string>
-    <string name="settings_dns_interface">Interface (optional)</string>
     <string name="settings_dns_interfaces">Interfaces</string>
     <string name="settings_dns_invert">Invert match</string>
     <string name="settings_dns_logical_enabled_condition_required">At least one condition must be enabled.</string>
@@ -1127,12 +1114,12 @@
     <string name="settings_dns_port_invalid">Port must be between 0 and 65535</string>
     <string name="settings_dns_predefined_hosts">Predefined hosts</string>
     <string name="settings_dns_predefined_hosts_format">Format: domain=address1,address2,…</string>
-    <string name="settings_dns_prefer_go">Prefer Go resolver</string>
-    <string name="settings_dns_resolved_service">Resolved service</string>
+    <string name="settings_dns_reject_method">Reject method</string>
+    <string name="settings_dns_reject_method_drop">Drop</string>
     <string name="settings_dns_response_code">Response code</string>
     <string name="settings_dns_response_ip_match_summary">Select an evaluated response to match its addresses.</string>
     <string name="settings_dns_rewrite_ttl">Rewrite TTL (optional)</string>
-    <string name="settings_dns_rule_map_values_summary">Add entries as name=address,address</string>
+    <string name="settings_dns_rule_action">Action</string>
     <string name="settings_dns_rule_match">Match</string>
     <string name="settings_dns_rule_match_all">Matches all requests</string>
     <string name="settings_dns_rule_match_pair">%1$s + %2$s</string>
@@ -1152,7 +1139,6 @@
     <string name="settings_dns_server_port">Server port (optional)</string>
     <string name="settings_dns_server_required">At least one valid DNS server is required</string>
     <string name="settings_dns_server_type">Server type</string>
-    <string name="settings_dns_server_type_dhcp">DHCP</string>
     <string name="settings_dns_server_type_group">Group</string>
     <string name="settings_dns_server_type_h3">HTTP/3</string>
     <string name="settings_dns_server_type_hosts">Hosts</string>
@@ -1162,7 +1148,6 @@
     <string name="settings_dns_server_type_openconnect">OpenConnect</string>
     <string name="settings_dns_server_type_openvpn">OpenVPN</string>
     <string name="settings_dns_server_type_quic">QUIC</string>
-    <string name="settings_dns_server_type_resolved">Resolved</string>
     <string name="settings_dns_server_type_tailscale">Tailscale</string>
     <string name="settings_dns_server_type_tls">TLS</string>
     <string name="settings_dns_store_dns">Persist DNS cache</string>
@@ -1228,9 +1213,6 @@
     </plurals>
     <string name="routing_match_summary">%1$s: %2$s</string>
     <string name="routing_network_icmp">ICMP</string>
-    <string name="routing_network_type_cellular">Cellular</string>
-    <string name="routing_network_type_ethernet">Ethernet</string>
-    <string name="routing_network_type_other">Other</string>
     <string name="routing_network_type_wifi">Wi-Fi</string>
     <string name="routing_new_condition">New condition</string>
     <string name="routing_new_rule">New routing rule</string>
@@ -1260,27 +1242,14 @@
     <string name="routing_save_failed">sing-box rejected this routing rule. Check its match fields and try again.</string>
     <string name="routing_settings_auto_detect_interface">Auto-detect interface</string>
     <string name="routing_settings_auto_detect_interface_summary">Let sing-box detect the default outbound interface</string>
-    <string name="routing_settings_default_fallback_delay">Fallback delay</string>
-    <string name="routing_settings_default_fallback_delay_summary">Leave empty to use the sing-box default of 300ms</string>
-    <string name="routing_settings_default_fallback_network_type">Fallback network types</string>
-    <string name="routing_settings_default_fallback_network_type_summary">Networks to try after the preferred network is unavailable</string>
-    <string name="routing_settings_default_network_strategy">Default network strategy</string>
-    <string name="routing_settings_default_network_strategy_summary">Choose how connections select an available network</string>
-    <string name="routing_settings_default_network_type">Default network types</string>
-    <string name="routing_settings_default_network_type_summary">Leave all unselected to use the core default</string>
-    <string name="routing_settings_duration_invalid">Enter a sing-box duration, such as 300ms or 1s</string>
     <string name="routing_settings_find_process">Find process</string>
     <string name="routing_settings_find_process_summary">Also find the owning process for logging when no process rule requires it</string>
     <string name="routing_settings_override_android_vpn">Override Android VPN</string>
     <string name="routing_settings_override_android_vpn_summary">Accept Android VPN as the upstream interface during automatic detection</string>
     <string name="routing_settings_save_failed">sing-box rejected these route settings. Check the values and try again.</string>
     <string name="routing_settings_section_diagnostics">Diagnostics</string>
-    <string name="routing_settings_section_fallback">Fallback</string>
     <string name="routing_settings_section_interface">Interface detection</string>
-    <string name="routing_settings_section_network">Network selection</string>
-    <string name="routing_settings_strategy_fallback">Fallback</string>
-    <string name="routing_settings_strategy_hybrid">Hybrid</string>
-    <string name="routing_settings_summary">Configure interface detection, network selection, and process lookup</string>
+    <string name="routing_settings_summary">Configure interface detection and process lookup</string>
     <string name="routing_settings_title">Route settings</string>
     <string name="routing_unnamed_condition">Unnamed condition</string>
     <string name="routing_unnamed_rule">Unnamed rule</string>

@@ -3,10 +3,7 @@
 
 package features.outbound.share
 
-import features.outbound.model.NaiveQuicCongestionControls
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import utils.booleanOrFalse
 import utils.buildShareUri
 import utils.encodeShareComponent
@@ -25,7 +22,6 @@ internal fun encodeStandardOutboundShareUrl(
 ): String? = when (type) {
     "http" -> outbound.encodeHttpShareUrl(remarks)
     "socks" -> outbound.encodeSocksShareUrl(remarks)
-    "naive" -> outbound.encodeNaiveShareUrl(remarks)
     "shadowsocks" -> outbound.encodeShadowsocksShareUrl(remarks)
     "anytls" -> outbound.encodeAnyTlsShareUrl(remarks)
     "shadowtls" -> outbound.encodeShadowTlsShareUrl(remarks)
@@ -38,7 +34,7 @@ private fun JsonObject.encodeHttpShareUrl(remarks: String): String {
     requireOnlyOutboundFields("username", "password", "path", "headers", "tls")
     require(!get("headers").isMeaningfulShareValue()) { "HTTP headers cannot be shared" }
     val tls = readShareTls(required = false)
-        .requireOnlyShareParameters("HTTP", "sni", "insecure", "fp", "alpn", "ech", "pcs", "vcn")
+        .requireOnlyShareParameters("HTTP", "sni", "insecure", "alpn", "ech", "pcs", "vcn")
     val endpoint = requireShareEndpoint()
     return buildShareUri(
         scheme = if (tls.enabled) "https" else "http",
@@ -70,53 +66,6 @@ private fun JsonObject.encodeSocksShareUrl(remarks: String): String {
     )
 }
 
-private fun JsonObject.encodeNaiveShareUrl(remarks: String): String {
-    requireOnlyOutboundFields(
-        "username",
-        "password",
-        "insecure_concurrency",
-        "extra_headers",
-        "udp_over_tcp",
-        "quic",
-        "quic_congestion_control",
-        "tls",
-    )
-    val tls = readShareTls(required = true).requireOnlyShareParameters("Naive", "sni", "ech")
-    val quic = booleanOrFalse("quic")
-    val congestionControl = stringOrEmpty("quic_congestion_control")
-    require(quic || congestionControl.isBlank()) { "Naive QUIC options require QUIC" }
-    val parameters = mutableListOf<Pair<String, String>>()
-    intOrZero("insecure_concurrency").takeIf { it > 0 }?.let {
-        parameters += "insecure-concurrency" to it.toString()
-    }
-    objectValue("extra_headers")?.let { headers ->
-        val lines = headers.map { [name, value] ->
-            val text = (value as? JsonPrimitive)?.contentOrNull
-            require(name.isNotBlank() && !text.isNullOrBlank()) { "Invalid Naive extra header" }
-            "$name: $text"
-        }
-        if (lines.isNotEmpty()) parameters += "extra-headers" to lines.joinToString("\n")
-    }
-    shareUdpOverTcpVersion()?.let { version ->
-        parameters += "udp-over-tcp" to "1"
-        if (version > 0) parameters += "udp-over-tcp-version" to version.toString()
-    }
-    congestionControl.takeIf(String::isNotBlank)?.let {
-        require(it in NaiveQuicCongestionControls) {
-            "Unsupported Naive QUIC congestion control"
-        }
-        parameters += "quic-congestion-control" to it
-    }
-    parameters += tls.parameters
-    return buildShareUri(
-        scheme = if (quic) "naive+quic" else "naive+https",
-        endpoint = requireShareEndpoint(),
-        encodedUserInfo = encodeShareCredentials(stringOrEmpty("username"), stringOrEmpty("password")),
-        parameters = parameters,
-        remarks = remarks,
-    )
-}
-
 /** Null means disabled, zero uses the core's default version. */
 private fun JsonObject.shareUdpOverTcpVersion(): Int? {
     val settings = objectValue("udp_over_tcp")
@@ -127,7 +76,6 @@ private fun JsonObject.shareUdpOverTcpVersion(): Int? {
     require(version in 0..2) { "Invalid UDP over TCP version" }
     return version
 }
-
 private fun JsonObject.encodeShadowsocksShareUrl(remarks: String): String {
     requireOnlyOutboundFields(
         "method",
@@ -193,7 +141,7 @@ private fun JsonObject.encodeAnyTlsShareUrl(remarks: String): String {
         }
     }
     val tls = readShareTls(required = true)
-        .requireOnlyShareParameters("AnyTLS", "sni", "insecure", "fp", "alpn", "ech", "pcs", "vcn")
+        .requireOnlyShareParameters("AnyTLS", "sni", "insecure", "alpn", "ech", "pcs", "vcn")
     val parameters = buildList {
         stringOrEmpty("client_metadata").takeIf(String::isNotBlank)?.let {
             add("client-metadata" to it)
@@ -216,7 +164,7 @@ private fun JsonObject.encodeShadowTlsShareUrl(remarks: String): String {
     val password = stringOrEmpty("password")
     require(version == 1 || password.isNotBlank()) { "ShadowTLS password is required" }
     val tls = readShareTls(required = true)
-        .requireOnlyShareParameters("ShadowTLS", "sni", "insecure", "fp")
+        .requireOnlyShareParameters("ShadowTLS", "sni", "insecure")
     return buildShareUri(
         scheme = "shadowtls",
         endpoint = requireShareEndpoint(),

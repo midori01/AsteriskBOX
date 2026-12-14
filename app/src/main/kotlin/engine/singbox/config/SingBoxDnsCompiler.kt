@@ -42,7 +42,6 @@ internal data class SingBoxDnsCompileResult(
 internal val DnsRuleBooleanMatchers = setOf(
     "query_dnssec",
     "source_ip_is_private",
-    "network_is_expensive",
     "ip_is_private",
     "ip_accept_any",
 )
@@ -164,8 +163,8 @@ internal fun SingBoxDnsRuleState.hasValidDnsRuleStructure(
     }
 }
 
-private fun compileManagedDnsRules(rules: List<SingBoxDnsRuleState>): List<JsonObject> =
-    rules.map(SingBoxDnsRuleState::sanitized)
+internal fun compileManagedDnsRules(rules: List<SingBoxDnsRuleState>): List<JsonObject> =
+    rules.map(SingBoxDnsRuleState::normalized)
         .withPrunedDnsEvaluationReferences()
         .filter(SingBoxDnsRuleState::enabled)
         .onEach { rule ->
@@ -207,12 +206,10 @@ internal fun SingBoxDnsServerState.sanitized(): SingBoxDnsServerState =
         path = path.trim(),
         hostsResourceIds = hostsResourceIds.distinct(),
         predefinedHosts = predefinedHosts.toTrimmedNonEmptyDistinctList(),
-        interfaceName = interfaceName.trim(),
         interfaceNames = interfaceNames.toTrimmedNonEmptyDistinctList(),
         inet4Range = inet4Range.trim(),
         inet6Range = inet6Range.trim(),
         endpoint = endpoint.trim(),
-        service = service.trim(),
         neighborDomain = neighborDomain.toTrimmedNonEmptyDistinctList(),
         domainResolver = domainResolver.trim(),
         detour = detour.trim(),
@@ -223,8 +220,39 @@ internal fun SingBoxDnsServerState.sanitized(): SingBoxDnsServerState =
         servers = servers.toTrimmedNonEmptyDistinctList(),
     )
 
-internal fun SingBoxDnsRuleState.sanitized(): SingBoxDnsRuleState {
-    val children = logicalRules.map(SingBoxDnsRuleState::sanitized)
+internal val LegacyDnsNetworkMatchers = setOf("network_interface_address", "network_is_expensive")
+
+internal fun SingBoxDnsRuleState.sanitizedNetworkMatchers(): SingBoxDnsRuleState {
+    val children = logicalRules.map(SingBoxDnsRuleState::sanitizedNetworkMatchers)
+    var lostMatcher = false
+    val retained = matches.mapNotNull { match ->
+        when (match.field) {
+            in LegacyDnsNetworkMatchers -> {
+                lostMatcher = true
+                null
+            }
+            "network_type" -> {
+                val wifi = match.values.map(String::trim).filter { it == "wifi" }.distinct()
+                if (wifi.isEmpty() && match.values.isNotEmpty()) lostMatcher = true
+                match.copy(values = wifi).takeIf { wifi.isNotEmpty() }
+            }
+            else -> match
+        }
+    }
+    if (invert && hasDroppedNetworkType()) lostMatcher = true
+    val lostChild = logicalRules.zip(children).any { (before, after) -> before.enabled && !after.enabled }
+    return copy(enabled = enabled && !lostMatcher && !lostChild, logicalRules = children, matches = retained)
+}
+
+private fun SingBoxDnsRuleState.hasDroppedNetworkType(): Boolean =
+    matches.any { match -> match.field == "network_type" && match.values.any { it.trim() != "wifi" } } ||
+        logicalRules.any(SingBoxDnsRuleState::hasDroppedNetworkType)
+
+internal fun SingBoxDnsRuleState.sanitized(): SingBoxDnsRuleState =
+    sanitizedNetworkMatchers().normalized()
+
+private fun SingBoxDnsRuleState.normalized(): SingBoxDnsRuleState {
+    val children = logicalRules.map(SingBoxDnsRuleState::normalized)
     val lostMatcher = type != SingBoxDnsRuleTypeLogical && matches.any { match ->
         match.field.trim() !in SingBoxDnsRuleMatchers && match.values.any(String::isNotBlank)
     }
@@ -280,7 +308,6 @@ private fun SingBoxDnsServerState.toJson(hostsPaths: List<String>): JsonObject =
 
     when (type) {
         "local" -> {
-            if (preferGo) put("prefer_go", true)
             putStringArrayIfNotEmpty("neighbor_domain", neighborDomain)
         }
         "hosts" -> {
@@ -304,16 +331,11 @@ private fun SingBoxDnsServerState.toJson(hostsPaths: List<String>): JsonObject =
         "udp", "tcp" -> putNetworkServerFields(this@toJson, includeTls = false, includePath = false)
         "tls", "quic" -> putNetworkServerFields(this@toJson, includeTls = true, includePath = false)
         "https", "h3" -> putNetworkServerFields(this@toJson, includeTls = true, includePath = true)
-        "dhcp" -> putIfNotBlank("interface", interfaceName)
         "mdns" -> putStringArrayIfNotEmpty("interface", interfaceNames)
         "tailscale", "openconnect", "openvpn", "ikev2" -> {
             putIfNotBlank("endpoint", endpoint)
             if (acceptDefaultResolvers) put("accept_default_resolvers", true)
             if (acceptSearchDomain) put("accept_search_domain", true)
-        }
-        "resolved" -> {
-            putIfNotBlank("service", service)
-            if (acceptDefaultResolvers) put("accept_default_resolvers", true)
         }
     }
 
@@ -444,19 +466,6 @@ private fun compileDnsRuleMatch(rule: SingBoxDnsRuleState): JsonObject = buildJs
                     put(match.field, true)
                 }
             }
-            "network_interface_address" -> {
-                require(match.values.all { value ->
-                    singBoxRuleMatcherValueError(match.field, value, "invalid") == null
-                }) { "Invalid DNS interface address matcher" }
-                val addressMap = parseRuleAddressMap(match.values)
-                if (addressMap.isNotEmpty()) {
-                    putJsonObject(match.field) {
-                        addressMap.forEach { [name, addresses] ->
-                            putJsonArray(name) { addresses.forEach(::add) }
-                        }
-                    }
-                }
-            }
             else -> putStringArrayIfNotEmpty(match.field, match.values)
         }
     }
@@ -540,6 +549,5 @@ private val DialDnsServerTypes = setOf(
     "quic",
     "https",
     "h3",
-    "dhcp",
     "mdns",
 )

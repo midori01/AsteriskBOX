@@ -55,6 +55,7 @@ private fun compileOutbounds(appState: AppState, endpointTags: List<String>): Li
             runCatching { parseSingBoxJson(outbound.json) }
                 .getOrNull()
                 ?.takeIf { parsed -> outbound.shouldRetainRawGroupedOutbound(parsed) }
+                ?.sanitizedStoredNode(outbound.type)
                 ?.let { parsed ->
                     outbound.groupId to JsonObject(
                         buildMap {
@@ -340,6 +341,7 @@ private fun compileEndpoints(appState: AppState): List<JsonObject> =
         .mapNotNull { endpoint ->
             runCatching { parseSingBoxJson(endpoint.json) }
                 .getOrNull()
+                ?.sanitizedStoredNode(endpoint.type)
                 ?.let { parsed ->
                     JsonObject(
                         buildMap {
@@ -352,5 +354,8 @@ private fun compileEndpoints(appState: AppState): List<JsonObject> =
         }
         .distinctBy { endpoint ->
             (endpoint["tag"] as? JsonPrimitive)?.contentOrNull
+        }
+        .map {
+            if (it["detour"] == JsonPrimitive(APP_DIRECT_OUTBOUND)) JsonObject(it - "detour") else it
         }
         .toList()

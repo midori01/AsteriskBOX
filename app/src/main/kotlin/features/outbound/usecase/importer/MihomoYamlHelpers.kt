@@ -3,12 +3,10 @@
 
 package features.outbound.usecase.importer
 
-import features.outbound.share.vlessMkcpTransport
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import utils.checkedTlsFingerprint
 import utils.isHttpHeaderName
 import utils.isHttpHeaderValue
 import utils.putIfNotBlank
@@ -48,41 +46,14 @@ internal fun Map<*, *>.hasUnsupportedSecurityLayers(): Boolean {
 
 internal val MihomoIpPreferences = setOf("dual", "ipv4-prefer", "ipv6-prefer")
 
-private val AlwaysTlsTypes = setOf("naive", "trojan", "hysteria", "hysteria2", "tuic", "anytls", "shadowtls")
+private val AlwaysTlsTypes = setOf("trojan", "hysteria", "hysteria2", "tuic", "anytls", "shadowtls")
 
 internal fun Map<*, *>.usesMihomoTls(type: String): Boolean = type in AlwaysTlsTypes || requestsTls()
-
-internal fun Map<*, *>.mkcpTransport(): JsonObject {
-    val options = map("kcp-opts").ifEmpty { map("mkcp-opts") }
-    val header = options.map("header").ifEmpty { map("header") }
-    fun option(vararg names: String): String =
-        (options.firstValue(*names) ?: firstValue(*names)).rawScalarString().orEmpty()
-
-    return vlessMkcpTransport(
-        mtu = option("mtu"),
-        tti = option("tti"),
-        headerType = header.stringOrEmpty("type").ifBlank { option("headerType", "header-type", "header_type") },
-        host = header.firstValue("host", "domain").rawScalarString() ?: option("host", "domain"),
-        seed = option("seed"),
-    )
-}
 
 internal fun Map<*, *>.tlsServerName(): String = stringOrEmpty("servername").ifBlank { stringOrEmpty("sni") }
 
 internal fun Map<*, *>.requestsTls(): Boolean =
-    bool("tls") || stringOrEmpty("security").lowercase() in setOf("tls", "reality") ||
-        ("tls" !in this && stringOrEmpty("security").isBlank() && map("reality-opts").isNotEmpty())
-
-internal fun Map<*, *>.clientFingerprint(reality: Boolean, disabledValue: String = ""): String {
-    val name = stringOrEmpty("client-fingerprint")
-    if (reality && name.isBlank()) return "chrome"
-    if (name.equals("none", ignoreCase = true)) {
-        require(!reality) { "REALITY requires a client fingerprint" }
-        return disabledValue
-    }
-    return name.checkedTlsFingerprint()
-}
-
+    bool("tls") || stringOrEmpty("security").equals("tls", ignoreCase = true)
 internal fun Map<*, *>.packetEncoding(type: String): String {
     val encoding = stringOrEmpty("packet-encoding").lowercase()
     require(encoding in setOf("", "none", "packet", "packetaddr", "xudp"))
@@ -99,22 +70,6 @@ internal fun Map<*, *>.stringOrEmpty(name: String): String = get(name)?.toString
 internal fun Map<*, *>.stringOrEmpty(parent: String, name: String): String =
     map(parent).stringOrEmpty(name)
 
-internal fun Map<*, *>.firstValue(vararg names: String): Any? =
-    names.firstNotNullOfOrNull { name ->
-        entries.firstOrNull { entry ->
-            entry.key?.toString()?.equals(name, ignoreCase = true) == true
-        }?.value
-    }
-
-internal fun Map<*, *>.naiveYamlUdpOverTcpVersion(): Int? {
-    val rawVersion = firstValue(
-        "udp-over-tcp-version",
-        "udp_over_tcp_version",
-    ) ?: return null
-    return rawVersion.toString().toIntOrNull()?.takeIf { it in 1..2 }
-        ?: throw IllegalArgumentException("Mihomo Naive UDP over TCP version is invalid")
-}
-
 internal fun Map<*, *>.intOrZero(name: String): Int = when (val value = get(name)) {
     is Number -> value.toInt()
     else -> value?.toString()?.toIntOrNull() ?: 0
@@ -128,25 +83,6 @@ internal fun Map<*, *>.bool(name: String): Boolean = when (val value = get(name)
 
 internal fun Map<*, *>.map(name: String): Map<*, *> = get(name) as? Map<*, *> ?: emptyMap<Any?, Any?>()
 
-internal fun Map<*, *>.hasUnsupportedNaiveTlsOptions(): Boolean {
-    val tlsValue = firstValue("tls")
-    val security = stringOrEmpty("security")
-    return tlsValue != null && !bool("tls") ||
-        security.isNotBlank() && !security.equals("tls", ignoreCase = true) ||
-        bool("skip-cert-verify") ||
-        bool("disable-sni") ||
-        clientFingerprint(reality = false).isNotBlank() ||
-        stringOrEmpty("fingerprint").isNotBlank() ||
-        stringOrEmpty("name-cert-verify").let { name ->
-            val serverName = tlsServerName().ifBlank { stringOrEmpty("server") }
-            name.isNotBlank() && !name.equals(serverName, ignoreCase = true)
-        } ||
-        stringList("alpn").isNotEmpty() ||
-        map("reality-opts").isNotEmpty() ||
-        stringOrEmpty("certificate").isNotBlank() ||
-        stringOrEmpty("private-key").isNotBlank()
-}
-
 internal fun Map<*, *>.stringList(name: String): List<String> = get(name).asStringList()
 
 private fun Any?.asStringList(): List<String> = when (this) {
@@ -154,34 +90,29 @@ private fun Any?.asStringList(): List<String> = when (this) {
     else -> listOfNotNull(this?.toString()?.takeIf(String::isNotBlank))
 }
 
-internal fun Map<*, *>.headerValues(name: String): List<String> = map("headers").firstValue(name).asStringList()
+internal fun Map<*, *>.headerValues(name: String): List<String> =
+    map("headers").entries.firstOrNull { entry ->
+        entry.key?.toString()?.equals(name, ignoreCase = true) == true
+    }?.value.asStringList()
 
 internal fun Any?.checkedHeaderValue(): String =
     requireNotNull(rawScalarString()?.takeIf(String::isHttpHeaderValue)) { "Invalid Mihomo header value" }
 
-internal fun Map<*, *>.naiveExtraHeaders(): JsonObject? {
-    val headers = firstValue("extra-headers", "extra_headers") ?: return null
-    require(headers is Map<*, *>) { "Mihomo Naive extra headers must be a mapping" }
-    return headers.toHeaderObject(naive = true)
-}
-
 internal fun Map<*, *>.headers(excludeHost: Boolean = false): JsonObject? =
     map("headers").toHeaderObject(excludeHost = excludeHost)
 
-private fun Map<*, *>.toHeaderObject(excludeHost: Boolean = false, naive: Boolean = false): JsonObject? {
+private fun Map<*, *>.toHeaderObject(excludeHost: Boolean = false): JsonObject? {
     if (isEmpty()) return null
     return buildJsonObject {
         this@toHeaderObject.forEach { [key, value] ->
-            val name = if (naive) key?.toString()?.trim() else key
-            require(name is String && name.isHttpHeaderName()) { "Invalid Mihomo header name" }
-            val skip = excludeHost && name.equals("Host", ignoreCase = true)
+            require(key is String && key.isHttpHeaderName()) { "Invalid Mihomo header name" }
+            val skip = excludeHost && key.equals("Host", ignoreCase = true)
             if (value is Iterable<*>) {
                 val values = value.map { it.checkedHeaderValue() }.filter(String::isNotBlank)
-                require(!naive || values.isNotEmpty()) { "Mihomo Naive extra header value is required" }
-                if (!skip) putStringArrayIfNotEmpty(name, values)
+                if (!skip) putStringArrayIfNotEmpty(key, values)
             } else {
                 val text = value.checkedHeaderValue()
-                if (!skip && (naive || text.isNotBlank())) put(name, text)
+                if (!skip && text.isNotBlank()) put(key, text)
             }
         }
     }.takeIf(JsonObject::isNotEmpty)

@@ -139,9 +139,6 @@ private fun JsonObject.encodeVmessAeadShareUrl(
             "insecure",
             "sni",
             "alpn",
-            "fp",
-            "pbk",
-            "sid",
             "ech",
         )
     require(tls.parameters.count { [name, _] -> name == "ech" } <= 1) {
@@ -219,16 +216,9 @@ private fun JsonObject.encodeLegacyVmessShareUrl(
         put("host", transport.legacyHost)
         transport.parameters.firstOrNull { it.first == "headers" }?.let { put("headers", it.second) }
         put("path", transport.legacyPath)
-        put("tls", when {
-            tls.reality -> "reality"
-            tls.enabled -> "tls"
-            else -> ""
-        })
+        put("tls", if (tls.enabled) "tls" else "")
         put("sni", tlsParameters["sni"].orEmpty())
         put("alpn", tlsParameters["alpn"].orEmpty())
-        put("fp", tlsParameters["fp"].orEmpty())
-        put("pbk", tlsParameters["pbk"].orEmpty())
-        put("sid", tlsParameters["sid"].orEmpty())
         for (key in listOf("pcs", "vcn", "ech")) tlsParameters[key]?.let { put(key, it) }
         put("insecure", tlsParameters["insecure"].orEmpty())
     }
@@ -367,7 +357,7 @@ private fun JsonObject.requireLegacyVmessTransportRepresentable() {
 
 private fun OutboundShareTls.securityParameters(): List<Pair<String, String>> {
     if (!enabled) return emptyList()
-    return listOf("security" to if (reality) "reality" else "tls") + parameters
+    return listOf("security" to "tls") + parameters
 }
 
 internal fun JsonObject.normalizedLinkHeaders(): JsonObject = JsonObject(mapValues { (name, value) ->

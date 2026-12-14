@@ -15,7 +15,6 @@ import app.SingBoxRouteRuleState
 import app.SingBoxRouteRuleTypeLogical
 import engine.network.isCidrAddress
 import engine.network.isIpAddress
-import engine.singbox.singBoxRuleMatcherValueError
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.putJsonArray
@@ -23,7 +22,7 @@ import kotlinx.serialization.json.putJsonObject
 
 internal val DnsConfigurationMatchFields = setOf("dns_server_address", "dns_search_domain")
 internal val DnsConfigurationServerTypes =
-    setOf("local", "dhcp", "resolved", "tailscale", "openvpn", "openconnect", "ikev2")
+    setOf("local", "tailscale", "openvpn", "openconnect", "ikev2")
 
 // State uses the same tag=value1,value2 representation as existing address map matchers.
 internal fun dnsConfigurationEntryTag(entry: String): String = entry.substringBefore('=').trim()
@@ -63,26 +62,6 @@ internal fun JsonObjectBuilder.putDnsConfigurationMatch(field: String, entries: 
         }
     }
 }
-
-internal fun parseRuleAddressMap(values: List<String>): Map<String, List<String>> =
-    values
-        .onEach { entry ->
-            require(singBoxRuleMatcherValueError("network_interface_address", entry, "invalid") == null) {
-                "Invalid rule interface address matcher"
-            }
-        }
-        .mapNotNull { entry ->
-            val separator = entry.indexOf('=')
-            if (separator <= 0 || separator >= entry.lastIndex) return@mapNotNull null
-            val name = entry.substring(0, separator).trim()
-            val addresses = entry.substring(separator + 1)
-                .split(',')
-                .map(String::trim)
-                .filter(String::isNotEmpty)
-            if (name.isEmpty() || addresses.isEmpty()) null else name to addresses
-        }
-        .groupBy(Pair<String, List<String>>::first, Pair<String, List<String>>::second)
-        .mapValues { [_, addressLists] -> addressLists.flatten().distinct() }
 
 // Use at editor transitions and save boundaries so hidden values cannot return or block validation.
 internal fun SingBoxDnsRuleState.withoutInactiveFields(): SingBoxDnsRuleState {

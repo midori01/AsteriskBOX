@@ -7,8 +7,6 @@ import app.SingBoxDnsRuleActions
 import app.SingBoxDnsRuleMatchState
 import app.SingBoxDnsRuleMatchers
 import app.SingBoxDnsRuleState
-import app.SingBoxRouteNetworkStrategies
-import app.SingBoxRouteNetworkTypes
 import app.SingBoxRouteRuleState
 import engine.network.isCidrAddress
 import engine.network.isIpAddress
@@ -20,7 +18,9 @@ import engine.singbox.config.DnsConfigurationMatchFields
 import engine.singbox.config.DnsRuleBooleanMatchers
 import engine.singbox.config.hasValidDnsRuleStructure
 import engine.singbox.config.sanitized
+import engine.singbox.config.sanitizedNetworkMatchers
 import features.dns.ManagedFakeIpDnsTag
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -35,7 +35,6 @@ private val RouteListMatchers = setOf(
     "auth_user",
     "client",
     "package_name_regex",
-    "network_interface_address",
     "source_mac_address",
     "source_hostname",
     "preferred_by",
@@ -59,12 +58,15 @@ private val RouteListMatchers = setOf(
     "dns_search_domain",
     "rule_set",
 )
-private val RouteBooleanMatchers = setOf("ip_is_private", "source_ip_is_private", "network_is_expensive")
+private val RouteBooleanMatchers = setOf("ip_is_private", "source_ip_is_private")
+private val UnsupportedRouteNetworkMatchers = setOf("network_is_expensive", "network_interface_address")
 private val NumericMatchers = setOf("source_port", "port", "user_id")
 private val LogicalFields = setOf("type", "mode", "rules", "invert")
 private val CommonRuleFields = setOf("type", "ip_version", "network", "invert")
 private val RouteScalars = setOf(
     "final", "auto_detect_interface", "override_android_vpn", "default_domain_resolver", "find_process",
+)
+private val IgnoredRouteScalars = setOf(
     "default_network_strategy", "default_network_type", "default_fallback_network_type", "default_fallback_delay",
 )
 private val DnsRouteOptions = setOf("disable_cache", "rewrite_ttl", "timeout", "client_subnet", "remove_client_subnet")
@@ -78,15 +80,13 @@ private fun SingBoxConfigImporter.matcher(
     dns: Boolean,
 ): List<String> {
     val values = when (field) {
-        "network_interface_address", in DnsConfigurationMatchFields -> {
+        in DnsConfigurationMatchFields -> {
             val entries = value as? JsonObject ?: throw ConfigImportField(field)
             if (entries.isEmpty()) throw ConfigImportField(field)
             entries.map { (key, addresses) ->
-                val mapped = if (field in DnsConfigurationMatchFields) {
-                    requiredReference(field, key) {
-                        reference(it, setOf(ManagedTagKind.DNS_SERVER))?.takeIf(configurationTags::contains)
-                    }
-                } else key
+                val mapped = requiredReference(field, key) {
+                    reference(it, setOf(ManagedTagKind.DNS_SERVER))?.takeIf(configurationTags::contains)
+                }
                 "$mapped=${importValues(addresses, field) { it.importString() }.joinToString(",")}"
             }
         }
@@ -184,20 +184,32 @@ private fun SingBoxConfigImporter.routeMatch(
         return SingBoxRouteRuleState(
             id = id, remarks = remarks, type = type, logicalMode = rule.logicalMode(),
             logicalRules = children, invert = rule.flag("invert"),
+            enabled = children.all(SingBoxRouteRuleState::enabled),
         )
     }
     if (type != "default") throw ConfigImportField("type ($type)")
-    rule.only(CommonRuleFields + RouteListMatchers + RouteBooleanMatchers + actionFields)
-    val match = rule.filterKeys(RouteListMatchers::contains).mapValues { (field, value) -> matcher(field, value, dns = false) }
+    rule.only(CommonRuleFields + RouteListMatchers + RouteBooleanMatchers + UnsupportedRouteNetworkMatchers + actionFields)
+    val rawNetworkType = rule["network_type"]?.takeUnless { it === JsonNull }?.let { value ->
+        importValues(value, "network_type") { it.importString() }.map(String::trim)
+    }
+    val hasUnsupportedNetworkExpensive = rule.flag("network_is_expensive")
+    val hasUnsupportedInterfaceAddress = when (val value = rule["network_interface_address"]) {
+        null, JsonNull -> false
+        is JsonObject -> value.isNotEmpty()
+        is JsonArray -> value.isNotEmpty()
+        else -> true
+    }
+    val match = rule.filterKeys { it in RouteListMatchers && it != "network_type" }
+        .mapValues { (field, value) -> matcher(field, value, dns = false) }
     return SingBoxRouteRuleState(
         id = id,
         remarks = remarks,
+        enabled = !hasUnsupportedNetworkExpensive && !hasUnsupportedInterfaceAddress,
         ipVersion = rule.ipVersion(),
         invert = rule.flag("invert"),
         network = match["network"].orEmpty(),
         ipIsPrivate = rule.flag("ip_is_private"),
         sourceIpIsPrivate = rule.flag("source_ip_is_private"),
-        networkIsExpensive = rule.flag("network_is_expensive"),
         processName = match["process_name"].orEmpty(),
         processPath = match["process_path"].orEmpty(),
         processPathRegex = match["process_path_regex"].orEmpty(),
@@ -206,7 +218,6 @@ private fun SingBoxConfigImporter.routeMatch(
         authUser = match["auth_user"].orEmpty(),
         client = match["client"].orEmpty(),
         packageNameRegex = match["package_name_regex"].orEmpty(),
-        networkInterfaceAddress = match["network_interface_address"].orEmpty(),
         sourceMacAddress = match["source_mac_address"].orEmpty(),
         sourceHostname = match["source_hostname"].orEmpty(),
         preferredBy = match["preferred_by"].orEmpty(),
@@ -222,13 +233,13 @@ private fun SingBoxConfigImporter.routeMatch(
         port = match["port"].orEmpty(),
         portRange = match["port_range"].orEmpty(),
         packageName = match["package_name"].orEmpty(),
-        networkType = match["network_type"].orEmpty(),
+        networkType = rawNetworkType.orEmpty(),
         wifiSsid = match["wifi_ssid"].orEmpty(),
         wifiBssid = match["wifi_bssid"].orEmpty(),
         dnsServerAddress = match["dns_server_address"].orEmpty(),
         dnsSearchDomain = match["dns_search_domain"].orEmpty(),
         ruleSet = match["rule_set"].orEmpty(),
-    )
+    ).sanitizedNetworkMatchers()
 }
 
 internal fun SingBoxConfigImporter.applyRoute(
@@ -241,7 +252,7 @@ internal fun SingBoxConfigImporter.applyRoute(
         routeRules = state.routeRules.takeUnless { replace }.orEmpty() + rules,
         nextRouteRuleId = if (rules.isNotEmpty()) nextId else state.nextRouteRuleId,
     )
-    unsupportedFields("route", route, RouteScalars + setOf("rules", "rule_set"))
+    unsupportedFields("route", route, RouteScalars + IgnoredRouteScalars + setOf("rules", "rule_set"))
     if (!replace) {
         route.keys.filter(RouteScalars::contains).forEach { kept("route.$it") }
         return updated
@@ -257,24 +268,8 @@ internal fun SingBoxConfigImporter.applyRoute(
         }
     }.orEmpty()
     val autoDetect = item("route") { route.flag("auto_detect_interface") } ?: state.routeAutoDetectInterface
-    val strategy = item("route") {
-        route.text("default_network_strategy").also { value ->
-            if (value.isNotEmpty() && value !in SingBoxRouteNetworkStrategies) {
-                throw ConfigImportField("default_network_strategy")
-            }
-        }
-    }.orEmpty()
-    fun networkTypes(field: String): List<String> =
-        item("route") {
-            route.members(field).also { values ->
-                if (values.any { it !in SingBoxRouteNetworkTypes }) throw ConfigImportField(field)
-            }
-        }.orEmpty()
-    val managedOnly = listOf("override_android_vpn", "default_network_strategy", "default_network_type")
-    val fallbackOnly = listOf("default_fallback_network_type", "default_fallback_delay")
-    val inactive = if (!autoDetect) managedOnly + fallbackOnly else if (strategy != "fallback") fallbackOnly else emptyList()
-    inactive.filter(route::containsKey).forEach { field ->
-        note(ConfigIssueGroup.Adjusted, R.string.config_import_field_ignored, "route", field)
+    if (!autoDetect && "override_android_vpn" in route) {
+        note(ConfigIssueGroup.Adjusted, R.string.config_import_field_ignored, "route", "override_android_vpn")
     }
     val final = item("route") { route.text("final") }.orEmpty()
     if (final.isEmpty()) note(ConfigIssueGroup.Adjusted, R.string.config_import_default_final)
@@ -284,14 +279,6 @@ internal fun SingBoxConfigImporter.applyRoute(
         routeOverrideAndroidVpn = item("route") { route.flag("override_android_vpn") } ?: false,
         routeDefaultDomainResolver = resolver,
         routeFindProcess = item("route") { route.flag("find_process") } ?: state.routeFindProcess,
-        routeDefaultNetworkStrategy = strategy,
-        routeDefaultNetworkTypes = networkTypes("default_network_type"),
-        routeDefaultFallbackNetworkTypes = networkTypes("default_fallback_network_type"),
-        routeDefaultFallbackDelay = item("route") {
-            route.text("default_fallback_delay").also { value ->
-                if (value.isNotEmpty() && !isNonNegativeSingBoxDuration(value)) throw ConfigImportField("default_fallback_delay")
-            }
-        }.orEmpty(),
     )
 }
 
@@ -353,7 +340,9 @@ internal fun SingBoxConfigImporter.importDnsRules(
                 noDrop = json.flag("no_drop"), rcode = rcode, answer = json.members("answer"),
                 ns = json.members("ns"), extra = json.members("extra"),
             ).sanitized()
-            if (!rule.hasValidDnsRuleStructure()) throw ConfigImportField("matchers")
+            if (rule.enabled && !rule.hasValidDnsRuleStructure(validateDisabledChildren = false)) {
+                throw ConfigImportField("matchers")
+            }
             if (action == "evaluate") {
                 if (!register(source, rule.evaluationTag)) return@item null
                 evaluated += rule.evaluationTag
@@ -399,13 +388,17 @@ private fun SingBoxConfigImporter.dnsMatch(
                     SingBoxDnsRuleMatchState(field, listOf(response(tag)), encodeAsString = true)
                 } else null
             }
+            "network_type" -> {
+                SingBoxDnsRuleMatchState(field, importValues(value, field) { it.importString() })
+            }
             else -> SingBoxDnsRuleMatchState(field, matcher(field, value, dns = true))
         }
     }
     val network = rule.members("network")
     if (network.any { it !in setOf("tcp", "udp") }) throw ConfigImportField("network")
     return SingBoxDnsRuleState(
-        id = id, remarks = remarks, ipVersion = rule.ipVersion().takeIf { it != 0 }?.toString().orEmpty(),
+        id = id, remarks = remarks,
+        ipVersion = rule.ipVersion().takeIf { it != 0 }?.toString().orEmpty(),
         network = network, invert = rule.flag("invert"), matches = matches,
     )
 }

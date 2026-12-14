@@ -21,11 +21,9 @@ internal val RouteRuleMatcherLabelResources = linkedMapOf(
     "auth_user" to R.string.rule_matcher_auth_user,
     "client" to R.string.routing_client,
     "package_name_regex" to R.string.rule_matcher_package_name_regex,
-    "network_interface_address" to R.string.rule_matcher_network_interface_address,
     "source_mac_address" to R.string.rule_matcher_source_mac_address,
     "source_hostname" to R.string.rule_matcher_source_hostname,
     "preferred_by" to R.string.rule_matcher_preferred_by,
-    "network_is_expensive" to R.string.rule_matcher_network_is_expensive,
 
     "ip_version" to R.string.rule_matcher_ip_version,
     "network" to R.string.rule_matcher_network,
@@ -111,11 +109,9 @@ internal fun SingBoxRouteRuleState.routeRuleCardMatches(): List<RouteRuleCardMat
         addRouteCardMatch("auth_user", authUser)
         addRouteCardMatch("client", client)
         addRouteCardMatch("package_name_regex", packageNameRegex)
-        addRouteCardMatch("network_interface_address", networkInterfaceAddress)
         addRouteCardMatch("source_mac_address", sourceMacAddress)
         addRouteCardMatch("source_hostname", sourceHostname)
         addRouteCardMatch("preferred_by", preferredBy)
-        if (networkIsExpensive) add(RouteRuleCardMatch("network_is_expensive"))
 
         addRouteCardMatch("protocol", protocol)
         addRouteCardMatch("domain", domain)

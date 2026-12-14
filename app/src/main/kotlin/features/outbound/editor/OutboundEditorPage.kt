@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,7 +81,17 @@ internal fun OutboundEditorPage(
         appState.outbounds.firstOrNull { outbound -> outbound.id == activeOutboundId }
     }
     val type = editing?.type ?: initialType
-    val schema = remember(type) { OutboundEditorRegistry.schema(type) }
+    val schema = remember(type) {
+        if (OutboundEditorRegistry.descriptors.any { it.type == type }) {
+            OutboundEditorRegistry.schema(type)
+        } else {
+            null
+        }
+    }
+    if (schema == null) {
+        LaunchedEffect(type) { navigator.pop() }
+        return
+    }
     val initialDocument = remember(editing?.json, type) {
         editing?.json
             ?.let { json -> runCatching { SingBoxJson.parseToJsonElement(json) as JsonObject }.getOrNull() }
@@ -249,9 +260,13 @@ internal fun OutboundEditorPage(
     ) { contentPadding ->
         val listGroupId = editing?.groupId ?: selectedGroupId
         val groupEntries = remember(appState.outbounds, listGroupId) {
-            appState.outbounds.filter { it.groupId == listGroupId }.map { outbound ->
-                EditorListItem(outbound.id, outbound.remarks.ifBlank { outbound.type })
-            }
+            appState.outbounds
+                .filter { outbound ->
+                    outbound.groupId == listGroupId && OutboundEditorRegistry.descriptors.any { it.type == outbound.type }
+                }
+                .map { outbound ->
+                    EditorListItem(outbound.id, outbound.remarks.ifBlank { outbound.type })
+                }
         }
         EditorListPane(
             title = stringResource(R.string.settings_outbound_management),

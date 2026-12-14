@@ -79,36 +79,6 @@ internal fun JsonElement?.isMeaningfulShareValue(): Boolean = when (this) {
     }
 }
 
-internal val SingBoxTlsFingerprints = setOf(
-    "chrome", "firefox", "safari", "ios", "android", "edge", "360", "qq", "random", "randomized",
-)
-
-// The VLESS plugin uses the same Xray fingerprints as AsteriskNG.
-internal val TlsFingerprints = SingBoxTlsFingerprints + setOf(
-    "randomizednoalpn", "unsafe",
-    "hellogolang", "hellorandomized", "hellorandomizedalpn", "hellorandomizednoalpn",
-    "hellochrome_auto", "hellochrome_155", "hellochrome_133", "hellochrome_131", "hellochrome_120",
-    "hellochrome_106_shuffle", "hellochrome_102", "hellochrome_100", "hellochrome_96", "hellochrome_87",
-    "hellochrome_83", "hellochrome_72", "hellochrome_70", "hellochrome_62", "hellochrome_58",
-    "hellochrome_120_pq", "hellochrome_115_pq_psk", "hellochrome_115_pq",
-    "hellochrome_114_padding_psk_shuf", "hellochrome_112_psk_shuf", "hellochrome_100_psk",
-    "hellofirefox_auto", "hellofirefox_148", "hellofirefox_120", "hellofirefox_105", "hellofirefox_102",
-    "hellofirefox_99", "hellofirefox_65", "hellofirefox_63", "hellofirefox_56", "hellofirefox_55",
-    "hellosafari_auto", "hellosafari_26_3", "hellosafari_16_0",
-    "helloios_auto", "helloios_14", "helloios_13", "helloios_12_1", "helloios_11_1",
-    "helloandroid_11_okhttp", "helloedge_auto", "helloedge_106", "helloedge_85",
-    "hello360_auto", "hello360_11_0", "hello360_7_5", "helloqq_auto", "helloqq_11_1",
-)
-
-internal fun String.canonicalTlsFingerprint(): String = when (val name = lowercase()) {
-    "chrome_psk", "chrome_psk_shuffle", "chrome_padding_psk_shuffle", "chrome_pq", "chrome_pq_psk" -> "chrome"
-    else -> name
-}
-
-internal fun String.checkedTlsFingerprint(): String = canonicalTlsFingerprint().also { name ->
-    require(name.isEmpty() || name in TlsFingerprints) { "Unsupported TLS fingerprint" }
-}
-
 internal fun normalizeCertificateFingerprint(value: String): String {
     val hex = value.trim().replace(":", "").lowercase()
     require(hex.matches(Regex("[0-9a-f]{64}"))) { "Invalid SHA-256 certificate fingerprint" }

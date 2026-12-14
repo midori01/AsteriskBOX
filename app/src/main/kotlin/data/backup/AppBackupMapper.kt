@@ -41,6 +41,7 @@ import app.selectableManagedOutbounds
 import app.selectorMemberTag
 import app.withCanonicalManagedTagReferences
 import app.modes.normalizeQuickSettingsTileLongPress
+import app.withoutCoreUnsupported
 
 internal fun AppState.toAppBackupFile(
     createdAtMillis: Long,
@@ -97,10 +98,6 @@ private fun AppState.toBackupSettings(): AppBackupSettings =
         selectorSelections = selectorSelections,
         routeAutoDetectInterface = routeAutoDetectInterface,
         routeOverrideAndroidVpn = routeOverrideAndroidVpn,
-        routeDefaultNetworkStrategy = routeDefaultNetworkStrategy,
-        routeDefaultNetworkTypes = routeDefaultNetworkTypes,
-        routeDefaultFallbackNetworkTypes = routeDefaultFallbackNetworkTypes,
-        routeDefaultFallbackDelay = routeDefaultFallbackDelay,
         routeFindProcess = routeFindProcess,
         routeFinal = routeFinal,
         singBoxMode = singBoxMode,
@@ -323,10 +320,6 @@ private fun AppBackupData.toAppState(): AppState {
         selectorSelections = settings.selectorSelections,
         routeAutoDetectInterface = settings.routeAutoDetectInterface,
         routeOverrideAndroidVpn = settings.routeOverrideAndroidVpn,
-        routeDefaultNetworkStrategy = settings.routeDefaultNetworkStrategy,
-        routeDefaultNetworkTypes = settings.routeDefaultNetworkTypes,
-        routeDefaultFallbackNetworkTypes = settings.routeDefaultFallbackNetworkTypes,
-        routeDefaultFallbackDelay = settings.routeDefaultFallbackDelay,
         routeFindProcess = settings.routeFindProcess,
         routeFinal = settings.routeFinal,
         routeRules = routeRules,
@@ -412,8 +405,9 @@ private fun AppBackupData.toAppState(): AppState {
         connectionTestUnifiedDelay = settings.connectionTestUnifiedDelay,
         connectionTestIgnoreHandshakeTime = settings.connectionTestIgnoreHandshakeTime,
         proxyAppListSelectedApps = proxyAppListSelectedApps,
-    ).withInitializedBundledRuleSets()
-        .withCanonicalManagedTagReferences()
+    ).withCanonicalManagedTagReferences()
+        .withoutCoreUnsupported()
+        .withInitializedBundledRuleSets()
         .withRestoredGroupProxies()
         .withCompatibleProxyAppListMode()
         .withNormalizedConnectionTestSettings()

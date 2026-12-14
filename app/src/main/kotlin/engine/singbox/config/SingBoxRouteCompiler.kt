@@ -4,14 +4,11 @@
 package engine.singbox.config
 
 import app.AppState
-import app.SingBoxRouteNetworkStrategies
 import app.SingBoxRouteRuleActionReject
 import app.SingBoxRouteRuleActionResolve
 import app.SingBoxRouteRuleLogicalModeOr
 import app.SingBoxRouteRuleState
 import app.SingBoxRouteRuleTypeLogical
-import app.sanitizedRouteNetworkTypes
-import engine.singbox.isNonNegativeSingBoxDuration
 import engine.singbox.sanitizedSnifferProtocols
 import engine.singbox.sanitizedSnifferTimeout
 import features.resources.SingBoxRuleSetFileFormat
@@ -50,15 +47,6 @@ internal object SingBoxRouteCompiler {
         availableRuleSetTags: Set<String> = emptySet(),
     ): JsonObject {
         val finalOutbound = resolveRouteFinal(appState, availableOutboundTags)
-        val networkStrategy = appState.routeDefaultNetworkStrategy
-            .trim()
-            .lowercase()
-            .takeIf(SingBoxRouteNetworkStrategies::contains)
-            .orEmpty()
-        val networkTypes = appState.routeDefaultNetworkTypes.sanitizedRouteNetworkTypes()
-        val fallbackNetworkTypes =
-            appState.routeDefaultFallbackNetworkTypes.sanitizedRouteNetworkTypes()
-        val fallbackDelay = appState.routeDefaultFallbackDelay.trim()
         val managedRules = appState.routeRules
             .filter { it.enabled && !it.hasLegacyRouteModeMatcher() }
             // A named server is absent when local DNS is off. Never substitute another resolver.
@@ -116,26 +104,6 @@ internal object SingBoxRouteCompiler {
                     put("auto_detect_interface", JsonPrimitive(true))
                     if (appState.routeOverrideAndroidVpn) {
                         put("override_android_vpn", JsonPrimitive(true))
-                    }
-                    if (networkStrategy.isNotEmpty()) {
-                        put("default_network_strategy", JsonPrimitive(networkStrategy))
-                    }
-                    if (networkTypes.isNotEmpty()) {
-                        put("default_network_type", JsonArray(networkTypes.map(::JsonPrimitive)))
-                    }
-                    if (networkStrategy == "fallback") {
-                        if (fallbackNetworkTypes.isNotEmpty()) {
-                            put(
-                                "default_fallback_network_type",
-                                JsonArray(fallbackNetworkTypes.map(::JsonPrimitive)),
-                            )
-                        }
-                        if (
-                            fallbackDelay.isNotEmpty() &&
-                            isNonNegativeSingBoxDuration(fallbackDelay)
-                        ) {
-                            put("default_fallback_delay", JsonPrimitive(fallbackDelay))
-                        }
                     }
                 }
                 if (appState.routeFindProcess) {
@@ -234,20 +202,9 @@ private fun compileManagedRouteMatch(rule: SingBoxRouteRuleState): JsonObject =
         putStringArray("auth_user", rule.authUser)
         putStringArray("client", rule.client)
         putStringArray("package_name_regex", rule.packageNameRegex)
-        if (rule.networkInterfaceAddress.isNotEmpty()) {
-            require(rule.networkInterfaceAddress.all {
-                engine.singbox.singBoxRuleMatcherValueError("network_interface_address", it, "invalid") == null
-            }) { "Invalid network_interface_address" }
-            putJsonObject("network_interface_address") {
-                parseRuleAddressMap(rule.networkInterfaceAddress).forEach { [name, addresses] ->
-                    putJsonArray(name) { addresses.forEach(::add) }
-                }
-            }
-        }
         putStringArray("source_mac_address", rule.sourceMacAddress)
         putStringArray("source_hostname", rule.sourceHostname)
         putStringArray("preferred_by", rule.preferredBy)
-        if (rule.networkIsExpensive) put("network_is_expensive", true)
 
         if (rule.ipVersion == 4 || rule.ipVersion == 6) {
             put("ip_version", rule.ipVersion)
@@ -330,3 +287,24 @@ private fun compileTunIpv6RouteRules(
         )
     }
 }
+
+internal fun SingBoxRouteRuleState.sanitizedNetworkMatchers(): SingBoxRouteRuleState {
+    val children = logicalRules.map(SingBoxRouteRuleState::sanitizedNetworkMatchers)
+    val lostMatcher = type != SingBoxRouteRuleTypeLogical && (
+        networkIsExpensive ||
+            networkInterfaceAddress.any(String::isNotBlank) ||
+            (networkType.isNotEmpty() && networkType.none { it.trim() == "wifi" })
+        ) || (invert && hasDroppedNetworkType())
+    val lostEnabledChild = type == SingBoxRouteRuleTypeLogical &&
+        logicalRules.zip(children).any { (previous, updated) -> previous.enabled && !updated.enabled }
+    return copy(
+        enabled = enabled && !lostMatcher && !lostEnabledChild,
+        logicalRules = children,
+        networkType = networkType.map(String::trim).filter { it == "wifi" }.distinct(),
+        networkInterfaceAddress = emptyList(),
+        networkIsExpensive = false,
+    )
+}
+
+private fun SingBoxRouteRuleState.hasDroppedNetworkType(): Boolean =
+    networkType.any { it.trim() != "wifi" } || logicalRules.any(SingBoxRouteRuleState::hasDroppedNetworkType)

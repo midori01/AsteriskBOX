@@ -61,6 +61,7 @@ import app.SingBoxDnsRuleTypeDefault
 import app.SingBoxDnsRuleTypeLogical
 import app.SingBoxDnsServerState
 import app.SingBoxDnsServerTypes
+import app.SingBoxRouteNetworkTypes
 import app.visibleManagedReference
 import engine.network.isCidrAddress
 import engine.network.isIpAddress
@@ -108,7 +109,6 @@ import ui.icons.AsteriskIcons as Icons
 
 private val DnsIpVersions = listOf("", "4", "6")
 private val DnsNetworks = listOf("tcp", "udp")
-private val DnsNetworkTypes = listOf("wifi", "cellular", "ethernet", "other")
 private val DnsRejectMethods = listOf("default", "drop")
 
 private val DnsResponseCodes = listOf(
@@ -440,6 +440,7 @@ internal fun DnsSettingsBottomSheet(
                                                 tag != deletedTag && tag in remainingTags
                                             }
                                             .orEmpty()
+                                    val removedTags = draft.dnsServers.map { it.tag } - remainingTags.toSet()
                                     onDraftChange(
                                         draft.copy(
                                             dnsFinal = dnsFinal,
@@ -447,17 +448,13 @@ internal fun DnsSettingsBottomSheet(
                                                 routeDefaultDomainResolver,
                                             dnsServers = servers,
                                             dnsServerTagReplacements =
-                                                draft.dnsServerTagReplacements
-                                                    .withDnsServerTagReplacement(
-                                                        deletedTag,
-                                                        dnsFinal,
-                                                    ),
+                                                removedTags.fold(draft.dnsServerTagReplacements) { replacements, tag ->
+                                                    replacements.withDnsServerTagReplacement(tag, dnsFinal)
+                                                },
                                             dnsPreferredByTagReplacements =
-                                                draft.dnsPreferredByTagReplacements
-                                                    .withDnsServerTagReplacement(
-                                                        deletedTag,
-                                                        "",
-                                                    ),
+                                                removedTags.fold(draft.dnsPreferredByTagReplacements) { replacements, tag ->
+                                                    replacements.withDnsServerTagReplacement(tag, "")
+                                                },
                                         ),
                                     )
                                 },
@@ -545,7 +542,6 @@ private fun DnsServerEditorSheet(
     val endpointChoices = endpointChoicesByServerType[server.type].orEmpty()
     val endpointTags = endpointChoices.map(ManagedReferenceChoice::tag)
     val supportsDomainResolver = fieldLayout.kind == DnsServerFieldKind.Network ||
-        fieldLayout.kind == DnsServerFieldKind.Dhcp ||
         fieldLayout.kind == DnsServerFieldKind.Mdns
     val domainResolverChoices = dnsDomainResolverChoices(existingServers, editor.index)
     val domainResolverTags = domainResolverChoices.map(ManagedReferenceChoice::tag)
@@ -580,7 +576,6 @@ private fun DnsServerEditorSheet(
         server.endpoint !in endpointTags -> unavailableLabel
         else -> null
     }
-    val serviceError = requiredError.takeIf { server.type == "resolved" && server.service.isBlank() }
     val hostsInvalidMessage = stringResource(R.string.settings_dns_hosts_invalid)
     val existingServerTags = existingServers
         .filter { it.type != "group" && it.type != "fakeip" }
@@ -606,7 +601,6 @@ private fun DnsServerEditorSheet(
         domainResolverError,
         detourError,
         endpointError,
-        serviceError,
         groupServerError,
         portError,
     ).all { it == null }
@@ -661,12 +655,6 @@ private fun DnsServerEditorSheet(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     when (currentLayout.kind) {
                     DnsServerFieldKind.Local -> {
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_dns_prefer_go),
-                        icon = Icons.Rounded.Tune,
-                        checked = server.preferGo,
-                        onCheckedChange = { onEditorChange(server.copy(preferGo = it)) },
-                    )
                     StringListEditor(
                         editorKey = "dns-server-neighbor:${editor.index}",
                         title = stringResource(R.string.settings_dns_neighbor_domain),
@@ -801,22 +789,6 @@ private fun DnsServerEditorSheet(
                         detourError = detourError,
                     )
                     }
-                    DnsServerFieldKind.Dhcp -> {
-                    SettingsTextField(
-                        value = server.interfaceName,
-                        onValueChange = { onEditorChange(server.copy(interfaceName = it)) },
-                        label = stringResource(R.string.settings_dns_interface),
-                        errorText = null,
-                    )
-                    DnsDialFields(
-                        server = server,
-                        domainResolverChoices = domainResolverChoices,
-                        outboundProxyChoices = outboundProxyChoices,
-                        onServerChange = onEditorChange,
-                        domainResolverError = domainResolverError,
-                        detourError = detourError,
-                    )
-                    }
                     DnsServerFieldKind.Mdns -> {
                     StringListEditor(
                         editorKey = "dns-server-interface:${editor.index}",
@@ -862,20 +834,6 @@ private fun DnsServerEditorSheet(
                         icon = Icons.Rounded.Search,
                         checked = server.acceptSearchDomain,
                         onCheckedChange = { onEditorChange(server.copy(acceptSearchDomain = it)) },
-                    )
-                    }
-                    DnsServerFieldKind.Resolved -> {
-                    SettingsTextField(
-                        value = server.service,
-                        onValueChange = { onEditorChange(server.copy(service = it)) },
-                        label = stringResource(R.string.settings_dns_resolved_service),
-                        errorText = serviceError,
-                    )
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_dns_accept_default_resolvers),
-                        icon = Icons.Rounded.Dns,
-                        checked = server.acceptDefaultResolvers,
-                        onCheckedChange = { onEditorChange(server.copy(acceptDefaultResolvers = it)) },
                     )
                     }
                         DnsServerFieldKind.None -> Unit
@@ -991,7 +949,7 @@ internal fun DnsRuleEditorScaffold(
                 "preferred_by" -> preferredByChoices.map { choice -> choice.first }
                 "match_response" -> null
                 "protocol" -> protocolChoices.map { choice -> choice.first }
-                "network_type" -> DnsNetworkTypes
+                "network_type" -> SingBoxRouteNetworkTypes
                 "rule_set" -> ruleSetChoices.map { choice -> choice.first }
                 else -> null
             }
@@ -1584,16 +1542,8 @@ private fun DnsRuleMatchFieldEditor(
             onPendingChange(false)
         }
         "network_type" -> {
-            val choices = DnsNetworkTypes.map { networkType ->
-                val label = stringResource(
-                    when (networkType) {
-                        "wifi" -> R.string.routing_network_type_wifi
-                        "cellular" -> R.string.routing_network_type_cellular
-                        "ethernet" -> R.string.routing_network_type_ethernet
-                        else -> R.string.routing_network_type_other
-                    },
-                )
-                networkType to singBoxOptionLabel(label, networkType)
+            val choices = SingBoxRouteNetworkTypes.map { networkType ->
+                networkType to singBoxOptionLabel(stringResource(R.string.routing_network_type_wifi), networkType)
             }
             val unavailableLabel = stringResource(R.string.common_unavailable)
             RuleEditorChipGroupCard(
@@ -1765,11 +1715,6 @@ private fun DnsRuleMatchFieldEditor(
             StringListEditor(
                 editorKey = "dns-rule-match:${rule.id}:$matcher",
                 title = dnsRuleMatcherLabel(matcher),
-                description = if (matcher in DnsAddressMapMatchers) {
-                    stringResource(R.string.settings_dns_rule_map_values_summary)
-                } else {
-                    null
-                },
                 values = values,
                 onValuesChange = { nextValues ->
                     onRuleChange(rule.withDnsRuleMatchValues(matcher, nextValues))
@@ -1992,7 +1937,6 @@ private fun dnsServerSummary(
             ?: stringResource(R.string.settings_dns_group_servers_empty)
         in EndpointDnsServerTypes ->
             visibleManagedReference(server.endpoint, endpointLabels, unavailableLabel)
-        "resolved" -> server.service
         else -> null
     }
     return detail?.takeIf(String::isNotBlank)?.let {
@@ -2039,13 +1983,11 @@ private fun dnsServerTypeLabelResource(type: String): Int = when (type) {
     "quic" -> R.string.settings_dns_server_type_quic
     "https" -> R.string.settings_dns_server_type_https
     "h3" -> R.string.settings_dns_server_type_h3
-    "dhcp" -> R.string.settings_dns_server_type_dhcp
     "mdns" -> R.string.settings_dns_server_type_mdns
     "tailscale" -> R.string.settings_dns_server_type_tailscale
     "openconnect" -> R.string.settings_dns_server_type_openconnect
     "openvpn" -> R.string.settings_dns_server_type_openvpn
     "ikev2" -> R.string.settings_dns_server_type_ikev2
-    "resolved" -> R.string.settings_dns_server_type_resolved
     else -> R.string.common_unknown
 }
 
@@ -2110,8 +2052,6 @@ private fun dnsRuleMatcherLabelResource(field: String): Int = when (field) {
     "package_name" -> R.string.rule_matcher_package_name
     "package_name_regex" -> R.string.rule_matcher_package_name_regex
     "network_type" -> R.string.rule_matcher_network_type
-    "network_is_expensive" -> R.string.rule_matcher_network_is_expensive
-    "network_interface_address" -> R.string.rule_matcher_network_interface_address
     "source_mac_address" -> R.string.rule_matcher_source_mac_address
     "source_hostname" -> R.string.rule_matcher_source_hostname
     "preferred_by" -> R.string.rule_matcher_preferred_by
@@ -2153,5 +2093,3 @@ internal fun dnsRuleValueError(
     input: String,
     invalidMessage: String,
 ): String? = singBoxRuleMatcherValueError(matcher, input, invalidMessage)
-
-private val DnsAddressMapMatchers = setOf("network_interface_address")

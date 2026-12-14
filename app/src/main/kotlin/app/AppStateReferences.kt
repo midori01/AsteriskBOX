@@ -6,6 +6,9 @@ package app
 import engine.singbox.config.DnsConfigurationMatchFields
 import engine.singbox.config.DnsConfigurationServerTypes
 import engine.singbox.config.mapDnsConfigurationTags
+import engine.singbox.config.hasUnsupportedTlsMode
+import engine.singbox.config.sanitizedNetworkMatchers
+import engine.singbox.config.sanitizedStoredNode
 
 import app.modes.RunModeEbpf
 import app.modes.RunModeTun
@@ -685,7 +688,9 @@ internal fun List<OutboundState>.clearUnavailableManagedReferences(
     availableTags: Set<String>,
 ): List<OutboundState> = map { outbound ->
     val root = outbound.jsonObject() ?: return@map outbound
-    val current = (root[field] as? JsonPrimitive)?.contentOrNull.orEmpty()
+    val value = root[field]
+    val server = if (value is JsonObject) value["server"] else value
+    val current = (server as? JsonPrimitive)?.contentOrNull.orEmpty()
     if (current.isBlank() || current in availableTags) {
         outbound
     } else {
@@ -768,6 +773,32 @@ internal fun AppState.withPrunedDnsServerReferences(): AppState {
     ).withPrunedDnsEvaluationReferences().withPrunedRoutePreferredByReferences()
 }
 
+internal fun AppState.withoutCoreUnsupported(): AppState {
+    val removedIds = mutableSetOf<Int>()
+    val cleaned = copy(
+        outbounds = outbounds.map { outbound ->
+            val root = outbound.jsonObject()
+            if (outbound.type == "naive" || root?.hasUnsupportedTlsMode() == true) {
+                removedIds += outbound.id
+                return@map outbound
+            }
+            val updated = root?.sanitizedStoredNode(outbound.type)
+            if (updated == null || updated == root) outbound else outbound.copy(json = updated.encoded())
+        },
+        endpoints = endpoints.map { endpoint ->
+            val root = endpoint.jsonObject() ?: return@map endpoint
+            val updated = root.sanitizedStoredNode(endpoint.type)
+            if (updated == root) endpoint else endpoint.copy(json = updated.encoded())
+        },
+        routeRules = routeRules.map(SingBoxRouteRuleState::sanitizedNetworkMatchers),
+        dnsRules = dnsRules.map(SingBoxDnsRuleState::sanitizedNetworkMatchers),
+    ).withRemovedManagedOutbounds(removedIds)
+        .withRemovedManagedDnsServers(
+            dnsServers.filter { it.type == "dhcp" || it.type == "resolved" }.mapTo(mutableSetOf()) { it.tag },
+        ).withPrunedDnsEvaluationReferences()
+    return if (cleaned == this) this else cleaned
+}
+
 internal fun AppState.withRemovedManagedDnsServers(
     removedTags: Set<String>,
 ): AppState {
@@ -779,8 +810,8 @@ internal fun AppState.withRemovedManagedDnsServers(
         val dependentTags = dnsServers
             .filter { server ->
                 server.tag !in unavailableTags &&
-                    server.domainResolver in unavailableTags &&
-                    server.requiresManagedDomainResolver()
+                    ((server.domainResolver in unavailableTags && server.requiresManagedDomainResolver()) ||
+                        (server.type == "group" && server.servers.all(unavailableTags::contains)))
             }
             .mapTo(mutableSetOf(), SingBoxDnsServerState::tag)
         if (dependentTags.isEmpty()) break
@@ -800,7 +831,6 @@ internal fun AppState.withRemovedManagedDnsServers(
                 },
             )
         }
-        .filterNot { server -> server.type == "group" && server.servers.isEmpty() }
     if (remainingServers.size == dnsServers.size) return this
     return copy(
         dnsServers = remainingServers,
@@ -1453,7 +1483,7 @@ private val DnsActionsWithManagedServer = setOf("route", "evaluate")
 private val NetworkDnsServerTypesWithDomainResolver =
     setOf("udp", "tcp", "tls", "quic", "https", "h3")
 private val PreferredByDnsServerTypes =
-    setOf("hosts", "local", "mdns", "tailscale", "openconnect", "openvpn", "ikev2", "resolved")
+    setOf("hosts", "local", "mdns", "tailscale", "openconnect", "openvpn", "ikev2")
 private val PreferredByRouteEndpointTypes =
     setOf("tailscale", "wireguard", "openconnect", "openvpn-client", "ikev2-client", "masque-client", "bridge")
 
