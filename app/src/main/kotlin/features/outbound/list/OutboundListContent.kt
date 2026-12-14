@@ -30,6 +30,7 @@ import features.outbound.runtime.OutboundPingRuntimeState
 import features.outbound.share.OutboundShareAction
 import features.outbound.share.OutboundShareUrlResult
 import sh.calvin.reorderable.ReorderableItem
+import ui.components.TrackTopBarScroll
 import ui.components.longPressReorderDragHandle
 import ui.components.rememberAsteriskReorderableLazyGridState
 import ui.components.verticalReorderScrollThresholdPadding
@@ -39,6 +40,7 @@ import ui.icons.AsteriskIcons as Icons
 
 @Composable
 internal fun OutboundPage(
+    currentPage: Boolean,
     outbounds: List<OutboundListItem>,
     contentPadding: PaddingValues,
     dragScrollThresholdBottomPadding: androidx.compose.ui.unit.Dp,
@@ -66,6 +68,7 @@ internal fun OutboundPage(
         ),
         onMove = onMove,
     )
+    if (currentPage) TrackTopBarScroll { gridState.canScrollBackward }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = gridState,

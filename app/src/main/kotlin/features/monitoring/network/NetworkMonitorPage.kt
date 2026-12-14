@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,8 +61,10 @@ import features.monitoring.MonitoringValueRow
 import features.monitoring.ObserveMonitoring
 import app.R
 import ui.components.CopyableValue
+import ui.components.TrackTopBarScroll
 import ui.layout.LocalAdaptiveWindow
 import ui.layout.rememberPageGutter
+import ui.theme.asteriskSurfaceStyle
 import java.util.UUID
 import java.util.Locale
 import ui.icons.AsteriskIcons as Icons
@@ -138,7 +141,10 @@ internal fun NetworkMonitorPage(padding: PaddingValues) {
             }
         },
     ) { contentPadding ->
+        val listState = rememberLazyListState()
+        TrackTopBarScroll { listState.canScrollBackward }
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = horizontalPadding,
@@ -306,9 +312,12 @@ private fun PublicAddressFamilyCard(
     val displayed = if (retrying) settledResults else results
     val [generalResult, cloudflareResult, entryResults] = displayed
     val waitingForEntry = entryRefreshing && !retrying
+    val style = asteriskSurfaceStyle()
     Card(
         // Nested inside MonitoringSectionCard, so it stays one step below it.
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(
+            containerColor = style.nestedCard,
+        ),
         shape = MaterialTheme.shapes.large,
     ) {
         Column(

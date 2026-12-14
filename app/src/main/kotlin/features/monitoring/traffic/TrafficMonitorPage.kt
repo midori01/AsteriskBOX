@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import features.monitoring.MonitoringScaffold
 import features.monitoring.MonitoringSectionCard
 import features.monitoring.MonitoringValueRow
 import features.monitoring.ObserveMonitoring
+import ui.components.TrackTopBarScroll
 import ui.isInDarkTheme
 import ui.layout.LocalAdaptiveWindow
 import ui.layout.pageReadableWidth
@@ -133,7 +135,10 @@ internal fun TrafficMonitorPage(padding: PaddingValues) {
             val twoColumns = LocalAdaptiveWindow.current.supportsWideContent &&
                 maxWidth - horizontalPadding * 2 >= 680.dp &&
                 LocalDensity.current.fontScale <= 1.3f
+            val listState = rememberLazyListState()
+            TrackTopBarScroll { listState.canScrollBackward }
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = horizontalPadding,

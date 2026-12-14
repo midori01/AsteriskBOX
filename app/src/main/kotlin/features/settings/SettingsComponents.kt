@@ -48,6 +48,8 @@ import ui.components.IconAccent
 import ui.components.MaskedPreferenceIcon
 import ui.text.formatTemplate
 import ui.theme.AsteriskMotion
+import ui.theme.LocalAsteriskSurfaceStyle
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 internal val LocalSettingsSearchQuery = compositionLocalOf { "" }
@@ -132,14 +134,18 @@ internal fun SettingsSectionCard(
     bottomPadding: Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = bottomPadding),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = style.card),
+        border = style.cardBorder,
         shape = MaterialTheme.shapes.medium,
     ) {
-        Column(content = content)
+        CompositionLocalProvider(LocalAsteriskSurfaceStyle provides style.opaque) {
+            Column(content = content)
+        }
     }
 }
 

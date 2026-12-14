@@ -118,6 +118,7 @@ import ui.components.EditDeleteDropdownMenu
 import ui.components.ManagementCardContent
 import ui.components.ManagementCardGrid
 import ui.components.EditorPageScaffold
+import ui.components.TrackTopBarScroll
 import ui.components.WarningConfirmDialog
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
@@ -133,6 +134,7 @@ import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
 import ui.layout.pageReadableWidth
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import ui.icons.AsteriskIcons as Icons
 
@@ -333,6 +335,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                 scrollThresholdPadding = verticalReorderScrollThresholdPadding(listContentPadding),
                 onMove = preview.onMove,
             )
+            TrackTopBarScroll { gridState.canScrollBackward }
             ManagementCardGrid(
                 state = gridState,
                 contentPadding = listContentPadding,
@@ -535,7 +538,8 @@ private fun SelectorCard(
     onClick: (() -> Unit)? = null,
     menu: (@Composable () -> Unit)?,
 ) {
-    val containerColor by animateColorAsState(
+    val style = asteriskSurfaceStyle()
+    val materialColor by animateColorAsState(
         targetValue = if (isDragging) {
             MaterialTheme.colorScheme.surfaceContainerHighest
         } else {
@@ -544,6 +548,7 @@ private fun SelectorCard(
         animationSpec = AsteriskMotion.effects(),
         label = "selector-card-color",
     )
+    val containerColor = style.cardColor(false, materialColor)
     val lift = animateDraggedCardLift(isDragging, label = "selector-card")
     val cardModifier = modifier
         .draggedCardLift(lift, cornerRadius = AsteriskShapeTokens.InnerContainerRadius)
@@ -576,6 +581,7 @@ private fun SelectorCard(
         Card(
             modifier = cardModifier,
             colors = cardColors,
+            border = style.cardBorder,
             content = { content() },
         )
     } else {
@@ -583,6 +589,7 @@ private fun SelectorCard(
             onClick = onClick,
             modifier = cardModifier,
             colors = cardColors,
+            border = style.cardBorder,
             content = { content() },
         )
     }
@@ -1430,6 +1437,7 @@ internal fun SelectorEditorScaffold(
                 LocalAdaptiveWindow.current.supportsWideContent &&
                 maxWidth >= 760.dp && LocalDensity.current.fontScale <= 1.3f
             ) {
+                TrackTopBarScroll { settingsListState.canScrollBackward || membersListState.canScrollBackward }
                 Row(Modifier.fillMaxSize()) {
                     LazyColumn(
                         modifier = Modifier.weight(0.9f).fillMaxHeight(),
@@ -1460,6 +1468,7 @@ internal fun SelectorEditorScaffold(
                     ) { members(true) }
                 }
             } else {
+                TrackTopBarScroll { compactListState.canScrollBackward }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     state = compactListState,
@@ -1568,10 +1577,14 @@ private fun SelectorMatchedMemberRow(
     target: SelectorTarget,
     modifier: Modifier = Modifier,
 ) {
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerHigh),
+        ),
         shape = AsteriskShapeTokens.InnerContainer,
+        border = style.cardBorder,
     ) {
         Row(
             modifier = Modifier
@@ -1604,7 +1617,8 @@ private fun SelectorTargetRow(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val containerColor by animateColorAsState(
+    val style = asteriskSurfaceStyle()
+    val materialColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
@@ -1613,6 +1627,7 @@ private fun SelectorTargetRow(
         animationSpec = AsteriskMotion.effects(),
         label = "selector-target-color",
     )
+    val containerColor = style.cardColor(selected, materialColor)
     val lockedStateDescription = stringResource(R.string.selector_target_locked_by_group)
     Card(
         onClick = onClick,
@@ -1625,6 +1640,7 @@ private fun SelectorTargetRow(
             disabledContainerColor = containerColor,
         ),
         shape = AsteriskShapeTokens.InnerContainer,
+        border = style.cardBorder,
     ) {
         Row(
             modifier = Modifier

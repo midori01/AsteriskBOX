@@ -1624,6 +1624,8 @@
     <string name="settings_personalization_summary">Theme, accent color and interface behavior</string>
     <string name="settings_theme_color">Accent color</string>
     <string name="settings_network_activity_style">Network activity chart</string>
+    <string name="settings_glass_effect">Glass effect</string>
+    <string name="settings_glass_effect_summary">Let cards and navigation bars show the background through</string>
     <string name="settings_navigation_bar_style">Navigation bar style</string>
     <string name="settings_quick_settings_tile_long_press">Quick settings tile long press</string>
     <string name="option_quick_settings_tile_open_app">Open app</string>

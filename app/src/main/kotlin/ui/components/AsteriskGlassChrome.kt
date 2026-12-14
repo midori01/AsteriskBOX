@@ -5,6 +5,7 @@ package ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -42,59 +43,42 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import androidx.compose.ui.window.DialogWindowProvider
 import ui.DialogSystemBarAppearance
 import ui.theme.AsteriskMotion
+import ui.theme.asteriskSurfaceStyle
 
-internal val LocalChromeBackdrop = compositionLocalOf<HazeState?> { null }
 internal val LocalTopBarContent = compositionLocalOf { false }
-
-// Shared by top bars, floating navigation controls, and the no-blur fallback.
-private const val ChromeTransparency = 0.60f
+private val LocalTopBarOverlaps = compositionLocalOf<MutableList<() -> Boolean>?> { null }
 
 @Composable
-internal fun chromeStyle(
-    containerColor: Color = MaterialTheme.colorScheme.surface,
-    tintOpacity: Float = 1f - ChromeTransparency,
-): HazeBlurStyle {
-    val tint = HazeColorEffect.tint(containerColor.copy(alpha = tintOpacity))
-    return HazeBlurStyle {
-        backgroundColor(containerColor)
-        colorEffects(listOf(tint))
-        blurRadius(12.dp)
-        noiseFactor(0f)
-        fallbackColorEffect(tint)
+internal fun TrackTopBarScroll(overlapped: () -> Boolean) {
+    val overlaps = LocalTopBarOverlaps.current ?: return
+    DisposableEffect(overlaps, overlapped) {
+        overlaps.add(overlapped)
+        onDispose { overlaps.remove(overlapped) }
     }
 }
 
-/** Keep each page's backdrop separate so transitions never sample another page. */
 @Composable
 internal fun AsteriskScaffold(
     modifier: Modifier = Modifier,
@@ -103,61 +87,30 @@ internal fun AsteriskScaffold(
     snackbarHost: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     floatingActionButtonPosition: FabPosition = FabPosition.End,
-    containerColor: Color = MaterialTheme.colorScheme.background,
-    contentColor: Color = contentColorFor(containerColor),
+    containerColor: Color = if (LocalView.current.parent is DialogWindowProvider) {
+        MaterialTheme.colorScheme.background
+    } else Color.Transparent,
+    contentColor: Color = contentColorFor(MaterialTheme.colorScheme.background),
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
-    backdrop: HazeState = rememberHazeState(),
     content: @Composable (PaddingValues) -> Unit,
 ) {
     DialogSystemBarAppearance()
-    val style = chromeStyle()
+    val overlaps = remember { mutableStateListOf<() -> Boolean>() }
     Scaffold(
         modifier = modifier,
         topBar = {
-            // Fade the backdrop into the scrolling page without fading the controls.
-            Box(Modifier.fillMaxWidth()) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .layout { measurable, constraints ->
-                            val barHeight = constraints.maxHeight
-                            // Give the fade room below the controls without adding layout padding.
-                            val overlap = if (barHeight == 0) 0 else {
-                                TopBarEdgeFade.roundToPx() - TopBarBottomSpacing.roundToPx()
-                            }
-                            val backdropHeight = barHeight + overlap
-                            val placeable = measurable.measure(
-                                constraints.copy(minHeight = backdropHeight, maxHeight = backdropHeight),
-                            )
-                            layout(placeable.width, barHeight) { placeable.placeRelative(0, 0) }
-                        }
-                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                        .drawWithContent {
-                            drawContent()
-                            val fade = TopBarEdgeFade.toPx().coerceAtMost(size.height / 2f)
-                            if (fade <= 0f) return@drawWithContent
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    0f to Color.Black,
-                                    (size.height - fade) / size.height to Color.Black,
-                                    1f to Color.Transparent,
-                                ),
-                                blendMode = BlendMode.DstIn,
-                            )
-                        }
-                        .clipToBounds()
-                        .hazeBlur(HazeInput.Sources(backdrop), style),
-                )
+            val style = asteriskSurfaceStyle()
+            Box(Modifier.fillMaxWidth().drawBehind {
+                if (overlaps.isEmpty() || overlaps.any { it() }) {
+                    drawRect(style.chromeContainer)
+                }
+            }) {
                 CompositionLocalProvider(LocalTopBarContent provides true) {
                     topBar()
                 }
             }
         },
-        bottomBar = {
-            CompositionLocalProvider(LocalChromeBackdrop provides backdrop) {
-                bottomBar()
-            }
-        },
+        bottomBar = bottomBar,
         snackbarHost = snackbarHost,
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,
@@ -165,11 +118,8 @@ internal fun AsteriskScaffold(
         contentColor = contentColor,
         contentWindowInsets = contentWindowInsets,
     ) { padding ->
-        // Capture content only; including the bars would feed an effect back into itself.
-        Box(
-            modifier = Modifier.fillMaxSize().hazeSource(backdrop),
-        ) {
-            CompositionLocalProvider(LocalChromeBackdrop provides backdrop) {
+        Box(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalTopBarOverlaps provides overlaps) {
                 content(padding)
             }
         }
@@ -210,25 +160,12 @@ internal fun AsteriskTopAppBar(
     }
 }
 
-/** Apply behind content: the no-backdrop fallback blurs the node's own content. */
 @Composable
-internal fun Modifier.chromeBackground(
-    containerColor: Color = MaterialTheme.colorScheme.surface,
-    tintOpacity: Float = 1f - ChromeTransparency,
-): Modifier =
-    hazeBlur(
-        input = LocalChromeBackdrop.current?.let { HazeInput.Sources(it) }
-            ?: HazeInput.Content,
-        style = chromeStyle(containerColor, tintOpacity),
-    )
-
-/** The shared floating glass: shadow, page-backdrop blur and hairline border. */
-@Composable
-internal fun Modifier.floatingChrome(shape: Shape = CircleShape): Modifier =
-    shadow(6.dp, shape)
-        .clip(shape)
-        .chromeBackground()
-        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
+internal fun Modifier.floatingChrome(shape: Shape = CircleShape): Modifier {
+    val style = asteriskSurfaceStyle()
+    val fill = shadow(style.chromeElevation, shape).clip(shape).background(style.chromeContainer)
+    return style.chromeBorder()?.let { fill.border(it, shape) } ?: fill
+}
 
 /** Apply behind action content so its icon and progress remain sharp. */
 @Composable
@@ -237,26 +174,15 @@ internal fun Modifier.floatingActionChrome(
     shape: Shape = CircleShape,
     selectedContainerColor: Color? = null,
 ): Modifier {
-    val colors = MaterialTheme.colorScheme
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) (selectedContainerColor ?: colors.primary) else colors.surface,
+    val style = asteriskSurfaceStyle()
+    val selection by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
         animationSpec = AsteriskMotion.effects(),
         label = "floating-action-container-color",
     )
-    val tintOpacity by animateFloatAsState(
-        targetValue = if (selected) 0.85f else 1f - ChromeTransparency,
-        animationSpec = AsteriskMotion.effects(),
-        label = "floating-action-tint-opacity",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = colors.outlineVariant.copy(alpha = if (selected) 0f else 0.45f),
-        animationSpec = AsteriskMotion.effects(),
-        label = "floating-action-border-color",
-    )
-    return shadow(6.dp, shape)
-        .clip(shape)
-        .chromeBackground(containerColor, tintOpacity)
-        .border(0.5.dp, borderColor, shape)
+    val containerColor = lerp(style.chromeContainer, selectedContainerColor ?: MaterialTheme.colorScheme.primary, selection)
+    val fill = shadow(style.chromeElevation, shape).clip(shape).background(containerColor)
+    return style.chromeBorder(selection)?.let { fill.border(it, shape) } ?: fill
 }
 
 @Composable
@@ -415,6 +341,3 @@ internal fun RowScope.AsteriskFloatingNavigationItem(
 }
 
 internal val TopBarBottomSpacing = 4.dp
-
-/** Height of the soft edge that blends the top bar's blur into the page. */
-private val TopBarEdgeFade = 14.dp

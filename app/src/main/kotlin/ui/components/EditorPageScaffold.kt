@@ -18,8 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.R
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.rememberHazeState
 import ui.layout.EditorListItem
 import ui.layout.EditorListPane
 import ui.layout.pageContentPaddingWithCutout
@@ -61,7 +59,6 @@ internal fun EditorPageScaffold(
     onSearchQueryChange: (String) -> Unit = {},
     searchPlaceholder: String = "",
     searchField: @Composable ((Modifier) -> Unit)? = null,
-    backdrop: HazeState = rememberHazeState(),
     editorPane: EditorPagePane? = null,
     formMaxWidth: Dp? = null,
     content: @Composable (PaddingValues) -> Unit,
@@ -72,7 +69,6 @@ internal fun EditorPageScaffold(
 
     AsteriskScaffold(
         modifier = modifier,
-        backdrop = backdrop,
         topBar = {
             val navigationIcon: @Composable () -> Unit = {
                 IconButton(

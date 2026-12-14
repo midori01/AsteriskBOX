@@ -1602,6 +1602,8 @@
     <string name="settings_personalization_summary">主题、强调色与界面行为</string>
     <string name="settings_theme_color">强调色</string>
     <string name="settings_network_activity_style">网络活动图表</string>
+    <string name="settings_glass_effect">玻璃效果</string>
+    <string name="settings_glass_effect_summary">让卡片和导航栏透出背景</string>
     <string name="settings_navigation_bar_style">导航栏样式</string>
     <string name="settings_quick_settings_tile_long_press">长按控制中心磁贴</string>
     <string name="option_quick_settings_tile_open_app">打开应用</string>

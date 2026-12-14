@@ -6,6 +6,7 @@ package ui.components
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.animateBounds
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +49,7 @@ internal data class AsteriskCompactNavigationTab(
 
 /**
  * Compact bottom navigation: icon-only tabs inside one floating circle of
- * the shared glass (`floatingChrome`), with a `secondaryContainer` glass circle
+ * the shared chrome (`floatingChrome`), with a `secondaryContainer` circle
  * that travels to the selected tab through `animateBounds`, and an optional
  * trailing action sitting beside the pill.
  *
@@ -87,8 +88,6 @@ internal fun AsteriskCompactNavigationBar(
             horizontalArrangement = Arrangement.spacedBy(groupSpacing),
         ) {
             Box {
-                // The shared glass sits on its own layer behind the tabs, as in
-                // the classic bar, so the blur never samples the tabs themselves.
                 Box(Modifier.matchParentSize().floatingChrome())
                 Box(modifier = Modifier.clip(CircleShape).padding(4.dp)) {
                     LookaheadScope {
@@ -105,7 +104,7 @@ internal fun AsteriskCompactNavigationBar(
                                                 boundsTransform = currentBoundsTransform,
                                             )
                                             .clip(CircleShape)
-                                            .chromeBackground(MaterialTheme.colorScheme.secondaryContainer),
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
                                     )
                                 }
                             }

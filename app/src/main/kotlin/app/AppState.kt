@@ -45,6 +45,7 @@ data class AppState(
     val languageMode: Int = LanguageModeSystem,
     val seedIndex: Int = 0,
     val networkActivityStyle: Int = NetworkActivityStyleDotted,
+    val glassEffect: Boolean = true,
     val autoHideNavigationBar: Boolean = false,
     val navigationBarStyle: Int = NavigationBarStyleClassic,
     val quickSettingsTileLongPress: Int = QuickSettingsTileLongPressOpenApp,

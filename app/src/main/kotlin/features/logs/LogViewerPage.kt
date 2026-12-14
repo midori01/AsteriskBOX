@@ -57,6 +57,7 @@ import ui.components.AsteriskActionButton
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskPullToRefreshBox
 import ui.components.AsteriskScaffold
+import ui.components.TrackTopBarScroll
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageReadableWidth
 import ui.layout.pageListPadding
@@ -250,6 +251,7 @@ private fun LogViewerPage(
             indicatorTopPadding = listPadding.calculateTopPadding(),
             modifier = Modifier.pageReadableWidth().fillMaxSize(),
         ) {
+            TrackTopBarScroll { lazyListState.canScrollBackward }
             LazyColumn(
                 state = lazyListState,
                 contentPadding = PaddingValues(

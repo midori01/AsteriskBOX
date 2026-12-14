@@ -28,6 +28,7 @@ import app.R
 import ui.components.AsteriskModalBottomSheet
 import ui.components.sheetBottomInsetPadding
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -85,13 +86,15 @@ private fun OutboundGroupAddMethodOption(
     icon: ImageVector,
     onClick: () -> Unit,
 ) {
+    val style = asteriskSurfaceStyle()
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 76.dp),
         shape = AsteriskShapeTokens.InnerContainer,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = style.cardBorder,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),

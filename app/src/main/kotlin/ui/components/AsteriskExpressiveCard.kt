@@ -37,7 +37,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import ui.theme.AsteriskSurfaceStyle
 import ui.theme.ExpressiveShapeRole
+import ui.theme.asteriskSurfaceStyle
 import ui.theme.expressiveShape
 
 @Composable
@@ -51,23 +53,28 @@ internal fun AsteriskExpressiveCard(
     onLongClickLabel: String? = null,
     hapticFeedbackEnabled: Boolean = true,
     highlightTrigger: Long? = null,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    selectedContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    containerColor: Color = Color.Unspecified,
+    selectedContainerColor: Color = Color.Unspecified,
     border: BorderStroke? = null,
+    style: AsteriskSurfaceStyle = asteriskSurfaceStyle(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val shape = expressiveShape(role)
     val cardModifier = if (onClick == null && onLongClick == null) modifier else modifier.heightIn(min = 48.dp)
     val colors = CardDefaults.cardColors(
-        containerColor = if (selected) selectedContainerColor else containerColor,
+        containerColor = when {
+            selected && selectedContainerColor == Color.Unspecified -> style.cardSelected
+            !selected && containerColor == Color.Unspecified -> style.card
+            else -> style.cardColor(selected, if (selected) selectedContainerColor else containerColor)
+        },
     )
     // The container ramp is only one or two tones wide in dark and light
     // schemes alike, so selection also gets an explicit outline.
     val resolvedBorder = border ?: if (selected) {
         BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
     } else {
-        null
+        style.cardBorder
     }
 
     if (onLongClick != null || highlightTrigger != null) {
