@@ -2,6 +2,7 @@ package features.importing.config
 
 import app.AppState
 import app.CustomResourceFileState
+import app.EndpointResolverFields
 import app.ManagedDirectOutboundTag
 import app.ManagedTagKind
 import app.OutboundGroupState
@@ -28,7 +29,7 @@ import engine.singbox.config.DnsConfigurationServerTypes
 import engine.singbox.config.encodeSingBoxJson
 import engine.singbox.config.parseSingBoxJson
 import features.dns.ManagedFakeIpDnsTag
-import features.endpoint.SingBoxEndpointImporter
+import features.endpoint.usecase.importer.SingBoxEndpointImporter
 import features.importing.ImportIssueReason
 import features.importing.MaxTransientImportDetails
 import features.importing.requireImportCandidateCount
@@ -238,26 +239,27 @@ internal class SingBoxConfigImporter(private val snapshot: AppState, internal va
         optionalReference(label, "detour", source, ::outboundReference)
             .takeUnless { it == ManagedDirectOutboundTag }.orEmpty()
 
-    private fun rewriteDialFields(label: String, content: String): String {
+    private fun rewriteDialFields(
+        label: String,
+        content: String,
+        resolverFields: List<String> = listOf("domain_resolver"),
+    ): String {
         val json = parseSingBoxJson(content)
         val fields = json.toMutableMap()
         json["detour"]?.let {
             val target = dialDetour(label, it.importString() ?: "detour")
             if (target.isEmpty()) fields.remove("detour") else fields["detour"] = JsonPrimitive(target)
         }
-        json["domain_resolver"]?.let {
-            val source = if (it is JsonObject) it["server"].importString() else it.importString()
-            val target = optionalReference(label, "domain_resolver", source ?: "domain_resolver") { tag ->
+        resolverFields.forEach { field ->
+            val value = json[field] ?: return@forEach
+            val source = if (value is JsonObject) value["server"].importString() else value.importString()
+            val target = optionalReference(label, field, source ?: field) { tag ->
                 reference(tag, setOf(ManagedTagKind.DNS_SERVER))
             }
-            if (target.isEmpty()) {
-                fields.remove("domain_resolver")
-            } else {
-                fields["domain_resolver"] = if (it is JsonObject) {
-                    JsonObject(it + ("server" to JsonPrimitive(target)))
-                } else {
-                    JsonPrimitive(target)
-                }
+            when {
+                target.isEmpty() -> fields.remove(field)
+                value is JsonObject -> fields[field] = JsonObject(value + ("server" to JsonPrimitive(target)))
+                else -> fields[field] = JsonPrimitive(target)
             }
         }
         return encodeSingBoxJson(JsonObject(fields))
@@ -520,7 +522,7 @@ internal class SingBoxConfigImporter(private val snapshot: AppState, internal va
                 state.copy(json = rewriteDialFields(source.label, state.json))
             },
             endpoints = snapshot.endpoints.takeUnless { replaceOutbounds }.orEmpty() + endpoints.map { (source, state) ->
-                state.copy(json = rewriteDialFields(source.label, state.json))
+                state.copy(json = rewriteDialFields(source.label, state.json, EndpointResolverFields))
             },
             selectors = snapshot.selectors.takeUnless { replaceOutbounds }.orEmpty() + importedSelectors,
             selectorSelections = snapshot.selectorSelections.takeUnless { replaceOutbounds }.orEmpty(),

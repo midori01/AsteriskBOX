@@ -21,7 +21,7 @@ import kotlinx.serialization.json.putJsonObject
 
 internal val DnsConfigurationMatchFields = setOf("dns_server_address", "dns_search_domain")
 internal val DnsConfigurationServerTypes =
-    setOf("local", "dhcp", "resolved", "tailscale", "openvpn", "openconnect")
+    setOf("local", "dhcp", "resolved", "tailscale", "openvpn", "openconnect", "ikev2")
 
 // State uses the same tag=value1,value2 representation as existing address map matchers.
 internal fun dnsConfigurationEntryTag(entry: String): String = entry.substringBefore('=').trim()

@@ -44,6 +44,8 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     int(KeyNavigationBarStyle, navigationBarStyle)
     int(KeyOutboundListLayout, outboundListLayout)
     int(KeyOutboundListSort, outboundListSort)
+    int(KeyEndpointListLayout, endpointListLayout)
+    int(KeyEndpointListSort, endpointListSort)
     stringList(
         KeyHiddenOutboundGroupSelectorIds,
         outboundGroups

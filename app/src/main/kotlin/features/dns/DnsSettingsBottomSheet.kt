@@ -136,7 +136,7 @@ private val DnsResponseCodes = listOf(
     "BADCOOKIE",
 )
 private val NetworkDnsServerTypes = setOf("udp", "tcp", "tls", "quic", "https", "h3")
-private val EndpointDnsServerTypes = setOf("tailscale", "openconnect", "openvpn")
+private val EndpointDnsServerTypes = setOf("tailscale", "openconnect", "openvpn", "ikev2")
 
 private data class DnsServerEditorState(
     val index: Int?,
@@ -2051,6 +2051,7 @@ private fun dnsServerTypeLabelResource(type: String): Int = when (type) {
     "tailscale" -> R.string.settings_dns_server_type_tailscale
     "openconnect" -> R.string.settings_dns_server_type_openconnect
     "openvpn" -> R.string.settings_dns_server_type_openvpn
+    "ikev2" -> R.string.settings_dns_server_type_ikev2
     "resolved" -> R.string.settings_dns_server_type_resolved
     else -> R.string.common_unknown
 }

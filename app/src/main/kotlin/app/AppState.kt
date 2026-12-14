@@ -56,6 +56,8 @@ data class AppState(
     val outboundListSort: Int = OutboundListSortDefault,
     val endpoints: List<SingBoxEndpointState> = emptyList(),
     val nextEndpointId: Int = 1,
+    val endpointListLayout: Int = OutboundListLayoutAuto,
+    val endpointListSort: Int = OutboundListSortDefault,
     val selectors: List<SingBoxSelectorState> = emptyList(),
     val nextSelectorId: Int = 1,
     val selectorSelections: Map<String, String> = emptyMap(),

@@ -305,6 +305,7 @@ internal fun DnsManagementPage(
                 "tailscale" to selectableDnsEndpoints(appState, "tailscale"),
                 "openconnect" to selectableDnsEndpoints(appState, "openconnect"),
                 "openvpn" to selectableDnsEndpoints(appState, "openvpn"),
+                "ikev2" to selectableDnsEndpoints(appState, "ikev2"),
             ),
             onDraftChange = { dnsSettingsDraft = it },
             onDismissRequest = { showDnsSettings = false },

@@ -112,6 +112,7 @@ val SupportedSingBoxEndpointTypes = listOf(
     "openconnect",
     "openvpn-client",
     "masque-client",
+    "ikev2-client",
 )
 
 @Stable
@@ -373,6 +374,7 @@ val SingBoxDnsServerTypes = listOf(
     "tailscale",
     "openconnect",
     "openvpn",
+    "ikev2",
     "resolved",
 )
 
@@ -664,4 +666,4 @@ fun customResourceFileNameOrNull(value: String): String? {
 private fun Char.isResourceFileNameChar(): Boolean =
     code >= 32 && this != '/' && this != '\\'
 
-private val EndpointBackedDnsServerTypes = setOf("tailscale", "openconnect", "openvpn")
+private val EndpointBackedDnsServerTypes = setOf("tailscale", "openconnect", "openvpn", "ikev2")

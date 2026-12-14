@@ -173,9 +173,6 @@ internal object SingBoxDeprecatedConfigValidator {
     }
 }
 
-private fun jsonPointerToken(value: String): String =
-    value.replace("~", "~0").replace("/", "~1")
-
 private val AllowedExperimentalFields = setOf(
     "cache_file",
     "urltest_unified_delay",

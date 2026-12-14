@@ -1,10 +1,13 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-package features.endpoint
+package features.endpoint.usecase.importer
 
-import utils.requireIntIn
+import engine.network.isIpv4Address
 import engine.singbox.config.SingBoxJson
+import features.endpoint.model.EndpointImportFormat
+import features.endpoint.model.ImportedSingBoxEndpoint
+import features.endpoint.model.RecognizedEndpointImport
 import features.importing.ImportIssue
 import features.importing.ImportIssueReason
 import features.importing.ImportIssueSeverity
@@ -16,6 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import utils.requireIntIn
 import utils.requireSecondsDuration
 
 internal object OpenVpnEndpointParser {
@@ -125,8 +129,7 @@ private fun parseOpenVpn(content: String): ImportOutcome<ImportedSingBoxEndpoint
         "OpenVPN client certificate and private key must both be inline"
     }
     val authLines = parsed.blocks["auth-user-pass"].orEmpty()
-        .filter(String::isNotBlank)
-    require(authLines.size <= 2) { "Inline OpenVPN authentication is malformed" }
+    require(authLines.isEmpty() || authLines.size == 2 && authLines.none(String::isEmpty)) { "Inline OpenVPN authentication is malformed" }
     val controlBlocks = listOf("tls-auth", "tls-crypt", "tls-crypt-v2")
         .filter { parsed.blocks[it] != null }
     require(controlBlocks.size <= 1) { "Multiple OpenVPN TLS control keys are not supported" }
@@ -229,7 +232,7 @@ private fun parseOpenVpn(content: String): ImportOutcome<ImportedSingBoxEndpoint
             }
         }
         directive("fragment")?.let { item ->
-            put("fragment", item.singleInt("OpenVPN fragment", 1, 65_535))
+            put("fragment", item.singleInt("OpenVPN fragment", 68, 65_535))
         }
         directive("tun-mtu")?.let { item ->
             put("mtu", item.singleInt("OpenVPN tun-mtu", 1, 65_535))
@@ -249,12 +252,19 @@ private fun parseOpenVpn(content: String): ImportOutcome<ImportedSingBoxEndpoint
             put("route_no_pull", true)
         }
         val routes = directives("route").map { item ->
-            require(item.arguments.size in 1..4) { "OpenVPN route is malformed" }
-            item.arguments.joinToString(" ")
+            require(item.arguments.size in 1..2) { "OpenVPN per-route gateways and metrics are unsupported" }
+            val address = item.arguments.first()
+            val mask = item.arguments.getOrNull(1) ?: "255.255.255.255"
+            require(isIpv4Address(address) && isIpv4Address(mask)) { "Invalid OpenVPN route address or mask" }
+            val bits = mask.split('.').joinToString("") { it.toInt().toString(2).padStart(8, '0') }
+            require("01" !in bits) { "Non-contiguous OpenVPN route mask" }
+            "$address/${bits.count { it == '1' }}"
         }
         if (routes.isNotEmpty()) put("routes", JsonArray(routes.map(::JsonPrimitive)))
-        directive("route-gateway")?.arguments?.firstOrNull()
-            ?.let { put("route_gateway", it) }
+        directive("route-gateway")?.singleArgument("OpenVPN route gateway")?.let {
+            require(isIpv4Address(it)) { "OpenVPN route gateway must be an IPv4 address" }
+            put("route_gateway", it)
+        }
         directive("route-metric")?.let { item ->
             put("route_metric", item.singleInt("OpenVPN route metric", 0, Int.MAX_VALUE))
         }
@@ -362,14 +372,14 @@ private fun tokenizeOpenVpn(content: String): ParsedOpenVpn {
     return ParsedOpenVpn(directives, blocks)
 }
 
-private fun normalizeOpenVpnNetwork(value: String): String = when {
-    value.lowercase().startsWith("udp") -> "udp"
-    value.lowercase().startsWith("tcp") -> "tcp"
+private fun normalizeOpenVpnNetwork(value: String): String = when (val network = value.lowercase()) {
+    "udp", "udp4", "udp6", "tcp", "tcp4", "tcp6" -> network
+    "tcp-client", "tcp4-client", "tcp6-client" -> network.removeSuffix("-client")
     else -> error("Unsupported OpenVPN transport")
 }
 
 private fun normalizeOpenVpnFingerprint(value: String): String {
-    val normalized = value.substringAfter(':', value).replace(":", "").lowercase()
+    val normalized = value.lowercase().removePrefix("sha256:").removePrefix("sha-256:").replace(":", "")
     require(normalized.matches(Regex("[0-9a-f]{64}"))) {
         "OpenVPN peer fingerprint is invalid"
     }

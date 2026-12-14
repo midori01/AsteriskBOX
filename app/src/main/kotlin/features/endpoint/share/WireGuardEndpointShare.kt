@@ -1,9 +1,11 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-package features.endpoint
+package features.endpoint.share
 
 import engine.singbox.config.SingBoxJson
+import features.endpoint.usecase.importer.WireGuardEndpointParser
+import features.endpoint.usecase.importer.normalizedWireGuardKey
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import utils.ShareUriEndpoint
