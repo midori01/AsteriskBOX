@@ -38,7 +38,7 @@ internal fun dnsServerFieldLayout(serverType: String): DnsServerFieldLayout =
         )
         "dhcp" -> DnsServerFieldLayout(DnsServerFieldKind.Dhcp)
         "mdns" -> DnsServerFieldLayout(DnsServerFieldKind.Mdns)
-        "tailscale", "openconnect", "openvpn" ->
+        "tailscale", "openconnect", "openvpn", "ikev2" ->
             DnsServerFieldLayout(DnsServerFieldKind.Endpoint)
         "resolved" -> DnsServerFieldLayout(DnsServerFieldKind.Resolved)
         else -> DnsServerFieldLayout(DnsServerFieldKind.None)

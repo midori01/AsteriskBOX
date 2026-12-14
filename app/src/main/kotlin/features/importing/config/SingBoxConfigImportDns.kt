@@ -23,7 +23,7 @@ import kotlinx.serialization.json.JsonObject
 private val DnsTlsTypes = setOf("tls", "quic", "https", "h3")
 private val DnsHttpTypes = setOf("https", "h3")
 private val DnsNetworkTypes = setOf("udp", "tcp") + DnsTlsTypes
-private val DnsEndpointTypes = setOf("tailscale", "openconnect", "openvpn")
+private val DnsEndpointTypes = setOf("tailscale", "openconnect", "openvpn", "ikev2")
 private val DnsScalars = setOf(
     "final", "strategy", "cache_capacity", "optimistic", "disable_cache", "disable_expire", "timeout", "client_subnet",
 )

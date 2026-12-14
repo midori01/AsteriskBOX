@@ -1,10 +1,10 @@
 // Copyright 2026, AsteriskBOX contributors
 // SPDX-License-Identifier: GPL-3.0
 
-package features.endpoint
+package features.endpoint.usecase.importer
 
-import utils.requireIntIn
 import engine.singbox.config.SingBoxJson
+import features.endpoint.model.ImportedSingBoxEndpoint
 import features.importing.ImportIssueReason
 import features.importing.ImportOutcome
 import java.net.URI
@@ -13,14 +13,21 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import utils.requireIntIn
 import utils.requireSecondsDuration
+
+private class UnsafeOpenConnectOption(message: String) : IllegalArgumentException(message)
 
 internal object OpenConnectEndpointParser {
     fun parseOutcomeOrNull(content: String): ImportOutcome<ImportedSingBoxEndpoint>? {
         if (!looksLikeOpenConnect(content)) return null
         return runCatching { parseOpenConnect(content) }.getOrElse { error ->
             endpointImportFailure(
-                reason = ImportIssueReason.UNSAFE_EXTERNAL_REFERENCE,
+                reason = if (error is UnsafeOpenConnectOption) {
+                    ImportIssueReason.UNSAFE_EXTERNAL_REFERENCE
+                } else {
+                    ImportIssueReason.INVALID_FIELD
+                },
                 message = error.message ?: "Invalid OpenConnect configuration",
             )
         }
@@ -29,8 +36,8 @@ internal object OpenConnectEndpointParser {
 
 private fun looksLikeOpenConnect(content: String): Boolean =
     content.lineSequence().map(String::trim).any { line ->
-        val key = line.substringBefore('=').substringBefore(' ').lowercase().removePrefix("--")
-        key in OpenConnectRecognitionOptions || line.startsWith("openconnect ")
+        val key = line.takeWhile { it != '=' && !it.isWhitespace() }.lowercase().removePrefix("--")
+        key in OpenConnectRecognitionOptions || key == "openconnect"
     }
 
 private fun parseOpenConnect(content: String): ImportOutcome<ImportedSingBoxEndpoint> {
@@ -38,21 +45,26 @@ private fun parseOpenConnect(content: String): ImportOutcome<ImportedSingBoxEndp
         .map(String::trim)
         .filter { it.isNotBlank() && !it.startsWith('#') && !it.startsWith(';') }
         .map { line ->
-            require(!line.startsWith("openconnect ") && !line.startsWith("#!")) {
-                "OpenConnect shell wrappers are not supported"
+            val separator = line.indexOfFirst { it == '=' || it.isWhitespace() }.takeIf { it >= 0 } ?: line.length
+            val name = line.substring(0, separator).lowercase().removePrefix("--")
+            if (name == "openconnect") throw UnsafeOpenConnectOption("OpenConnect shell wrappers are not supported")
+            val rest = line.substring(separator)
+            val value = when {
+                rest.startsWith('=') -> rest.substring(1).trimStart()
+                else -> {
+                    val trimmed = rest.trimStart()
+                    if (trimmed == "=" || (trimmed.startsWith('=') && trimmed[1].isWhitespace())) {
+                        trimmed.substring(1).trimStart()
+                    } else {
+                        trimmed
+                    }
+                }
             }
-            val separator = line.indexOf('=').takeIf { it > 0 }
-                ?: line.indexOfFirst(Char::isWhitespace).takeIf { it > 0 }
-                ?: line.length
-            val name = line.substring(0, separator).trim().lowercase().removePrefix("--")
-            val value = line.substring(separator).trimStart('=', ' ', '\t').trim()
             name to value
         }
         .toList()
     val unsafe = options.firstOrNull { it.first in OpenConnectUnsafeOptions }
-    require(unsafe == null) {
-        "Unsafe OpenConnect option is not supported: ${unsafe?.first}"
-    }
+    if (unsafe != null) throw UnsafeOpenConnectOption("Unsafe OpenConnect option is not supported: ${unsafe.first}")
     val mutations = ignoredEndpointOptionMutations(
         profile = "OpenConnect",
         optionNames = options

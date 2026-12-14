@@ -40,6 +40,7 @@ internal fun String.displaySingBoxProtocolName(compact: Boolean = false): String
         "anytls", "any-tls" -> "AnyTLS"
         "masque", "masque-client" -> "MASQUE"
         "openvpn", "open-vpn", "openvpn-client" -> "OpenVPN"
+        "ikev2", "ikev2-client" -> "IKEv2"
         "openconnect", "open-connect" -> "OpenConnect"
         "tailscale" -> "Tailscale"
         "trusttunnel", "trust-tunnel" -> "TrustTunnel"

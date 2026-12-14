@@ -111,6 +111,7 @@ val SupportedSingBoxEndpointTypes = listOf(
     "openconnect",
     "openvpn-client",
     "masque-client",
+    "ikev2-client",
 )
 
 @Stable
@@ -369,7 +370,7 @@ internal object DnsRuleNetworkSerializer : JsonTransformingSerializer<List<Strin
         }
 }
 
-internal val EndpointBackedDnsServerTypes = setOf("tailscale", "openconnect", "openvpn")
+internal val EndpointBackedDnsServerTypes = setOf("tailscale", "openconnect", "openvpn", "ikev2")
 internal val NetworkDnsServerTypes = setOf("udp", "tcp", "tls", "quic", "https", "h3")
 
 val SingBoxDnsServerTypes = listOf(
@@ -387,6 +388,7 @@ val SingBoxDnsServerTypes = listOf(
     "tailscale",
     "openconnect",
     "openvpn",
+    "ikev2",
     "resolved",
 )
 

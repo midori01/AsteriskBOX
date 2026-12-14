@@ -45,6 +45,8 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     int(KeyQuickSettingsTileLongPress, quickSettingsTileLongPress)
     int(KeyOutboundListLayout, outboundListLayout)
     int(KeyOutboundListSort, outboundListSort)
+    int(KeyEndpointListLayout, endpointListLayout)
+    int(KeyEndpointListSort, endpointListSort)
     stringList(
         KeyHiddenOutboundGroupSelectorIds,
         outboundGroups

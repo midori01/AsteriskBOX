@@ -59,6 +59,8 @@ internal data class AppBackupSettings(
     val quickSettingsTileLongPress: Int = BackupDefaults.quickSettingsTileLongPress,
     val outboundListLayout: Int = BackupDefaults.outboundListLayout,
     val outboundListSort: Int = BackupDefaults.outboundListSort,
+    val endpointListLayout: Int = BackupDefaults.endpointListLayout,
+    val endpointListSort: Int = BackupDefaults.endpointListSort,
     val selectorSelections: Map<String, String> = BackupDefaults.selectorSelections,
     val routeAutoDetectInterface: Boolean = BackupDefaults.routeAutoDetectInterface,
     val routeOverrideAndroidVpn: Boolean = BackupDefaults.routeOverrideAndroidVpn,

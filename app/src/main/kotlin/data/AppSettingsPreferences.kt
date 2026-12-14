@@ -75,6 +75,11 @@ internal class AppSettingsPreferences(
                 defaults.outboundListLayout,
             ),
             outboundListSort = preferences.getInt(KeyOutboundListSort, defaults.outboundListSort),
+            endpointListLayout = preferences.getInt(
+                KeyEndpointListLayout,
+                defaults.endpointListLayout,
+            ),
+            endpointListSort = preferences.getInt(KeyEndpointListSort, defaults.endpointListSort),
             selectorSelections = preferences.getStringMap(
                 KeySelectorSelections,
                 defaults.selectorSelections,
@@ -428,6 +433,8 @@ internal const val KeyQuickSettingsTileLongPress = "quick_settings_tile_long_pre
 private const val KeySubscriptionHwid = "subscription_hwid"
 internal const val KeyOutboundListLayout = "outbound_list_layout"
 internal const val KeyOutboundListSort = "outbound_list_sort"
+internal const val KeyEndpointListLayout = "endpoint_list_layout"
+internal const val KeyEndpointListSort = "endpoint_list_sort"
 internal const val KeyHiddenOutboundGroupSelectorIds = "hidden_outbound_group_selector_ids"
 internal const val KeySelectorSelections = "selector_selections"
 internal const val KeyRouteAutoDetectInterface = "route_auto_detect_interface"

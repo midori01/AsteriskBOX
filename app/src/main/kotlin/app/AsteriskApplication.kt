@@ -20,6 +20,9 @@ import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import features.outbound.usecase.parseOutboundImportContent
 import features.outbound.usecase.importer.singBoxOutboundConfigFormatter
 import features.outbound.runtime.AndroidOutboundPinger
+import features.endpoint.list.EndpointListProjectionCache
+import features.endpoint.runtime.AndroidEndpointPinger
+import features.endpoint.runtime.EndpointPingRuntimeRepository
 import features.outbound.list.OutboundListProjectionCache
 import features.outbound.usecase.OutboundCommandResult
 import features.outbound.runtime.OutboundPingRuntimeRepository
@@ -94,6 +97,15 @@ class AsteriskApplication : Application(), SingletonImageLoader.Factory {
     }
     internal val outboundListProjectionCache: OutboundListProjectionCache by lazy {
         OutboundListProjectionCache()
+    }
+    internal val endpointPingRuntime: EndpointPingRuntimeRepository by lazy {
+        EndpointPingRuntimeRepository(
+            scope = appScope,
+            pinger = AndroidEndpointPinger(),
+        )
+    }
+    internal val endpointListProjectionCache: EndpointListProjectionCache by lazy {
+        EndpointListProjectionCache()
     }
     internal val stateStore: AndroidAppStateStore by lazy {
         AndroidAppStateStore.get(applicationContext)

@@ -2004,6 +2004,7 @@ private fun dnsServerTypeLabelResource(type: String): Int = when (type) {
     "tailscale" -> R.string.settings_dns_server_type_tailscale
     "openconnect" -> R.string.settings_dns_server_type_openconnect
     "openvpn" -> R.string.settings_dns_server_type_openvpn
+    "ikev2" -> R.string.settings_dns_server_type_ikev2
     "resolved" -> R.string.settings_dns_server_type_resolved
     else -> R.string.common_unknown
 }

@@ -58,6 +58,7 @@ internal fun AsteriskNoWrapTextField(
     minLines: Int = 1,
     maxLines: Int = Int.MAX_VALUE,
     shape: Shape = AsteriskShapeTokens.InnerContainer,
+    enabled: Boolean = true,
 ) {
     val state = rememberTextFieldState(value)
     val currentValue by rememberUpdatedState(value)
@@ -75,6 +76,7 @@ internal fun AsteriskNoWrapTextField(
     AsteriskNoWrapTextField(
         state = state,
         modifier = modifier,
+        enabled = enabled,
         label = label,
         placeholder = placeholder,
         supportingText = supportingText,

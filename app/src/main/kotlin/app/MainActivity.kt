@@ -79,6 +79,11 @@ class MainActivity : ComponentActivity() {
             appString(R.string.error_outbound_group_share_file_creator_missing)
         },
     )
+    private val endpointShareFileCreator = AndroidDocumentLauncher<String>(
+        missingLauncherMessage = {
+            appString(R.string.error_endpoint_share_file_creator_missing)
+        },
+    )
     private val startupPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {}
@@ -132,6 +137,12 @@ class MainActivity : ComponentActivity() {
         outboundShareFileCreator.complete(uri)
     }
 
+    private val endpointShareFileCreatorLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        endpointShareFileCreator.complete(uri)
+    }
+
     private fun requestConnectionOverlayPermission(): Boolean {
         if (overlayPermissionPending) return true
         overlayPermissionPending = true
@@ -183,6 +194,9 @@ class MainActivity : ComponentActivity() {
         }
         outboundShareFileCreator.registerLauncher { fileName ->
             outboundShareFileCreatorLauncher.launch(fileName)
+        }
+        endpointShareFileCreator.registerLauncher { fileName ->
+            endpointShareFileCreatorLauncher.launch(fileName)
         }
         showAppContent()
         requestStartupPermissions()
@@ -295,6 +309,7 @@ class MainActivity : ComponentActivity() {
         logFileCreator.registerLauncher(null)
         backupFileCreator.registerLauncher(null)
         outboundShareFileCreator.registerLauncher(null)
+        endpointShareFileCreator.registerLauncher(null)
         super.onDestroy()
     }
 
@@ -328,6 +343,7 @@ class MainActivity : ComponentActivity() {
                 backupFileCreator = backupFileCreator::request,
                 logFileCreator = logFileCreator::request,
                 outboundShareFileCreator = outboundShareFileCreator::request,
+                endpointShareFileCreator = endpointShareFileCreator::request,
                 requestConnectionOverlayPermission = ::requestConnectionOverlayPermission,
             )
         }

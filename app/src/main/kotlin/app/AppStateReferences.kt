@@ -378,6 +378,7 @@ internal fun SingBoxEndpointState.withCanonicalManagedReferences(
             tag = tag,
             resolve = resolve,
             includeSelectorFields = false,
+            endpoint = true,
         ).encoded(),
     )
 }
@@ -386,10 +387,13 @@ private fun JsonObject.withCanonicalManagedReferences(
     tag: String,
     resolve: (String) -> String,
     includeSelectorFields: Boolean,
+    endpoint: Boolean = false,
 ): JsonObject = JsonObject(
     toMutableMap().apply {
         put("tag", JsonPrimitive(tag))
+        if (endpoint) rewriteEndpointResolvers(resolve)
         CanonicalJsonReferenceFields.forEach { field ->
+            if (endpoint && field == "domain_resolver") return@forEach
             val value = (get(field) as? JsonPrimitive)?.contentOrNull ?: return@forEach
             put(field, JsonPrimitive(resolve(value)))
         }
@@ -424,6 +428,7 @@ internal fun selectableDnsEndpoints(
         "tailscale" -> "tailscale"
         "openconnect" -> "openconnect"
         "openvpn" -> "openvpn-client"
+        "ikev2" -> "ikev2-client"
         else -> return emptyList()
     }
     return state.endpoints
@@ -692,12 +697,21 @@ internal fun List<SingBoxEndpointState>.replaceEndpointManagedReference(
     endpoint.copy(json = json)
 }
 
-internal fun List<SingBoxEndpointState>.clearUnavailableEndpointManagedReferences(
-    field: String,
-    availableTags: Set<String>,
-): List<SingBoxEndpointState> = map { endpoint ->
-    val json = endpoint.json.clearUnavailableReference(field, availableTags) ?: return@map endpoint
-    endpoint.copy(json = json)
+internal val EndpointResolverFields = listOf("domain_resolver", "inner_domain_resolver")
+
+internal fun MutableMap<String, JsonElement>.rewriteEndpointResolvers(resolve: (String) -> String?) {
+    EndpointResolverFields.forEach { field ->
+        val value = get(field) ?: return@forEach
+        val server = if (value is JsonObject) value["server"] else value
+        val tag = (server as? JsonPrimitive)?.contentOrNull
+        val replacement = tag?.let(resolve)
+        when {
+            replacement.isNullOrBlank() -> remove(field)
+            replacement == tag -> Unit
+            value is JsonObject -> put(field, value.withReference("server", replacement))
+            else -> put(field, JsonPrimitive(replacement))
+        }
+    }
 }
 
 internal fun AppState.dnsConfigurationServerTags(): Set<String> =
@@ -740,10 +754,12 @@ internal fun AppState.withPrunedDnsServerReferences(): AppState {
             field = "domain_resolver",
             availableTags = availableTags,
         ),
-        endpoints = endpoints.clearUnavailableEndpointManagedReferences(
-            field = "domain_resolver",
-            availableTags = availableTags,
-        ),
+        endpoints = endpoints.map { endpoint ->
+            val root = endpoint.jsonObject() ?: return@map endpoint
+            val updated = root.toMutableMap()
+            updated.rewriteEndpointResolvers { it.takeIf(availableTags::contains) }
+            if (updated == root) endpoint else endpoint.copy(json = JsonObject(updated).encoded())
+        },
         dnsRules = dnsRules.map { rule ->
             rule.updateManagedMatchReferences("preferred_by") { tag ->
                 tag.takeIf(preferredByTags::contains)
@@ -1403,7 +1419,9 @@ private val CanonicalDnsReferenceFields =
     setOf(SingBoxInboundField, SingBoxRuleSetField, "preferred_by", SingBoxMatchResponseField)
 private val DnsActionsWithManagedServer = setOf("route", "evaluate")
 private val PreferredByDnsServerTypes =
-    setOf("hosts", "local", "mdns", "tailscale", "openconnect", "openvpn", "resolved")
+    setOf("hosts", "local", "mdns", "tailscale", "openconnect", "openvpn", "ikev2", "resolved")
+private val PreferredByRouteEndpointTypes =
+    setOf("tailscale", "wireguard", "openconnect", "openvpn-client", "ikev2-client", "masque-client", "bridge")
 
 private fun MutableMap<String, String>.putVisibleRemarks(tag: String, remarks: String) {
     remarks.trim()
