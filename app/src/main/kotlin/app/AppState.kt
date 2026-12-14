@@ -65,10 +65,6 @@ data class AppState(
     val selectorSelections: Map<String, String> = emptyMap(),
     val routeAutoDetectInterface: Boolean = true,
     val routeOverrideAndroidVpn: Boolean = false,
-    val routeDefaultNetworkStrategy: String = "",
-    val routeDefaultNetworkTypes: List<String> = emptyList(),
-    val routeDefaultFallbackNetworkTypes: List<String> = emptyList(),
-    val routeDefaultFallbackDelay: String = "",
     val routeFindProcess: Boolean = true,
     val routeFinal: String = "",
     val routeRules: List<SingBoxRouteRuleState> = DefaultSingBoxRouteRules,
@@ -249,10 +245,6 @@ internal fun AppState.runtimeConfigChangedFrom(previous: AppState): Boolean {
         routeDefaultDomainResolver != previous.routeDefaultDomainResolver ||
         routeAutoDetectInterface != previous.routeAutoDetectInterface ||
         routeOverrideAndroidVpn != previous.routeOverrideAndroidVpn ||
-        routeDefaultNetworkStrategy != previous.routeDefaultNetworkStrategy ||
-        routeDefaultNetworkTypes != previous.routeDefaultNetworkTypes ||
-        routeDefaultFallbackNetworkTypes != previous.routeDefaultFallbackNetworkTypes ||
-        routeDefaultFallbackDelay != previous.routeDefaultFallbackDelay ||
         routeFindProcess != previous.routeFindProcess ||
         routeRules != previous.routeRules ||
         dnsFinal != previous.dnsFinal ||

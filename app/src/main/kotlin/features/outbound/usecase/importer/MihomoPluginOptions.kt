@@ -15,8 +15,8 @@ internal fun Map<*, *>.shadowsocksPluginOptions(plugin: String): String {
     require(map("headers").isEmpty())
     val tls = bool("tls")
     if (tls) {
-        require(!bool("skip-cert-verify") && clientFingerprint(reality = false).isBlank())
-        require(listOf("fingerprint", "certificate", "private-key").none { stringOrEmpty(it).isNotBlank() })
+        require(!bool("skip-cert-verify"))
+        require(listOf("fingerprint", "client-fingerprint", "certificate", "private-key").none { stringOrEmpty(it).isNotBlank() })
     }
     return buildList {
         add("mode=websocket")

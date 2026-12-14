@@ -4,7 +4,6 @@
 package features.outbound.editor
 
 import androidx.annotation.StringRes
-import app.SingBoxRouteNetworkTypes
 
 internal enum class OutboundFieldKind {
     TEXT,
@@ -295,23 +294,6 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.ech.enabled"),
             ),
         ),
-        outboundField("tls.reality.enabled", "Reality", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
-        outboundField(
-            "tls.reality.public_key",
-            "Reality public key",
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.reality.enabled"),
-            ),
-        ),
-        outboundField(
-            "tls.reality.short_id",
-            "Reality short ID",
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.reality.enabled"),
-            ),
-        ),
     )
 
     private fun transportFields() = listOf(
@@ -355,12 +337,12 @@ internal object OutboundEditorRegistry {
             "transport.max_early_data",
             "Maximum early data",
             OutboundFieldKind.INTEGER,
-            conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws", "httpupgrade"))),
+            conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws"))),
         ),
         outboundField(
             "transport.early_data_header_name",
             "Early data header",
-            conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws", "httpupgrade"))),
+            conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws"))),
         ),
         outboundField(
             "transport.service_name",
@@ -376,12 +358,6 @@ internal object OutboundEditorRegistry {
             "transport.ping_timeout",
             "Ping timeout",
             conditions = listOf(OutboundFieldCondition("transport.type", setOf("http", "grpc"))),
-        ),
-        outboundField(
-            "transport.permit_without_stream",
-            "Permit without stream",
-            OutboundFieldKind.BOOLEAN,
-            conditions = listOf(OutboundFieldCondition("transport.type", setOf("grpc"))),
         ),
     )
 
@@ -482,23 +458,6 @@ internal object OutboundEditorRegistry {
         outboundField("tcp_keep_alive_interval", "TCP keep-alive interval"),
         outboundField("udp_fragment", "UDP fragmentation", OutboundFieldKind.BOOLEAN),
         outboundField("domain_resolver", "Domain resolver", OutboundFieldKind.REFERENCE),
-        outboundSelect(
-            "network_strategy",
-            "Network strategy",
-            listOf("", "default", "hybrid", "fallback"),
-        ),
-        outboundField(
-            "network_type",
-            "Network types",
-            OutboundFieldKind.MULTI_SELECT,
-            options = SingBoxRouteNetworkTypes,
-        ),
-        outboundField(
-            "fallback_network_type",
-            "Fallback network types",
-            OutboundFieldKind.MULTI_SELECT,
-            options = SingBoxRouteNetworkTypes,
-        ),
         outboundField("fallback_delay", "Fallback delay"),
     )
 

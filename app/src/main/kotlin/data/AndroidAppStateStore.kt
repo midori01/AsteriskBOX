@@ -11,6 +11,7 @@ import app.withCompatibleProxyAppListMode
 import app.AppState
 import app.requiresManagedTagCanonicalization
 import app.withCanonicalManagedTagReferences
+import app.withoutCoreUnsupported
 import app.withSettledConfigRestart
 import features.logs.AndroidAppLogger
 import features.resources.withInitializedBundledRuleSets
@@ -214,7 +215,9 @@ class AndroidAppStateStore private constructor(
             } else {
                 settings.withCanonicalManagedTagReferences()
             }
-            val initialized = previous.withInitializedBundledRuleSets().withCompatibleProxyAppListMode()
+            val initialized = previous.withoutCoreUnsupported()
+                .withInitializedBundledRuleSets()
+                .withCompatibleProxyAppListMode()
             // Persist the records, references and marker in one Room transaction before exposing them.
             // Otherwise, a process death after deletion could cause defaults to be seeded again.
             if (initialized !== previous) {

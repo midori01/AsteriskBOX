@@ -92,22 +92,6 @@ internal class AppSettingsPreferences(
                 KeyRouteOverrideAndroidVpn,
                 defaults.routeOverrideAndroidVpn,
             ),
-            routeDefaultNetworkStrategy = preferences.getString(
-                KeyRouteDefaultNetworkStrategy,
-                defaults.routeDefaultNetworkStrategy,
-            ) ?: defaults.routeDefaultNetworkStrategy,
-            routeDefaultNetworkTypes = preferences.getStringList(
-                KeyRouteDefaultNetworkTypes,
-                defaults.routeDefaultNetworkTypes,
-            ),
-            routeDefaultFallbackNetworkTypes = preferences.getStringList(
-                KeyRouteDefaultFallbackNetworkTypes,
-                defaults.routeDefaultFallbackNetworkTypes,
-            ),
-            routeDefaultFallbackDelay = preferences.getString(
-                KeyRouteDefaultFallbackDelay,
-                defaults.routeDefaultFallbackDelay,
-            ) ?: defaults.routeDefaultFallbackDelay,
             routeFindProcess = preferences.getBoolean(
                 KeyRouteFindProcess,
                 defaults.routeFindProcess,
@@ -439,10 +423,6 @@ internal const val KeyHiddenOutboundGroupSelectorIds = "hidden_outbound_group_se
 internal const val KeySelectorSelections = "selector_selections"
 internal const val KeyRouteAutoDetectInterface = "route_auto_detect_interface"
 internal const val KeyRouteOverrideAndroidVpn = "route_override_android_vpn"
-internal const val KeyRouteDefaultNetworkStrategy = "route_default_network_strategy"
-internal const val KeyRouteDefaultNetworkTypes = "route_default_network_types"
-internal const val KeyRouteDefaultFallbackNetworkTypes = "route_default_fallback_network_types"
-internal const val KeyRouteDefaultFallbackDelay = "route_default_fallback_delay"
 internal const val KeyRouteFindProcess = "route_find_process"
 internal const val KeyRouteFinal = "route_final"
 internal const val KeyRunMode = "run_mode"

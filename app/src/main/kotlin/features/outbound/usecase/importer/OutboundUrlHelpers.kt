@@ -140,7 +140,7 @@ internal fun extractBracketAwareHost(authority: String?): String? {
 internal fun defaultPort(scheme: String): Int = when (scheme) {
     "http" -> 80
     "socks", "socks4", "socks4a", "socks5", "socks5h" -> 1080
-    "anytls", "tuic", "https", "hysteria2", "hy2", "naive", "naive+https", "naive+quic" -> 443
+    "anytls", "tuic", "https", "hysteria2", "hy2" -> 443
     "ssh" -> 22
     else -> -1
 }
@@ -162,35 +162,6 @@ internal fun Map<String, List<String>>.allValues(vararg names: String): List<Str
     entries
         .filter { entry -> names.any { name -> entry.key.equals(name, ignoreCase = true) } }
         .flatMap { entry -> entry.value }
-
-internal fun Map<String, List<String>>.naiveBoolean(
-    label: String,
-    vararg names: String,
-): Boolean? {
-    val values = allValues(*names)
-    if (values.isEmpty()) return null
-    val parsed = values.map { value ->
-        when {
-            value == "1" || value.equals("true", ignoreCase = true) -> true
-            value == "0" || value.equals("false", ignoreCase = true) -> false
-            else -> throw IllegalArgumentException("Naive URL $label is invalid")
-        }
-    }
-    require(parsed.distinct().size == 1) {
-        "Naive URL $label has conflicting values"
-    }
-    return parsed.first()
-}
-
-internal fun Map<String, List<String>>.naiveUdpOverTcpVersion(): Int? {
-    val values = allValues("udp-over-tcp-version", "udp_over_tcp_version")
-    if (values.isEmpty()) return null
-    require(values.size == 1) {
-        "Naive URL UDP over TCP version must be specified once"
-    }
-    return values.single().toIntOrNull()?.takeIf { it in 1..2 }
-        ?: throw IllegalArgumentException("Naive URL UDP over TCP version is invalid")
-}
 
 internal fun Map<String, List<String>>.intOrZero(vararg names: String): Int =
     param(*names).filter(Char::isDigit).toIntOrNull() ?: 0

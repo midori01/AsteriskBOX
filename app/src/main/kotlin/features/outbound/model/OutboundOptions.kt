@@ -12,13 +12,11 @@ import utils.stringOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-internal val NaiveQuicCongestionControls = listOf("", "bbr", "bbr2", "cubic", "reno")
 internal val VmessEncryptionMethods = listOf("auto", "none", "zero", "aes-128-gcm", "chacha20-poly1305")
 
 internal val SupportedSingBoxProxyOutboundTypes = linkedSetOf(
     "socks",
     "http",
-    "naive",
     "shadowsocks",
     "vmess",
     "trojan",
