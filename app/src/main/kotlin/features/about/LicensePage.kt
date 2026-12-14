@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import ui.icons.AsteriskIcons as Icons
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import ui.layout.pageListPadding
 import ui.layout.SingleColumnPageMaxWidth
 import ui.layout.singleColumnPageWidth
 import ui.components.AsteriskContentHeader
+import ui.components.TrackTopBarScroll
 
 private sealed interface LicenseLoadState {
     data object Loading : LicenseLoadState
@@ -100,7 +102,10 @@ fun LicensePage(
                 isWideScreen = isWideScreen,
             ),
         )
+        val listState = rememberLazyListState()
+        TrackTopBarScroll { listState.canScrollBackward }
         LazyColumn(
+            state = listState,
             modifier = Modifier.singleColumnPageWidth(),
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(10.dp),

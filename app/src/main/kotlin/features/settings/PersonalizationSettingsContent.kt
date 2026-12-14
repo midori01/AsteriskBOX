@@ -59,11 +59,13 @@ internal fun PersonalizationSettingsContent(
     chartStyleOptions: List<String>,
     networkActivityStyle: Int,
     navigationBarStyle: Int,
+    glassEffect: Boolean,
     autoHideNavigationBar: Boolean,
     onColorModeChange: (Int) -> Unit,
     onSeedIndexChange: (Int) -> Unit,
     onNetworkActivityStyleChange: (Int) -> Unit,
     onNavigationBarStyleChange: (Int) -> Unit,
+    onGlassEffectChange: (Boolean) -> Unit,
     onAutoHideNavigationBarChange: (Boolean) -> Unit,
 ) {
     SettingsSegmentedRow(
@@ -101,6 +103,14 @@ internal fun PersonalizationSettingsContent(
         icon = Icons.Rounded.ExpandMore,
         checked = autoHideNavigationBar,
         onCheckedChange = onAutoHideNavigationBarChange,
+        accent = IconAccent.MaskBlueVariant,
+    )
+    SwitchPreference(
+        title = stringResource(R.string.settings_glass_effect),
+        summary = stringResource(R.string.settings_glass_effect_summary),
+        icon = Icons.Rounded.AutoAwesome,
+        checked = glassEffect,
+        onCheckedChange = onGlassEffectChange,
         accent = IconAccent.MaskBlueVariant,
     )
 }

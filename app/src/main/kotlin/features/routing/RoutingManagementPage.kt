@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -107,6 +108,7 @@ import ui.components.RuleEditorSectionTitle
 import ui.components.RuleEditorSwitchCard
 import ui.components.RuleEditorTextField
 import ui.components.StringListEditor
+import ui.components.TrackTopBarScroll
 import ui.components.WarningConfirmDialog
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
@@ -123,6 +125,7 @@ import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -401,6 +404,7 @@ private fun RoutingRuleGrid(
         onMove = preview.onMove,
     )
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        TrackTopBarScroll { gridState.canScrollBackward }
         LazyVerticalGrid(
             columns = GridCells.Fixed(rememberRuleGridColumns(maxWidth, contentPadding)),
             state = gridState,
@@ -520,7 +524,8 @@ private fun RouteRuleCard(
     modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val containerColor by animateColorAsState(
+    val style = asteriskSurfaceStyle()
+    val materialColor by animateColorAsState(
         targetValue = if (isDragging) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
@@ -529,6 +534,7 @@ private fun RouteRuleCard(
         animationSpec = AsteriskMotion.effects(),
         label = "routing-card-color",
     )
+    val containerColor = style.cardColor(false, materialColor)
     val lift = animateDraggedCardLift(isDragging, label = "routing-card")
     Card(
         onClick = onEdit,
@@ -538,6 +544,7 @@ private fun RouteRuleCard(
             .alpha(if (displayedEnabled) 1f else 0.68f),
         shape = AsteriskShapeTokens.ListCard,
         colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = style.cardBorder,
     ) {
         Row(
             modifier = Modifier
@@ -691,7 +698,10 @@ internal fun RouteRuleEditorScaffold(
                         // Keep outgoing animation callbacks separate from active save validation.
                         remember(visibleType, visibleGeneration) { mutableStateMapOf() }
                     }
+                val listState = rememberLazyListState()
+                TrackTopBarScroll { listState.canScrollBackward }
                 SectionedLazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = contentPadding,
                     itemSpacing = 14.dp,

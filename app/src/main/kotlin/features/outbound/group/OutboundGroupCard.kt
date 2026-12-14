@@ -57,6 +57,7 @@ import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import utils.toReadableBytes
 import utils.toReadableDateOrDash
 import utils.toReadableDateTimeOrDash
@@ -119,7 +120,8 @@ internal fun OutboundGroupCard(
     editEnabled: Boolean = true,
     deleteEnabled: Boolean = true,
 ) {
-    val containerColor by animateColorAsState(
+    val style = asteriskSurfaceStyle()
+    val materialColor by animateColorAsState(
         targetValue = when {
             isDragging -> MaterialTheme.colorScheme.surfaceContainerHigh
             selected -> MaterialTheme.colorScheme.secondaryContainer
@@ -128,6 +130,7 @@ internal fun OutboundGroupCard(
         animationSpec = AsteriskMotion.effects(),
         label = "outbound-group-card-color",
     )
+    val containerColor = style.cardColor(selected, materialColor)
     val lift = animateDraggedCardLift(isDragging, label = "outbound-group-card")
     var showUpdateInfo by remember(group.id) { mutableStateOf(false) }
     var menuExpanded by remember(group.id) { mutableStateOf(false) }
@@ -153,6 +156,7 @@ internal fun OutboundGroupCard(
             disabledContainerColor = if (selected) containerColor else Color.Unspecified,
             disabledContentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else Color.Unspecified,
         ),
+        border = style.cardBorder,
     ) {
         val status = group.subscriptionStatusPresentation()
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 16.dp)) {

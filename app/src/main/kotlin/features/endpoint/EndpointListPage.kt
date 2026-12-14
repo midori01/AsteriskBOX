@@ -84,6 +84,7 @@ import sh.calvin.reorderable.ReorderableItem
 import ui.clipboard.getPlainText
 import ui.clipboard.setPlainText
 import ui.components.EditDeleteDropdownMenu
+import ui.components.TrackTopBarScroll
 import ui.components.WarningConfirmDialog
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
@@ -97,6 +98,7 @@ import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -404,6 +406,7 @@ internal fun EndpointListPage(padding: PaddingValues) {
                 scrollThresholdPadding = verticalReorderScrollThresholdPadding(listContentPadding),
                 onMove = preview.onMove,
             )
+            TrackTopBarScroll { gridState.canScrollBackward }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(300.dp),
                 state = gridState,
@@ -503,7 +506,8 @@ private fun EndpointCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor by animateColorAsState(
+    val style = asteriskSurfaceStyle()
+    val materialColor by animateColorAsState(
         targetValue = if (isDragging) {
             MaterialTheme.colorScheme.surfaceContainerHighest
         } else {
@@ -512,12 +516,14 @@ private fun EndpointCard(
         animationSpec = AsteriskMotion.effects(),
         label = "endpoint-card-color",
     )
+    val containerColor = style.cardColor(false, materialColor)
     val lift = animateDraggedCardLift(isDragging, label = "endpoint-card")
     var menuExpanded by remember { mutableStateOf(false) }
     Card(
         onClick = onEdit,
         modifier = modifier.draggedCardLift(lift, cornerRadius = AsteriskShapeTokens.InnerContainerRadius),
         colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = style.cardBorder,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, bottom = 14.dp),

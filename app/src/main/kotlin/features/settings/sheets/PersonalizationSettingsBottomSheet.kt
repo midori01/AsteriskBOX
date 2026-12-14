@@ -34,11 +34,13 @@ internal fun PersonalizationSettingsBottomSheet(
     chartStyleOptions: List<String>,
     networkActivityStyle: Int,
     navigationBarStyle: Int,
+    glassEffect: Boolean,
     autoHideNavigationBar: Boolean,
     onColorModeChange: (Int) -> Unit,
     onSeedIndexChange: (Int) -> Unit,
     onNetworkActivityStyleChange: (Int) -> Unit,
     onNavigationBarStyleChange: (Int) -> Unit,
+    onGlassEffectChange: (Boolean) -> Unit,
     onAutoHideNavigationBarChange: (Boolean) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
@@ -57,11 +59,13 @@ internal fun PersonalizationSettingsBottomSheet(
                     chartStyleOptions = chartStyleOptions,
                     networkActivityStyle = networkActivityStyle,
                     navigationBarStyle = navigationBarStyle,
+                    glassEffect = glassEffect,
                     autoHideNavigationBar = autoHideNavigationBar,
                     onColorModeChange = onColorModeChange,
                     onSeedIndexChange = onSeedIndexChange,
                     onNetworkActivityStyleChange = onNetworkActivityStyleChange,
                     onNavigationBarStyleChange = onNavigationBarStyleChange,
+                    onGlassEffectChange = onGlassEffectChange,
                     onAutoHideNavigationBarChange = onAutoHideNavigationBarChange,
                 )
             }

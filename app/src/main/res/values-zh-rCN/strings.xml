@@ -1642,6 +1642,8 @@
     <string name="settings_personalization_summary">主题、强调色与界面行为</string>
     <string name="settings_theme_color">强调色</string>
     <string name="settings_network_activity_style">网络活动图表</string>
+    <string name="settings_glass_effect">玻璃效果</string>
+    <string name="settings_glass_effect_summary">让卡片和导航栏透出背景</string>
     <string name="settings_navigation_bar_style">导航栏样式</string>
     <string name="settings_auto_hide_navigation_bar">自动隐藏导航栏</string>
     <string name="settings_auto_hide_navigation_bar_summary">开启后上滑页面自动隐藏底部导航栏</string>

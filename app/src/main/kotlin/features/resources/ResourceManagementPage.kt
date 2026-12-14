@@ -58,6 +58,7 @@ import ui.components.AsteriskScaffold
 import ui.components.AsteriskTopAppBar
 import ui.components.WarningConfirmDialog
 import ui.components.SectionedLazyColumn
+import ui.components.TrackTopBarScroll
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
 import ui.components.longPressReorderDragHandle
@@ -525,6 +526,7 @@ fun ResourceManagementPage(
         }
         val listState = rememberLazyListState()
         val gridState = rememberLazyGridState()
+        TrackTopBarScroll { if (useResourceGrid) gridState.canScrollBackward else listState.canScrollBackward }
         val gridReorderState = if (useResourceGrid) {
             rememberAsteriskReorderableLazyGridState(
                 lazyGridState = gridState,

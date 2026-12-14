@@ -34,6 +34,7 @@ import ui.components.AsteriskExpressiveCard
 import ui.components.EditDeleteDropdownMenu
 import ui.components.ruleEditorAnimatedListContentKey
 import ui.theme.AsteriskMotion
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 /**
@@ -55,11 +56,13 @@ internal fun <T> LogicalRuleConditionsCard(
     onDelete: (T) -> Unit,
     structureError: (List<T>) -> Int? = { null },
 ) {
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerHigh),
         ),
+        border = style.cardBorder,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -148,11 +151,13 @@ private fun LogicalRuleConditionCard(
     onDelete: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val style = asteriskSurfaceStyle()
     AsteriskExpressiveCard(
         onClick = onEdit,
         modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.68f),
         // Nested inside the section card, so it stays one step below it.
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = style.nestedCard,
+        style = style.opaque,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp),

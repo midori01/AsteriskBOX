@@ -53,6 +53,7 @@ internal data class AppBackupSettings(
     val languageMode: Int = BackupDefaults.languageMode,
     val seedIndex: Int = BackupDefaults.seedIndex,
     val networkActivityStyle: Int = BackupDefaults.networkActivityStyle,
+    val glassEffect: Boolean = BackupDefaults.glassEffect,
     val autoHideNavigationBar: Boolean = BackupDefaults.autoHideNavigationBar,
     val navigationBarStyle: Int = BackupDefaults.navigationBarStyle,
     val outboundListLayout: Int = BackupDefaults.outboundListLayout,

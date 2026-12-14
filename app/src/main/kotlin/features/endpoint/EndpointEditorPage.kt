@@ -64,6 +64,7 @@ import ui.components.AsteriskCodeActionButton
 import ui.components.AsteriskCodeSearchHost
 import ui.components.EditorPagePane
 import ui.components.EditorPageScaffold
+import ui.components.TrackTopBarScroll
 import ui.components.localizedLabel
 import ui.components.rememberAsteriskCodeSearchState
 import ui.layout.CodeEditorFocusLayout
@@ -236,7 +237,7 @@ internal fun EndpointEditorPage(
                 onClick = ::formatCurrentJson,
             )
         },
-    ) { _, editorModifier, backdrop ->
+    ) { _, editorModifier ->
         EditorPageScaffold(
             outerPadding = padding,
             isWideScreen = isWideScreen,
@@ -268,7 +269,6 @@ internal fun EndpointEditorPage(
                 }
             },
             onSave = ::save,
-            backdrop = backdrop,
             editorPane = EditorPagePane(
                 title = stringResource(R.string.endpoint_management),
                 entries = appState.endpoints.map { endpoint ->
@@ -300,6 +300,7 @@ internal fun EndpointEditorPage(
                 )
             },
         ) { contentPadding ->
+            TrackTopBarScroll { false }
             if (missing) {
                 Column(
                     modifier = Modifier.fillMaxSize().padding(contentPadding),

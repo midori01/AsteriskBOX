@@ -43,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -79,6 +80,7 @@ import ui.layout.LocalAdaptiveWindow
 import ui.layout.avoidFold
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.LocalAsteriskSurfaceStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
@@ -91,17 +93,11 @@ internal fun AsteriskPageCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val border = BorderStroke(
-        width = if (selected) 2.dp else 1.dp,
-        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-    )
     AsteriskExpressiveCard(
         modifier = modifier,
         selected = selected,
         onClick = onClick,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        border = border,
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         content = content,
     )
 }
@@ -129,7 +125,11 @@ internal fun AsteriskModalBottomSheet(
     val currentShow by rememberUpdatedState(show)
     val currentContent by rememberUpdatedState(content)
     val sheetContent = remember {
-        movableContentOf { Column(content = currentContent) }
+        movableContentOf {
+            CompositionLocalProvider(LocalAsteriskSurfaceStyle provides LocalAsteriskSurfaceStyle.current.opaque) {
+                Column(content = currentContent)
+            }
+        }
     }
     val currentDismissEnabled by rememberUpdatedState(dismissEnabled)
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)

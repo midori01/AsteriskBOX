@@ -1663,6 +1663,8 @@
     <string name="settings_personalization_summary">Theme, accent color and interface behavior</string>
     <string name="settings_theme_color">Accent color</string>
     <string name="settings_network_activity_style">Network activity chart</string>
+    <string name="settings_glass_effect">Glass effect</string>
+    <string name="settings_glass_effect_summary">Let cards and navigation bars show the background through</string>
     <string name="settings_navigation_bar_style">Navigation bar style</string>
     <string name="settings_auto_hide_navigation_bar">Auto-hide navigation bar</string>
     <string name="settings_auto_hide_navigation_bar_summary">Hide the bottom bar when scrolling up</string>

@@ -6,7 +6,6 @@ package features.proxy.app
 import ui.layout.pageReadableWidth
 import android.content.pm.PackageManager
 import android.os.SystemClock
-import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -85,6 +84,7 @@ import ui.components.AsteriskPullToRefreshBox
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.ImportModeDialog
+import ui.components.TrackTopBarScroll
 import ui.layout.cutoutHorizontalPadding
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.rememberPageGutter
@@ -611,7 +611,7 @@ private fun ProxyAppListLoadingState(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.background(MaterialTheme.colorScheme.background),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -689,6 +689,7 @@ private fun ProxyAppListRows(
 ) {
     val lazyListState = rememberLazyListState()
 
+    TrackTopBarScroll { lazyListState.canScrollBackward }
     LazyColumn(
         state = lazyListState,
         modifier = modifier,

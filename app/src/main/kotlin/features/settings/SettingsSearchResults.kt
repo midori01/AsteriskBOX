@@ -46,6 +46,8 @@ internal fun personalizationSearchTerms(
     stringResource(R.string.settings_navigation_bar_style),
     stringResource(R.string.option_nav_bar_classic),
     stringResource(R.string.option_nav_bar_compact),
+    stringResource(R.string.settings_glass_effect),
+    stringResource(R.string.settings_glass_effect_summary),
     stringResource(R.string.settings_auto_hide_navigation_bar),
     stringResource(R.string.settings_auto_hide_navigation_bar_summary),
 ) + colorModeOptions + keyColorOptions + chartStyleOptions

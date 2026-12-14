@@ -90,6 +90,7 @@ import ui.components.AsteriskConfigApplyBanner
 import ui.components.rememberAsteriskConfigApplyController
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskTopAppBar
+import ui.components.TrackTopBarScroll
 import ui.components.WarningConfirmDialog
 import ui.components.longPressReorderDragHandle
 import ui.components.rememberAsteriskReorderableLazyListState
@@ -849,6 +850,7 @@ internal fun OutboundGroupListPage(
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val editorWidth = maxWidth / 2
                 Row(Modifier.fillMaxSize()) {
+                    TrackTopBarScroll { listState.canScrollBackward }
                     LazyColumn(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         state = listState,

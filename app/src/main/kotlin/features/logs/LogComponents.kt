@@ -27,6 +27,7 @@ import ui.layout.LocalAdaptiveWindow
 import app.R
 import ui.components.AsteriskChipTone
 import ui.components.AsteriskInfoChip
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -63,10 +64,14 @@ internal fun LogEntryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val style = asteriskSurfaceStyle()
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = style.cardBorder,
+        colors = CardDefaults.cardColors(
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerLow),
+        ),
     ) {
         val aligned = LocalAdaptiveWindow.current.showTwoColumns && LocalDensity.current.fontScale <= 1.3f
         val time: @Composable (Modifier) -> Unit = { textModifier ->

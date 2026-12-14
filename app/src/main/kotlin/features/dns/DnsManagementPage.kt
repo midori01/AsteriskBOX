@@ -81,6 +81,7 @@ import app.R
 import sh.calvin.reorderable.ReorderableItem
 import ui.components.AsteriskInfoChip
 import ui.components.EditDeleteDropdownMenu
+import ui.components.TrackTopBarScroll
 import ui.components.WarningConfirmDialog
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
@@ -94,6 +95,7 @@ import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -401,6 +403,7 @@ private fun DnsRuleGrid(
         onMove = preview.onMove,
     )
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        TrackTopBarScroll { gridState.canScrollBackward }
         LazyVerticalGrid(
             columns = GridCells.Fixed(rememberRuleGridColumns(maxWidth, contentPadding)),
             state = gridState,
@@ -524,7 +527,8 @@ private fun DnsRuleCard(
     val actionSummary = presentation.target?.let { target ->
         stringResource(R.string.settings_dns_summary_pair, actionLabel, target)
     } ?: actionLabel
-    val containerColor by animateColorAsState(
+    val style = asteriskSurfaceStyle()
+    val materialColor by animateColorAsState(
         targetValue = if (isDragging) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
@@ -533,6 +537,7 @@ private fun DnsRuleCard(
         animationSpec = AsteriskMotion.effects(),
         label = "dns-rule-card-color",
     )
+    val containerColor = style.cardColor(false, materialColor)
     val lift = animateDraggedCardLift(isDragging, label = "dns-rule-card")
     Card(
         onClick = onEdit,
@@ -542,6 +547,7 @@ private fun DnsRuleCard(
             .alpha(if (displayedEnabled) 1f else 0.68f),
         shape = AsteriskShapeTokens.ListCard,
         colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = style.cardBorder,
     ) {
         Row(
             modifier = Modifier

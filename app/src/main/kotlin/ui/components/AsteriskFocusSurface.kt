@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ui.theme.ExpressiveInteractionState
 import ui.theme.FocusDensity
+import ui.theme.asteriskSurfaceStyle
 import ui.theme.focusShapeRole
 
 private const val PrimaryActionStackFontScale = 1.3f
@@ -107,11 +108,13 @@ internal fun AsteriskFocusSurface(
         FocusDensity.Compact -> 12.dp
     }
 
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
+        border = style.cardBorder,
         colors = CardDefaults.cardColors(
-            containerColor = containerColor,
+            containerColor = style.cardColor(false, containerColor),
             contentColor = contentColor,
         ),
     ) {

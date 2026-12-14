@@ -41,6 +41,7 @@ import ui.components.AsteriskDropdownAnchor
 import ui.components.AsteriskStatusCardHeader
 import ui.components.AsteriskInfoChip
 import ui.components.AsteriskValueRow
+import ui.theme.asteriskSurfaceStyle
 import utils.toReadableBytes
 import ui.icons.AsteriskIcons as Icons
 
@@ -120,9 +121,13 @@ internal fun MonitoringSectionCard(
     headerContent: @Composable RowScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = style.cardBorder,
+        colors = CardDefaults.cardColors(
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerHigh),
+        ),
         shape = MaterialTheme.shapes.extraLarge,
     ) {
         Column(modifier = Modifier.padding(18.dp)) {

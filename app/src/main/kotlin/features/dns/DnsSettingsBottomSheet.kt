@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -95,6 +96,7 @@ import ui.components.RuleEditorSectionTitle
 import ui.components.RuleEditorSwitchCard
 import ui.components.RuleEditorTextField
 import ui.components.StringListEditor
+import ui.components.TrackTopBarScroll
 import ui.components.WarningConfirmDialog
 import ui.components.localizedLabel
 import ui.components.ruleEditorChoices
@@ -1070,7 +1072,10 @@ internal fun DnsRuleEditorScaffold(
             contentAlignment = Alignment.TopStart,
             label = "dns-rule-type-fields",
         ) { [visibleType, visibleGeneration] ->
+            val listState = rememberLazyListState()
+            TrackTopBarScroll { listState.canScrollBackward }
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = contentPadding,
                 verticalArrangement = Arrangement.spacedBy(14.dp),

@@ -71,6 +71,7 @@ import utils.toReadableDateTimeOrDash
 import ui.icons.AsteriskIcons as Icons
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 
 @Composable
 internal fun settingsResourceFileSourceOptions() = listOf(
@@ -311,9 +312,13 @@ private fun ResourceFileCardSurface(
             onClick = primaryAction.onClick,
         )
     }
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = modifier.fillMaxWidth().heightIn(min = 84.dp).then(clickModifier),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerLow),
+        ),
+        border = style.cardBorder,
     ) {
         Row(
             modifier = Modifier

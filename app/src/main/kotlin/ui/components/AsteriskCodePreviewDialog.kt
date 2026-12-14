@@ -83,9 +83,8 @@ internal fun AsteriskCodePreviewDialog(
                 .clipToBounds(),
             enabled = searchAvailable,
             showSearchButton = keepSearchButtonVisible || searchAvailable,
-        ) { searchButton, editorModifier, backdrop ->
+        ) { searchButton, editorModifier ->
             AsteriskScaffold(
-                backdrop = backdrop,
                 contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
                 topBar = {
                     Column {

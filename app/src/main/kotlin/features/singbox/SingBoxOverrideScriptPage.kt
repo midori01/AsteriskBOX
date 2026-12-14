@@ -42,6 +42,7 @@ import kotlinx.coroutines.withContext
 import ui.clipboard.setPlainText
 import ui.components.AsteriskCodeActionButton
 import ui.components.AsteriskCodeSearchHost
+import ui.components.TrackTopBarScroll
 import ui.components.rememberAsteriskCodeSearchState
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskTopAppBar
@@ -80,9 +81,8 @@ internal fun SingBoxOverrideScriptPage(padding: PaddingValues) {
             searchButton()
             JavaScriptCodeFormatButton(editorState)
         },
-    ) { _, editorModifier, backdrop ->
+    ) { _, editorModifier ->
         AsteriskScaffold(
-            backdrop = backdrop,
             topBar = {
                 AsteriskTopAppBar(
                     title = { Text(stringResource(R.string.singbox_override_script_title)) },
@@ -143,6 +143,7 @@ internal fun SingBoxOverrideScriptPage(padding: PaddingValues) {
                 )
             },
         ) { innerPadding ->
+            TrackTopBarScroll { false }
             val contentPadding = pageContentPaddingWithCutout(innerPadding, padding, isWideScreen)
             CodeEditorFocusLayout(
                 expanded = editorFocus.expanded,

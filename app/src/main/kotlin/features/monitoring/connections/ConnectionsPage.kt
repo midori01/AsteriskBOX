@@ -102,9 +102,11 @@ import ui.components.AsteriskDropdownMenuItem
 import ui.components.AsteriskExpansionIndicator
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskTopBarControls
+import ui.components.TrackTopBarScroll
 import ui.layout.rememberPageGutter
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import utils.toReadableBytes
 import ui.icons.AsteriskIcons as Icons
 
@@ -368,8 +370,10 @@ internal fun ConnectionsMonitorPage(
             selectionKey = SingBoxConnection::id,
             onDismiss = { selectedId = null },
             list = { modifier ->
+                val visibleListState = if (loading || visibleConnections.isEmpty()) rememberLazyListState() else listState
+                TrackTopBarScroll { visibleListState.canScrollBackward }
                 LazyColumn(
-                    state = if (loading || visibleConnections.isEmpty()) rememberLazyListState() else listState,
+                    state = visibleListState,
                     modifier = modifier,
                     contentPadding = PaddingValues(
                         start = horizontalPadding,
@@ -697,11 +701,15 @@ private fun ConnectionAppGroupCard(
         group.connectionCount,
         group.connectionCount,
     )
+    val style = asteriskSurfaceStyle()
     Card(
         onClick = onToggle,
         modifier = ContentWidthModifier.then(modifier).padding(vertical = 4.dp),
         // One step above the connection cards so a group header reads as their parent.
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = style.cardBorder,
+        colors = CardDefaults.cardColors(
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainer),
+        ),
         shape = MaterialTheme.shapes.medium,
     ) {
         Row(
@@ -944,9 +952,13 @@ internal fun connectionPolicyChain(
 
 @Composable
 internal fun StatusCard(message: String, loading: Boolean = false, empty: Boolean = false) {
+    val style = asteriskSurfaceStyle()
     Card(
         modifier = ContentWidthModifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = style.cardBorder,
+        colors = CardDefaults.cardColors(
+            containerColor = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerLow),
+        ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(24.dp),

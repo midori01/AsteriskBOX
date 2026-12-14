@@ -90,6 +90,7 @@ import ui.components.localizedLabel
 import ui.layout.LocalAdaptiveWindow
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
+import ui.theme.asteriskSurfaceStyle
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -506,10 +507,12 @@ internal fun OutboundGroupEditorSheet(
             exit = shrinkHorizontally(sizeMotion, shrinkTowards = Alignment.End) + AsteriskMotion.fadeExit(fadeMotion),
             label = "outboundGroupEditorPane",
         ) {
+            val style = asteriskSurfaceStyle()
             Surface(
                 modifier = modifier.fillMaxHeight(),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = style.cardColor(false, MaterialTheme.colorScheme.surfaceContainerLow),
                 shape = AsteriskShapeTokens.Sheet,
+                border = style.cardBorder,
             ) {
                 Column {
                     AsteriskSheetHeader(title, cancel, save, compact = true)
