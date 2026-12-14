@@ -1274,13 +1274,6 @@ internal fun RouteRuleEditorScaffold(
                 sectionTitleItem(key = "environment-title") {
                     RuleEditorSectionTitle(stringResource(R.string.rule_section_environment), topPadding = 0.dp)
                 }
-                item(key = "network_is_expensive") {
-                    RuleEditorSwitchCard(
-                        title = routeRuleMatcherLabel("network_is_expensive"),
-                        checked = current.networkIsExpensive,
-                        onCheckedChange = { draft = current.copy(networkIsExpensive = it) },
-                    )
-                }
                 item(key = "network-type") {
                     RuleEditorChipGroupCard(
                         title = routeRuleMatcherLabel("network_type"),
@@ -1289,34 +1282,11 @@ internal fun RouteRuleEditorScaffold(
                                 stringResource(R.string.routing_network_type_wifi),
                                 "wifi",
                             ),
-                            "cellular" to singBoxOptionLabel(
-                                stringResource(R.string.routing_network_type_cellular),
-                                "cellular",
-                            ),
-                            "ethernet" to singBoxOptionLabel(
-                                stringResource(R.string.routing_network_type_ethernet),
-                                "ethernet",
-                            ),
-                            "other" to singBoxOptionLabel(
-                                stringResource(R.string.routing_network_type_other),
-                                "other",
-                            ),
                         ),
                         selected = current.networkType.toSet(),
                         onToggle = { value ->
                             draft = current.copy(networkType = current.networkType.toggle(value))
                         },
-                    )
-                }
-                item(key = "network_interface_address") {
-                    RouteStringList(
-                        key = current.id,
-                        title = routeRuleMatcherLabel("network_interface_address"),
-                        description = stringResource(R.string.settings_dns_rule_map_values_summary),
-                        values = current.networkInterfaceAddress,
-                        onChange = { draft = current.copy(networkInterfaceAddress = it) },
-                        validate = { value -> singBoxRuleMatcherValueError("network_interface_address", value, invalidMatcherMessage) },
-                        onPendingChange = { pendingDnsMatchers["network_interface_address"] = it },
                     )
                 }
                 item(key = "wifi-ssid") {
@@ -1510,17 +1480,7 @@ private fun routeRuleMatchValueLabel(
         ),
         value,
     )
-    "network_type" -> singBoxOptionLabel(
-        stringResource(
-            when (value) {
-                "wifi" -> R.string.routing_network_type_wifi
-                "cellular" -> R.string.routing_network_type_cellular
-                "ethernet" -> R.string.routing_network_type_ethernet
-                else -> R.string.routing_network_type_other
-            },
-        ),
-        value,
-    )
+    "network_type" -> if (value == "wifi") singBoxOptionLabel(stringResource(R.string.routing_network_type_wifi), value) else value
     else -> value
 }
 

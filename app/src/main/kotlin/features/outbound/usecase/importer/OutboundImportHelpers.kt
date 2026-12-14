@@ -26,7 +26,6 @@ internal fun canonicalV2RayTransport(transport: String): String? =
 internal val TlsCapableOutboundTypes =
     setOf(
         "http",
-        "naive",
         "vmess",
         "vless",
         "trojan",

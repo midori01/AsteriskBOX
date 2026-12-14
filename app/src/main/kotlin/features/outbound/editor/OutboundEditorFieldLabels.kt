@@ -52,9 +52,7 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "ECH config path" -> R.string.outbound_field_ech_config_path
     "ECH query server name" -> R.string.outbound_field_ech_query_server_name
     "Encryption method" -> R.string.outbound_field_encryption_method
-    "Extra headers" -> R.string.outbound_field_extra_headers
     "Fallback delay" -> R.string.outbound_field_fallback_delay
-    "Fallback network types" -> R.string.outbound_field_fallback_network_types
     "Flow" -> R.string.outbound_field_flow
     "Global padding" -> R.string.outbound_field_global_padding
     "gRPC service name" -> R.string.outbound_field_grpc_service_name
@@ -70,7 +68,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Idle session timeout" -> R.string.outbound_field_idle_session_timeout
     "Idle timeout" -> R.string.outbound_field_idle_timeout
     "Initial packet size" -> R.string.outbound_field_initial_packet_size
-    "Insecure concurrency" -> R.string.outbound_field_insecure_concurrency
     "IPv4 bind address" -> R.string.outbound_field_ipv4_bind_address
     "IPv6 bind address" -> R.string.outbound_field_ipv6_bind_address
     "Keep-alive period" -> R.string.outbound_field_keep_alive_period
@@ -90,8 +87,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Multiplex" -> R.string.outbound_field_multiplex
     "Multiplex protocol" -> R.string.outbound_field_multiplex_protocol
     "Network" -> R.string.outbound_field_network
-    "Network strategy" -> R.string.outbound_field_network_strategy
-    "Network types" -> R.string.outbound_field_network_types
     "Obfuscation" -> R.string.outbound_field_obfuscation
     "Obfuscation host" -> R.string.outbound_field_obfuscation_host
     "Obfuscation mode" -> R.string.outbound_field_obfuscation_mode
@@ -100,7 +95,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Padding" -> R.string.outbound_field_padding
     "Password" -> R.string.outbound_field_password
     "Path" -> R.string.outbound_field_path
-    "Permit without stream" -> R.string.outbound_field_permit_without_stream
     "Ping timeout" -> R.string.outbound_field_ping_timeout
     "Plugin" -> R.string.outbound_field_plugin
     "Plugin options" -> R.string.outbound_field_plugin_options
@@ -109,12 +103,7 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "Private key" -> R.string.outbound_field_private_key
     "Private key passphrase" -> R.string.outbound_field_private_key_passphrase
     "Private key path" -> R.string.outbound_field_private_key_path
-    "QUIC congestion control" -> R.string.outbound_field_quic_congestion_control
     "QUIC keep-alive period" -> R.string.outbound_field_quic_keep_alive_period
-    "QUIC session receive window" -> R.string.outbound_field_quic_session_receive_window
-    "Reality" -> R.string.outbound_field_reality
-    "Reality public key" -> R.string.outbound_field_reality_public_key
-    "Reality short ID" -> R.string.outbound_field_reality_short_id
     "Request path" -> R.string.outbound_field_request_path
     "Reuse address" -> R.string.outbound_field_reuse_address
     "Routing mark" -> R.string.outbound_field_routing_mark
@@ -144,7 +133,6 @@ internal fun outboundFieldLabelResource(label: String): Int = when (label) {
     "UDP relay mode" -> R.string.outbound_field_udp_relay_mode
     "Upload bandwidth" -> R.string.outbound_field_upload_bandwidth
     "Upload bandwidth (Mbps)" -> R.string.outbound_field_upload_bandwidth_mbps
-    "Use QUIC" -> R.string.outbound_field_use_quic
     "User" -> R.string.outbound_field_user
     "User key" -> R.string.outbound_field_user_key
     "Username" -> R.string.outbound_field_username

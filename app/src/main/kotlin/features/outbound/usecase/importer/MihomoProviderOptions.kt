@@ -109,7 +109,7 @@ internal class MihomoProviderOptions private constructor(
             }
         }
         overrides.boolean("udp-over-tcp")?.let { enabled ->
-            if (node.type in setOf("socks", "shadowsocks", "naive")) {
+            if (node.type in setOf("socks", "shadowsocks")) {
                 if (enabled) {
                     val options = (json["udp_over_tcp"] as? JsonObject).orEmpty().toMutableMap()
                     options["enabled"] = JsonPrimitive(true)
@@ -121,12 +121,9 @@ internal class MihomoProviderOptions private constructor(
         if (tls != null && tls.booleanOrFalse("enabled")) {
             val adjusted = tls.toMutableMap()
             overrides.boolean("skip-cert-verify")?.let { insecure ->
-                if (node.type == "naive") require(!insecure) { "Naive certificate verification cannot be disabled" }
-                else adjusted["insecure"] = JsonPrimitive(insecure)
+                adjusted["insecure"] = JsonPrimitive(insecure)
             }
-            val reality = tls.objectValue("reality")?.booleanOrFalse("enabled") == true
-            overrides["name-cert-verify"].rawScalarString()?.takeUnless { reality }?.let { name ->
-                require(node.type != "naive" || name.isBlank()) { "Naive certificate name override is not supported" }
+            overrides["name-cert-verify"].rawScalarString()?.let { name ->
                 if (name.isBlank()) adjusted.remove("certificate_server_name")
                 else adjusted["certificate_server_name"] = JsonPrimitive(name)
             }

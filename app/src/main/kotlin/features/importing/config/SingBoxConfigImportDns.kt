@@ -171,10 +171,6 @@ private fun SingBoxConfigImporter.legacyDnsServer(
     if (isIpAddress(address)) return state.copy(type = "udp", server = address, domainResolver = resolver, detour = legacyDetour)
     val uri = runCatching { URI(address) }.getOrNull() ?: throw ConfigImportField("address")
     val type = uri.scheme.orEmpty()
-    if (type == "dhcp") {
-        val interfaceName = uri.rawAuthority?.takeIf(String::isNotBlank) ?: throw ConfigImportField("address")
-        return state.copy(type = type, interfaceName = interfaceName.takeUnless { it == "auto" }.orEmpty(), detour = legacyDetour, domainResolver = resolver)
-    }
     if (type !in DnsNetworkTypes) throw ConfigImportField("address ($type)")
     val server = uri.host?.removeSurrounding("[", "]") ?: throw ConfigImportField("address")
     if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) throw ConfigImportField("address")
@@ -196,19 +192,22 @@ private fun SingBoxConfigImporter.dnsServer(
     if (type !in SingBoxDnsServerTypes) throw ConfigImportField("type ($type)")
     val state = SingBoxDnsServerState(id = id, remarks = source.sourceTag.ifBlank { source.label }, type = type)
     val fields = when (type) {
-        "local" -> setOf("prefer_go", "neighbor_domain")
+        "local" -> setOf("neighbor_domain")
         "hosts" -> setOf("predefined")
         "group" -> setOf("servers")
-        "dhcp" -> setOf("interface", "detour", "domain_resolver")
         "mdns" -> setOf("interface", "detour", "domain_resolver")
-        "resolved" -> setOf("service", "accept_default_resolvers")
         in DnsEndpointTypes -> setOf("endpoint", "accept_default_resolvers", "accept_search_domain")
         else -> setOf("server", "server_port", "detour", "domain_resolver") +
             (if (type in DnsTlsTypes) setOf("tls") else emptySet()) +
             (if (type in DnsHttpTypes) setOf("path") else emptySet())
     }
     val directDetour = outboundReference(json["detour"].importString().orEmpty()) == ManagedDirectOutboundTag
-    unsupportedFields(source.label, json, fields + setOf("tag", "type") + if (directDetour) setOf("detour") else emptySet())
+    val ignoredFields = if (type == "local") setOf("prefer_go") else emptySet()
+    unsupportedFields(
+        source.label,
+        json,
+        fields + ignoredFields + setOf("tag", "type") + if (directDetour) setOf("detour") else emptySet(),
+    )
     fun text(field: String): String = if (field in fields) json.text(field) else ""
     val domainResolver = if ("domain_resolver" in fields) {
         val value = json["domain_resolver"]
@@ -239,15 +238,13 @@ private fun SingBoxConfigImporter.dnsServer(
     } else emptyList()
     return state.copy(
         server = server, serverPort = port.takeUnless { it == "0" }.orEmpty(), path = text("path"),
-        preferGo = type == "local" && json.flag("prefer_go"),
         neighborDomain = if (type == "local") json.members("neighbor_domain") else emptyList(),
         predefinedHosts = hosts, servers = if (type == "group") json.members("servers") else emptyList(),
-        interfaceName = if (type == "dhcp") text("interface") else "",
         interfaceNames = if (type == "mdns") json.members("interface") else emptyList(),
         endpoint = text("endpoint"),
         acceptDefaultResolvers = "accept_default_resolvers" in fields && json.flag("accept_default_resolvers"),
         acceptSearchDomain = "accept_search_domain" in fields && json.flag("accept_search_domain"),
-        service = text("service"), domainResolver = domainResolver, detour = text("detour"),
+        domainResolver = domainResolver, detour = text("detour"),
         tlsServerName = tls?.text("server_name").orEmpty(), tlsInsecure = tls?.flag("insecure") == true,
         tlsEchEnabled = ech?.flag("enabled") == true,
         tlsEchConfig = ech?.members("config").orEmpty().flatMap { it.lines() },

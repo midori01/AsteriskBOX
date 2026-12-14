@@ -12,6 +12,7 @@ import app.SingBoxDnsRuleTypeDefault
 import app.SingBoxDnsRuleTypeLogical
 import app.SingBoxDnsServerState
 import app.SingBoxRouteRuleState
+import engine.singbox.config.LegacyDnsNetworkMatchers
 import features.logs.AndroidAppLogger
 import kotlinx.serialization.json.Json
 
@@ -74,7 +75,7 @@ private fun SingBoxDnsRuleState.isValidPersistedDnsRule(): Boolean =
     id > 0 &&
         type in setOf(SingBoxDnsRuleTypeDefault, SingBoxDnsRuleTypeLogical) &&
         logicalMode in setOf(SingBoxDnsRuleLogicalModeAnd, SingBoxDnsRuleLogicalModeOr) &&
-        matches.all { match -> match.field in SingBoxDnsRuleMatchers } &&
+        matches.all { match -> match.field in SingBoxDnsRuleMatchers || match.field in LegacyDnsNetworkMatchers } &&
         action in SingBoxDnsRuleActions &&
         logicalRules.map(SingBoxDnsRuleState::id).distinct().size == logicalRules.size &&
         logicalRules.all(SingBoxDnsRuleState::isValidPersistedDnsRule)

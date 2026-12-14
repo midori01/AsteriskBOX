@@ -56,9 +56,7 @@ internal val DnsRuleMatcherGroups = listOf(
         "package_name_regex",
     ),
     listOf(
-        "network_is_expensive",
         "network_type",
-        "network_interface_address",
         "wifi_ssid",
         "wifi_bssid",
     ),

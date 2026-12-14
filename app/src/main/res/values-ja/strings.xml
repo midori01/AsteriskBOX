@@ -589,10 +589,9 @@
     <string name="outbound_editor_key_value_empty">項目なし</string>
     <string name="outbound_editor_list_hint">1行に1項目ずつ入力してください。カンマでも区切れます。</string>
     <string name="outbound_editor_port_invalid">ポートは1～65535の範囲で指定してください。</string>
-    <string name="outbound_editor_reality_ech_conflict">REALITYとECHは同時に有効にできません。</string>
     <string name="outbound_editor_reference_unavailable">選択した%1$sは利用できません。</string>
     <string name="outbound_editor_section_dial">接続設定</string>
-    <string name="outbound_editor_section_dial_summary">インターフェース、リゾルバー、タイムアウト、ネットワーク選択方式のオプション</string>
+    <string name="outbound_editor_section_dial_summary">インターフェース、リゾルバー、タイムアウトのオプション</string>
     <string name="outbound_editor_section_identity">識別情報</string>
     <string name="outbound_editor_section_identity_summary">表示用の別名と所属グループを設定します。内部識別子はアプリが管理します。</string>
     <string name="outbound_editor_section_multiplex">多重化</string>
@@ -606,7 +605,7 @@
     <string name="outbound_editor_section_server_summary">このアウトバウンドの接続先サーバー</string>
     <string name="outbound_editor_section_tls">TLS</string>
     <string name="unsupported_by_core">%1$sは内蔵コアではサポートされていません。</string>
-    <string name="outbound_editor_section_tls_summary">sing-boxのTLSとRealityのクライアント設定</string>
+    <string name="outbound_editor_section_tls_summary">sing-boxのTLSクライアント設定</string>
     <string name="outbound_editor_section_transport">V2Rayトランスポート</string>
     <string name="outbound_editor_section_transport_summary">HTTP、WebSocket、QUIC、gRPC、HTTPUpgradeのいずれかを選択できます。</string>
     <string name="outbound_editor_tls_required">このプロトコルでは有効にする必要があります。</string>
@@ -653,9 +652,7 @@
     <string name="outbound_field_ech_config_path">ECH設定のパス</string>
     <string name="outbound_field_ech_query_server_name">ECHクエリのサーバー名</string>
     <string name="outbound_field_encryption_method">暗号化方式</string>
-    <string name="outbound_field_extra_headers">追加ヘッダー</string>
     <string name="outbound_field_fallback_delay">フォールバック遅延</string>
-    <string name="outbound_field_fallback_network_types">フォールバック先のネットワークタイプ</string>
     <string name="outbound_field_flow">フロー制御モード</string>
     <string name="outbound_field_tls_fragmentation">TLSフラグメンテーション</string>
     <string name="outbound_tls_fragment_off">オフ</string>
@@ -677,7 +674,6 @@
     <string name="outbound_field_idle_session_timeout">アイドルセッションのタイムアウト</string>
     <string name="outbound_field_idle_timeout">アイドルタイムアウト</string>
     <string name="outbound_field_initial_packet_size">初期パケットサイズ</string>
-    <string name="outbound_field_insecure_concurrency">安全でない同時接続の上限</string>
     <string name="outbound_field_ipv4_bind_address">IPv4のバインドアドレス</string>
     <string name="outbound_field_ipv6_bind_address">IPv6のバインドアドレス</string>
     <string name="outbound_field_keep_alive_period">キープアライブ間隔</string>
@@ -697,8 +693,6 @@
     <string name="outbound_field_multiplex">多重化を有効化</string>
     <string name="outbound_field_multiplex_protocol">多重化プロトコル</string>
     <string name="outbound_field_network">ネットワークプロトコル</string>
-    <string name="outbound_field_network_strategy">ネットワーク選択方式</string>
-    <string name="outbound_field_network_types">ネットワークタイプ</string>
     <string name="outbound_field_obfuscation">難読化タイプ</string>
     <string name="outbound_field_obfuscation_host">難読化用ホスト</string>
     <string name="outbound_field_obfuscation_mode">難読化モード</string>
@@ -707,7 +701,6 @@
     <string name="outbound_field_padding">パディング</string>
     <string name="outbound_field_password">パスワード</string>
     <string name="outbound_field_path">パス</string>
-    <string name="outbound_field_permit_without_stream">ストリームがない場合もキープアライブを許可</string>
     <string name="outbound_field_ping_timeout">PINGのタイムアウト</string>
     <string name="outbound_field_plugin">プラグイン</string>
     <string name="outbound_field_plugin_options">プラグインのオプション</string>
@@ -718,10 +711,6 @@
     <string name="outbound_field_private_key_path">秘密鍵のパス</string>
     <string name="outbound_field_quic_congestion_control">QUIC輻輳制御</string>
     <string name="outbound_field_quic_keep_alive_period">QUICキープアライブ間隔</string>
-    <string name="outbound_field_quic_session_receive_window">QUICセッションの受信ウィンドウ</string>
-    <string name="outbound_field_reality">Realityを有効化</string>
-    <string name="outbound_field_reality_public_key">Realityの公開鍵</string>
-    <string name="outbound_field_reality_short_id">Reality Short ID</string>
     <string name="outbound_field_request_path">リクエストパス</string>
     <string name="outbound_field_reuse_address">アドレスを再利用</string>
     <string name="outbound_field_routing_mark">ルーティングマーク</string>
@@ -750,7 +739,6 @@
     <string name="outbound_field_udp_relay_mode">UDPリレーモード</string>
     <string name="outbound_field_upload_bandwidth">上り帯域幅</string>
     <string name="outbound_field_upload_bandwidth_mbps">上り帯域幅（Mbps）</string>
-    <string name="outbound_field_use_quic">QUICを使用</string>
     <string name="outbound_field_user">ユーザー</string>
     <string name="outbound_field_user_key">ユーザー鍵</string>
     <string name="outbound_field_username">ユーザー名</string>
@@ -905,6 +893,9 @@
     <string name="endpoint_option_reject">拒否</string>
     <string name="endpoint_option_udp_encapsulation">UDP カプセル化</string>
     <string name="endpoint_option_required">必須</string>
+    <plurals name="endpoint_option_count">
+        <item quantity="other">%d 個のオプション</item>
+    </plurals>
     <string name="endpoint_editor_detour">前段プロキシ</string>
     <string name="endpoint_editor_domain_resolver">ドメインリゾルバー</string>
     <string name="endpoint_editor_edit">エンドポイントを編集</string>
@@ -1015,8 +1006,6 @@
     <string name="rule_matcher_inbound">インバウンド</string>
     <string name="rule_matcher_ip_version">IPバージョン</string>
     <string name="rule_matcher_network">トランスポートネットワーク</string>
-    <string name="rule_matcher_network_interface_address">ネットワークインターフェースのアドレス</string>
-    <string name="rule_matcher_network_is_expensive">従量制ネットワーク</string>
     <string name="rule_matcher_network_type">ネットワークタイプ</string>
     <string name="rule_matcher_package_name">Androidアプリのパッケージ名</string>
     <string name="rule_matcher_package_name_regex">Androidアプリのパッケージ名の正規表現</string>
@@ -1110,7 +1099,6 @@
     <string name="settings_dns_hosts_invalid">DNS hostsの項目が無効です</string>
     <string name="settings_dns_hosts_resources">Hostsリソース</string>
     <string name="settings_dns_hosts_resources_empty">先に「リソース管理」で.hostsファイルを追加してください。</string>
-    <string name="settings_dns_interface">ネットワークインターフェース（省略可）</string>
     <string name="settings_dns_interfaces">ネットワークインターフェース</string>
     <string name="settings_dns_invert">一致結果を反転</string>
     <string name="settings_dns_list_empty">項目はまだ追加されていません</string>
@@ -1140,15 +1128,12 @@
     <string name="settings_dns_port_invalid">ポートは0～65535の範囲で指定してください。</string>
     <string name="settings_dns_predefined_hosts">事前定義のHosts</string>
     <string name="settings_dns_predefined_hosts_format">形式：ドメイン=アドレス1,アドレス2,…</string>
-    <string name="settings_dns_prefer_go">Goリゾルバーを優先</string>
     <string name="settings_dns_reject_method">拒否方法</string>
     <string name="settings_dns_reject_method_drop">破棄</string>
-    <string name="settings_dns_resolved_service">Resolvedサービス</string>
     <string name="settings_dns_response_code">応答コード</string>
     <string name="settings_dns_response_ip_match_summary">評価済みの応答を選択して、そのアドレスを照合してください。</string>
     <string name="settings_dns_rewrite_ttl">TTLを上書き（省略可）</string>
     <string name="settings_dns_rule_action">アクション</string>
-    <string name="settings_dns_rule_map_values_summary">「名前=アドレス,アドレス」の形式で項目を追加してください。</string>
     <string name="settings_dns_rule_match">照合条件</string>
     <string name="settings_dns_rule_match_all">すべてのリクエストに一致</string>
     <string name="settings_dns_rule_match_pair">%1$s + %2$s</string>
@@ -1170,7 +1155,6 @@
     <string name="settings_dns_server_remarks">別名</string>
     <string name="settings_dns_server_required">有効なDNSサーバーが1件以上必要です。</string>
     <string name="settings_dns_server_type">サーバータイプ</string>
-    <string name="settings_dns_server_type_dhcp">DHCP</string>
     <string name="settings_dns_server_type_group">グループ</string>
     <string name="settings_dns_server_type_h3">HTTP/3</string>
     <string name="settings_dns_server_type_hosts">Hosts</string>
@@ -1180,7 +1164,6 @@
     <string name="settings_dns_server_type_openconnect">OpenConnect</string>
     <string name="settings_dns_server_type_openvpn">OpenVPN</string>
     <string name="settings_dns_server_type_quic">QUIC</string>
-    <string name="settings_dns_server_type_resolved">Resolved</string>
     <string name="settings_dns_server_type_tailscale">Tailscale</string>
     <string name="settings_dns_server_type_tls">TLS</string>
     <string name="settings_dns_servers_empty">DNSサーバーはまだ追加されていません</string>
@@ -1245,9 +1228,6 @@
     </plurals>
     <string name="routing_match_summary">%1$s：%2$s</string>
     <string name="routing_network_icmp">ICMP</string>
-    <string name="routing_network_type_cellular">モバイルネットワーク</string>
-    <string name="routing_network_type_ethernet">イーサネット</string>
-    <string name="routing_network_type_other">その他</string>
     <string name="routing_network_type_wifi">Wi-Fi</string>
     <string name="routing_new_condition">新しい条件</string>
     <string name="routing_new_rule">新しいルーティングルール</string>
@@ -1270,27 +1250,14 @@
     <string name="routing_save_failed">sing-boxがこのルーティングルールを受け付けませんでした。照合項目を確認して、もう一度お試しください。</string>
     <string name="routing_settings_auto_detect_interface">インターフェースを自動検出</string>
     <string name="routing_settings_auto_detect_interface_summary">sing-boxがデフォルトのアウトバウンドインターフェースを自動で検出します。</string>
-    <string name="routing_settings_default_fallback_delay">フォールバック遅延</string>
-    <string name="routing_settings_default_fallback_delay_summary">空欄の場合はsing-boxのデフォルト値の300msが使われます。</string>
-    <string name="routing_settings_default_fallback_network_type">フォールバック先のネットワークタイプ</string>
-    <string name="routing_settings_default_fallback_network_type_summary">優先ネットワークが利用できない場合に試すネットワークです。</string>
-    <string name="routing_settings_default_network_strategy">デフォルトのネットワーク選択方式</string>
-    <string name="routing_settings_default_network_strategy_summary">接続時に利用可能なネットワークをどのように選ぶかを設定します。</string>
-    <string name="routing_settings_default_network_type">デフォルトのネットワークタイプ</string>
-    <string name="routing_settings_default_network_type_summary">何も選択しない場合はコアのデフォルト設定が使われます。</string>
-    <string name="routing_settings_duration_invalid">300msや1sのように、sing-boxの形式で時間を入力してください。</string>
     <string name="routing_settings_find_process">プロセスを特定</string>
     <string name="routing_settings_find_process_summary">プロセスを条件にするルールがなくても、ログに記録するために接続元のプロセスを特定します。</string>
     <string name="routing_settings_override_android_vpn">Android VPNを優先</string>
     <string name="routing_settings_override_android_vpn_summary">自動検出時に、Android VPNを上流インターフェースとして使用できるようにします。</string>
     <string name="routing_settings_save_failed">sing-boxがこのルーティング設定を受け付けませんでした。入力値を確認して、もう一度お試しください。</string>
     <string name="routing_settings_section_diagnostics">診断</string>
-    <string name="routing_settings_section_fallback">フォールバック</string>
     <string name="routing_settings_section_interface">インターフェースの検出</string>
-    <string name="routing_settings_section_network">ネットワークの選択</string>
-    <string name="routing_settings_strategy_fallback">フォールバック</string>
-    <string name="routing_settings_strategy_hybrid">ハイブリッド</string>
-    <string name="routing_settings_summary">インターフェースの検出、ネットワークの選択、プロセスの特定を設定</string>
+    <string name="routing_settings_summary">インターフェースの検出とプロセスの特定を設定</string>
     <string name="routing_settings_title">ルーティング設定</string>
     <string name="routing_title">ルーティング管理</string>
     <string name="routing_unnamed_condition">名前のない条件</string>

@@ -296,23 +296,6 @@ internal object OutboundEditorRegistry {
                 OutboundFieldCondition("tls.ech.enabled"),
             ),
         ),
-        field("tls.reality.enabled", "Reality", OutboundFieldKind.BOOLEAN, conditions = on("tls.enabled")),
-        field(
-            "tls.reality.public_key",
-            "Reality public key",
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.reality.enabled"),
-            ),
-        ),
-        field(
-            "tls.reality.short_id",
-            "Reality short ID",
-            conditions = listOf(
-                OutboundFieldCondition("tls.enabled"),
-                OutboundFieldCondition("tls.reality.enabled"),
-            ),
-        ),
     )
 
     private fun transportFields() = listOf(
@@ -356,12 +339,12 @@ internal object OutboundEditorRegistry {
             "transport.max_early_data",
             "Maximum early data",
             OutboundFieldKind.INTEGER,
-            conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws", "httpupgrade"))),
+            conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws"))),
         ),
         field(
             "transport.early_data_header_name",
             "Early data header",
-            conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws", "httpupgrade"))),
+            conditions = listOf(OutboundFieldCondition("transport.type", setOf("ws"))),
         ),
         field(
             "transport.service_name",
@@ -377,12 +360,6 @@ internal object OutboundEditorRegistry {
             "transport.ping_timeout",
             "Ping timeout",
             conditions = listOf(OutboundFieldCondition("transport.type", setOf("http", "grpc"))),
-        ),
-        field(
-            "transport.permit_without_stream",
-            "Permit without stream",
-            OutboundFieldKind.BOOLEAN,
-            conditions = listOf(OutboundFieldCondition("transport.type", setOf("grpc"))),
         ),
     )
 
@@ -481,23 +458,6 @@ internal object OutboundEditorRegistry {
         field("tcp_keep_alive_interval", "TCP keep-alive interval"),
         field("udp_fragment", "UDP fragmentation", OutboundFieldKind.BOOLEAN),
         field("domain_resolver", "Domain resolver", OutboundFieldKind.REFERENCE),
-        select(
-            "network_strategy",
-            "Network strategy",
-            listOf("", "default", "hybrid", "fallback"),
-        ),
-        field(
-            "network_type",
-            "Network types",
-            OutboundFieldKind.MULTI_SELECT,
-            options = SingBoxNetworkTypes,
-        ),
-        field(
-            "fallback_network_type",
-            "Fallback network types",
-            OutboundFieldKind.MULTI_SELECT,
-            options = SingBoxNetworkTypes,
-        ),
         field("fallback_delay", "Fallback delay"),
     )
 
@@ -561,8 +521,6 @@ internal fun outboundSelect(
 internal fun outboundNetworkField() = outboundSelect("network", "Network", listOf("", "tcp", "udp"))
 
 private val TlsVersions = listOf("", "1.0", "1.1", "1.2", "1.3")
-
-private val SingBoxNetworkTypes = listOf("wifi", "cellular", "ethernet", "other")
 
 private val SingBoxTlsCurvePreferences = listOf(
     "P256",

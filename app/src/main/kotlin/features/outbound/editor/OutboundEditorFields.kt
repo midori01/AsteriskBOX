@@ -425,13 +425,6 @@ private fun OutboundFieldSpec.localizedOptionLabel(option: String): String {
             "record" -> R.string.outbound_tls_fragment_record
             else -> null
         }
-    } else if (path in setOf("network_type", "fallback_network_type")) {
-        when (option) {
-            "wifi" -> R.string.routing_network_type_wifi
-            "cellular" -> R.string.routing_network_type_cellular
-            "ethernet" -> R.string.routing_network_type_ethernet
-            else -> R.string.routing_network_type_other
-        }
     } else {
         null
     }
@@ -482,8 +475,8 @@ private fun OutboundEditorValidationError.localizedMessage(field: OutboundFieldS
         )
         OutboundEditorValidationReason.INVALID_VALUE ->
             stringResource(R.string.outbound_editor_field_invalid, field.localizedLabel())
-        OutboundEditorValidationReason.REALITY_ECH_CONFLICT ->
-            stringResource(R.string.outbound_editor_reality_ech_conflict)
+        OutboundEditorValidationReason.UNSUPPORTED_TLS ->
+            stringResource(R.string.unsupported_by_core, "REALITY")
         OutboundEditorValidationReason.INVALID_PORT ->
             stringResource(R.string.outbound_editor_port_invalid)
         OutboundEditorValidationReason.INVALID_INTEGER -> stringResource(

@@ -9,7 +9,6 @@ internal fun String.displaySingBoxProtocolName(compact: Boolean = false): String
     if (compact) {
         when (normalized) {
             "ss", "shadowsocks" -> return "SS"
-            "ssr", "shadowsocksr", "shadowsocks-r" -> return "SSR"
             "hysteria2", "hy2" -> return "HY2"
             "wireguard", "wire-guard", "wg" -> return "WG"
             "tailscale" -> return "Tailscale"
@@ -24,11 +23,9 @@ internal fun String.displaySingBoxProtocolName(compact: Boolean = false): String
         "vmess" -> "VMess"
         "vless" -> "VLESS"
         "ss", "shadowsocks" -> "Shadowsocks"
-        "ssr", "shadowsocksr", "shadowsocks-r" -> "ShadowsocksR"
         "socks", "socks5" -> "SOCKS5"
         "http" -> "HTTP"
         "https" -> "HTTPS"
-        "naive", "naiveproxy", "naive-proxy" -> "NaiveProxy"
         "trojan" -> "Trojan"
         "hysteria" -> "Hysteria"
         "hysteria2", "hy2" -> "Hysteria2"

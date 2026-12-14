@@ -7,7 +7,6 @@ import engine.singbox.config.SingBoxJson
 import kotlinx.serialization.json.JsonObject
 import utils.ShareUriEndpoint
 import utils.booleanOrFalse
-import utils.checkedTlsFingerprint
 import utils.decodeBase64OrNull
 import utils.echLinkValue
 import utils.intOrZero
@@ -37,7 +36,6 @@ internal fun encodeOutboundShareUrl(
 
 internal data class OutboundShareTls(
     val enabled: Boolean,
-    val reality: Boolean,
     val parameters: List<Pair<String, String>>,
 )
 
@@ -69,7 +67,7 @@ internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
     val tls = objectValue("tls")?.takeIf { it.booleanOrFalse("enabled") }
     if (tls == null) {
         require(!required) { "TLS is required" }
-        return OutboundShareTls(enabled = false, reality = false, parameters = emptyList())
+        return OutboundShareTls(enabled = false, parameters = emptyList())
     }
     val type = stringOrEmpty("type")
     val hysteria2 = type == "hysteria2"
@@ -78,8 +76,6 @@ internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
         "server_name",
         "insecure",
         "alpn",
-        "utls",
-        "reality",
         "ech",
         "certificate_server_name",
         *if (hysteria2) arrayOf("certificate_sha256") else emptyArray(),
@@ -110,32 +106,14 @@ internal fun JsonObject.readShareTls(required: Boolean): OutboundShareTls {
         parameters += "alpn" to values.joinToString(",")
     }
 
-    tls.objectValue("utls")?.takeIf { it.booleanOrFalse("enabled") }?.let { utls ->
-        utls.requireOnlyShareFields("enabled", "fingerprint")
-        parameters += "fp" to utls.stringOrEmpty("fingerprint").ifBlank { "chrome" }.checkedTlsFingerprint()
-    }
-
-    val reality = tls.objectValue("reality")?.takeIf { it.booleanOrFalse("enabled") }
-    if (reality != null) {
-        reality.requireOnlyShareFields("enabled", "public_key", "short_id")
-        require(parameters.none { it.first == "vcn" || it.first == "pcs" })
-        val publicKey = reality.stringOrEmpty("public_key")
-        require(publicKey.isNotBlank()) { "REALITY public key is required" }
-        parameters += "pbk" to publicKey
-        reality.stringOrEmpty("short_id").takeIf(String::isNotBlank)?.let {
-            parameters += "sid" to it
-        }
-    }
-
     tls.objectValue("ech")?.takeIf { it.booleanOrFalse("enabled") }?.let { ech ->
-        require(reality == null) { "REALITY and ECH cannot be combined" }
         // sing-box only queries the server name when no explicit ECH config is present.
         ech.requireOnlyShareFields("enabled", "config", "query_server_name")
         val configs = ech.stringListValue("config")
         require(configs.isNotEmpty()) { "ECH config is required" }
         parameters += "ech" to echLinkValue(configs, allowDns = type == "vless")
     }
-    return OutboundShareTls(enabled = true, reality = reality != null, parameters = parameters)
+    return OutboundShareTls(enabled = true, parameters = parameters)
 }
 
 private val CommonShareRootFields = arrayOf(
@@ -158,8 +136,5 @@ private val CommonShareRootFields = arrayOf(
     "tcp_keep_alive_interval",
     "udp_fragment",
     "domain_resolver",
-    "network_strategy",
-    "network_type",
-    "fallback_network_type",
     "fallback_delay",
 )

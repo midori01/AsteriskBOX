@@ -169,13 +169,7 @@ const val SingBoxRouteRuleTypeDefault = "default"
 const val SingBoxRouteRuleTypeLogical = "logical"
 const val SingBoxRouteRuleLogicalModeAnd = "and"
 const val SingBoxRouteRuleLogicalModeOr = "or"
-val SingBoxRouteNetworkStrategies = listOf("default", "hybrid", "fallback")
-val SingBoxRouteNetworkTypes = listOf("wifi", "cellular", "ethernet", "other")
-
-internal fun List<String>.sanitizedRouteNetworkTypes(): List<String> {
-    val selected = map { value -> value.trim().lowercase() }.toSet()
-    return SingBoxRouteNetworkTypes.filter(selected::contains)
-}
+val SingBoxRouteNetworkTypes = listOf("wifi")
 
 @Stable
 @Serializable
@@ -277,16 +271,13 @@ data class SingBoxDnsServerState(
     val path: String = "",
     val hostsResourceIds: List<Int> = emptyList(),
     val predefinedHosts: List<String> = emptyList(),
-    val interfaceName: String = "",
     val interfaceNames: List<String> = emptyList(),
     // Read old FakeIP server records/backups before moving them to the dedicated settings.
     val inet4Range: String = "",
     val inet6Range: String = "",
     val endpoint: String = "",
-    val service: String = "",
     val acceptDefaultResolvers: Boolean = false,
     val acceptSearchDomain: Boolean = false,
-    val preferGo: Boolean = false,
     val neighborDomain: List<String> = emptyList(),
     val domainResolver: String = "",
     val detour: String = "",
@@ -369,13 +360,11 @@ val SingBoxDnsServerTypes = listOf(
     "quic",
     "https",
     "h3",
-    "dhcp",
     "mdns",
     "tailscale",
     "openconnect",
     "openvpn",
     "ikev2",
-    "resolved",
 )
 
 val SingBoxDnsRuleMatchers = listOf(
@@ -396,7 +385,6 @@ val SingBoxDnsRuleMatchers = listOf(
     "package_name",
     "package_name_regex",
     "network_type",
-    "network_interface_address",
     "source_mac_address",
     "source_hostname",
     "preferred_by",
@@ -412,7 +400,6 @@ val SingBoxDnsRuleMatchers = listOf(
     "query_client_subnet",
     "query_dnssec",
     "source_ip_is_private",
-    "network_is_expensive",
     "ip_cidr",
     "ip_is_private",
     "ip_accept_any",
@@ -566,7 +553,10 @@ fun AppState.withRemovedManagedOutboundTags(
         .mapTo(mutableSetOf(), SingBoxDnsServerState::tag)
     return copy(
         outboundGroups = outboundGroups.map { group ->
-            group.copy(detour = group.detour.takeUnless(unavailableWithDependencies::contains).orEmpty())
+            group.copy(
+                detour = group.detour.takeUnless(unavailableWithDependencies::contains).orEmpty(),
+                landing = group.landing.takeUnless(unavailableWithDependencies::contains).orEmpty(),
+            )
         },
         outbounds = unavailableWithDependencies.fold(updatedOutbounds) { currentOutbounds, tag ->
             currentOutbounds.replaceManagedReference(
