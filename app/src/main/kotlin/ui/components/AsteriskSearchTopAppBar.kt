@@ -119,12 +119,7 @@ internal fun AsteriskSearchTopAppBar(
                 centerTitle = searchFieldWidth != null,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(onClick = { closeSearch() }) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            stringResource(R.string.common_back),
-                        )
-                    }
+                    AsteriskBackButton { closeSearch() }
                 },
                 actions = {
                     // Reserve the same width as the back button when space is limited.

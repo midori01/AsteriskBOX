@@ -11,13 +11,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import ui.isInDarkTheme
 import kotlin.math.roundToInt
-
-/** Radius of a single waveform dot; both the lattice pitch and the columns derive from it. */
-val DottedWaveformDotRadius: Dp = 1.6.dp
 
 private const val DottedWaveformRampSteps = 48
 private const val LightLowToneWeight = 0.10f

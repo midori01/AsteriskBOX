@@ -148,22 +148,6 @@ internal fun HostsCodeEditor(
 }
 
 @Composable
-internal fun PlainTextCodeEditor(
-    state: SingBoxCodeEditorState,
-    modifier: Modifier = Modifier,
-    readOnly: Boolean = false,
-    searchState: AsteriskCodeSearchState? = null,
-) {
-    SoraCodeEditor(
-        state = state,
-        language = null,
-        readOnly = readOnly,
-        searchState = searchState,
-        modifier = modifier,
-    )
-}
-
-@Composable
 internal fun SoraCodeEditor(
     state: SingBoxCodeEditorState,
     language: SingBoxCodeLanguage?,

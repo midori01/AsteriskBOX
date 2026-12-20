@@ -56,6 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskPinnedConfigApplyLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
@@ -286,12 +287,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = navigator::pop) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                stringResource(R.string.common_back),
-                            )
-                        }
+                        AsteriskBackButton(navigator::pop)
                     },
                     actions = {
                         IconButton(

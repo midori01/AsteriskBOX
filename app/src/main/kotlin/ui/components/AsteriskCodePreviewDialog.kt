@@ -91,9 +91,7 @@ internal fun AsteriskCodePreviewDialog(
                         AsteriskTopAppBar(
                             title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             navigationIcon = {
-                                IconButton(onClick = onBack) {
-                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
-                                }
+                                AsteriskBackButton(onBack)
                             },
                             actions = { searchButton(); actions() },
                         )

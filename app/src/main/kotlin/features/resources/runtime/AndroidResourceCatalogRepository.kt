@@ -14,32 +14,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-internal fun interface ResourceCatalogTextFetcher {
-    suspend fun fetch(
-        url: String,
-        options: ResourceFileUpdateOptions,
-        headers: Map<String, String>,
-    ): String
-}
-
-internal class AndroidResourceCatalogRepository(
-    private val textFetcher: ResourceCatalogTextFetcher = AndroidResourceCatalogTextFetcher,
-) {
+internal class AndroidResourceCatalogRepository {
     suspend fun load(
         source: ResourceCatalogSource,
         options: ResourceFileUpdateOptions,
     ): List<ResourceCatalogEntry> {
-        val json = textFetcher.fetch(
+        val json = fetchCatalogText(
             url = source.apiUrl,
             options = options,
             headers = GitHubTreeRequestHeaders,
         )
         return parseResourceCatalog(source, json)
     }
-}
 
-internal object AndroidResourceCatalogTextFetcher : ResourceCatalogTextFetcher {
-    override suspend fun fetch(
+    private suspend fun fetchCatalogText(
         url: String,
         options: ResourceFileUpdateOptions,
         headers: Map<String, String>,

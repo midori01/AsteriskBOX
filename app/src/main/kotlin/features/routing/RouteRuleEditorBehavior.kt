@@ -9,7 +9,6 @@ import app.SingBoxRouteResolveOptions
 import app.SingBoxRouteRuleActionReject
 import app.SingBoxRouteRuleActionResolve
 import app.SingBoxRouteRuleActionRoute
-import engine.singbox.config.hasLegacyRouteModeMatcher
 import engine.singbox.config.sanitizedNetworkMatchers
 import app.SingBoxRouteRuleLogicalModeAnd
 import app.SingBoxRouteRuleLogicalModeOr

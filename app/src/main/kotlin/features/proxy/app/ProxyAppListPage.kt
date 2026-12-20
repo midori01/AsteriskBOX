@@ -31,8 +31,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -81,6 +79,7 @@ import ui.clipboard.ClipboardImportFailure
 import ui.clipboard.ClipboardImportMode
 import ui.clipboard.getPlainText
 import ui.clipboard.setPlainText
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskPullToRefreshBox
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskSearchTopAppBar
@@ -92,7 +91,6 @@ import ui.layout.rememberPageGutter
 import ui.layout.pageListPadding
 import ui.text.formatTemplate
 import kotlin.time.Duration.Companion.milliseconds
-import ui.icons.AsteriskIcons as Icons
 
 private const val ProxyAppListAutomaticLoadingMinVisibleMillis = 500L
 
@@ -501,12 +499,7 @@ private fun ProxyAppListTopBar(
         title = { Text(stringResource(R.string.proxy_app_list_title)) },
         navigationIcon = {
             onBack?.let { navigateBack ->
-                IconButton(onClick = navigateBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.common_back),
-                    )
-                }
+                AsteriskBackButton(navigateBack)
             }
         },
         actions = {

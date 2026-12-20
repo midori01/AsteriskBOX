@@ -8,7 +8,6 @@ internal interface ImportFormat {
 }
 
 internal enum class ImportIssueReason {
-    EMPTY_INPUT,
     INPUT_TOO_LARGE,
     TOO_MANY_CANDIDATES,
     INVALID_DOCUMENT,
@@ -18,10 +17,7 @@ internal enum class ImportIssueReason {
     UNSUPPORTED_OPTION,
     UNSAFE_EXTERNAL_REFERENCE,
     NO_SUPPORTED_ITEMS,
-    VALIDATION_FAILED,
-    STATE_CHANGED,
     NETWORK_ERROR,
-    PROXY_UNAVAILABLE,
     STRICT_MODE_REJECTED,
 }
 
@@ -60,7 +56,6 @@ internal enum class ImportMutationCode {
     IGNORED_SECTION,
     REMOVED_DETOUR,
     REMOVED_DOMAIN_RESOLVER,
-    DEFAULT_APPLIED,
 }
 
 internal data class ImportMutation(

@@ -10,30 +10,12 @@ import engine.singbox.runtime.TrafficHistoryCapacity
 import features.monitoring.ConnectionMonitorStatus
 import features.monitoring.MonitoringState
 import features.monitoring.exitLocationCandidate
-import utils.toReadableBytes
 import java.util.Locale
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-internal enum class HomeServiceStatus {
-    Enabled,
-    Disabled,
-    Error,
-}
-
-internal enum class HomeNetworkRowKind {
-    Ipv4,
-    Ipv6,
-}
-
-internal data class HomeNetworkRow(
-    val kind: HomeNetworkRowKind,
-    val value: String?,
-)
-
 internal data class HomeControllerState(
-    val serviceStatus: HomeServiceStatus,
     val runMode: Int,
     val singBoxMode: Int,
 )
@@ -44,10 +26,7 @@ internal data class HomeNetworkActivityState(
     val uploadBytesPerSecond: Long?,
     val downloadBytesPerSecond: Long?,
     val networkSamples: List<SingBoxTrafficSample>,
-) {
-    val hasNetworkSamples: Boolean
-        get() = networkSamples.isNotEmpty()
-}
+)
 
 internal data class HomeMonitoringOverviewState(
     val serviceRunning: Boolean,
@@ -57,7 +36,6 @@ internal data class HomeMonitoringOverviewState(
     val directConnectionCount: Int?,
     val proxyConnectionCount: Int?,
     val todayTrafficBytes: Long,
-    val networkRows: List<HomeNetworkRow>,
     val exitCountryCode: String? = null,
     val exitCity: String? = null,
     val exitLatitude: Double? = null,
@@ -68,7 +46,6 @@ internal data class HomeMonitoringOverviewState(
 internal fun buildHomeControllerState(
     appState: AppState,
 ): HomeControllerState = HomeControllerState(
-    serviceStatus = if (appState.proxyRunning) HomeServiceStatus.Enabled else HomeServiceStatus.Disabled,
     runMode = appState.runMode,
     singBoxMode = appState.singBoxMode,
 )
@@ -101,10 +78,6 @@ internal fun buildHomeMonitoringOverviewState(
         directConnectionCount = monitoringState.connections.directCount,
         proxyConnectionCount = monitoringState.connections.proxyCount,
         todayTrafficBytes = monitoringState.traffic.today.total,
-        networkRows = listOf(
-            HomeNetworkRow(HomeNetworkRowKind.Ipv4, monitoringState.network.local.ipv4Addresses.firstOrNull()),
-            HomeNetworkRow(HomeNetworkRowKind.Ipv6, monitoringState.network.local.ipv6Addresses.firstOrNull()),
-        ),
         exitCountryCode = exitLocation?.countryCode?.trim()?.uppercase(Locale.ROOT),
         exitCity = exitLocation?.city?.trim()?.takeIf { it.isNotEmpty() },
         exitLatitude = exitLocation?.latitude,
@@ -115,10 +88,6 @@ internal fun buildHomeMonitoringOverviewState(
             monitoringState.connections.proxyFlows
         },
     )
-}
-
-internal fun formatHomeRuntimeBytes(bytes: Long?): String {
-    return bytes?.toReadableBytes(keepTrailingZero = false) ?: HomeUnavailableValue
 }
 
 // Fixed chart window, sourced from the ring-buffer capacity so the axis can always be filled.

@@ -10,7 +10,6 @@ import engine.singbox.config.hasUnsupportedTlsMode
 import engine.singbox.config.sanitizedNetworkMatchers
 import engine.singbox.config.sanitizedStoredNode
 
-import app.modes.RunModeEbpf
 import app.modes.RunModeTun
 import engine.network.isIpAddress
 import engine.singbox.config.SingBoxJson
@@ -1264,6 +1263,16 @@ internal fun List<ManagedOutboundChoice>.stableSortedByKindPriority(): List<Mana
     }
 }
 
+private fun SingBoxRouteRuleState.lostEnabledChild(updated: List<SingBoxRouteRuleState>): Boolean =
+    type == SingBoxRouteRuleTypeLogical && logicalRules.indices.any { index ->
+        logicalRules[index].enabled && !updated[index].enabled
+    }
+
+private fun SingBoxDnsRuleState.lostEnabledChild(updated: List<SingBoxDnsRuleState>): Boolean =
+    type == SingBoxDnsRuleTypeLogical && logicalRules.indices.any { index ->
+        logicalRules[index].enabled && !updated[index].enabled
+    }
+
 internal fun SingBoxRouteRuleState.updateManagedPreferredByReferences(
     transform: (String) -> String?,
 ): SingBoxRouteRuleState {
@@ -1273,13 +1282,8 @@ internal fun SingBoxRouteRuleState.updateManagedPreferredByReferences(
     }
     val lostRequiredReference = type != SingBoxRouteRuleTypeLogical &&
         preferredBy.isNotEmpty() && updatedPreferredBy.isEmpty()
-    val lostEnabledChild =
-        type == SingBoxRouteRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !lostRequiredReference && !lostEnabledChild,
+        enabled = enabled && !lostRequiredReference && !lostEnabledChild(updatedLogicalRules),
         preferredBy = updatedPreferredBy,
         logicalRules = updatedLogicalRules,
     )
@@ -1293,13 +1297,8 @@ private fun SingBoxRouteRuleState.updateManagedRuleSetReferences(
         rule.updateManagedRuleSetReferences(transform)
     }
     val lostRequiredReference = ruleSet.isNotEmpty() && updatedRuleSet.isEmpty()
-    val lostEnabledChild =
-        type == SingBoxRouteRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !lostRequiredReference && !lostEnabledChild,
+        enabled = enabled && !lostRequiredReference && !lostEnabledChild(updatedLogicalRules),
         ruleSet = updatedRuleSet,
         logicalRules = updatedLogicalRules,
     )
@@ -1312,13 +1311,8 @@ private fun SingBoxRouteRuleState.disableUnavailableInboundReferences(
         rule.disableUnavailableInboundReferences(availableTags)
     }
     val hasUnavailableReference = inbound.any { tag -> tag !in availableTags }
-    val lostEnabledChild =
-        type == SingBoxRouteRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !hasUnavailableReference && !lostEnabledChild,
+        enabled = enabled && !hasUnavailableReference && !lostEnabledChild(updatedLogicalRules),
         logicalRules = updatedLogicalRules,
     )
 }
@@ -1330,13 +1324,8 @@ private fun SingBoxRouteRuleState.disableUnavailableRuleSetReferences(
         rule.disableUnavailableRuleSetReferences(availableTags)
     }
     val hasUnavailableReference = ruleSet.any { tag -> tag !in availableTags }
-    val lostEnabledChild =
-        type == SingBoxRouteRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !hasUnavailableReference && !lostEnabledChild,
+        enabled = enabled && !hasUnavailableReference && !lostEnabledChild(updatedLogicalRules),
         logicalRules = updatedLogicalRules,
     )
 }
@@ -1362,15 +1351,10 @@ internal fun SingBoxDnsRuleState.updateManagedMatchReferences(
     val updatedLogicalRules = logicalRules.map { rule ->
         rule.updateManagedMatchReferences(field, transform)
     }
-    val lostEnabledChild =
-        type == SingBoxDnsRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
         matches = updatedMatches,
         logicalRules = updatedLogicalRules,
-        enabled = enabled && !lostRequiredReference && !lostEnabledChild,
+        enabled = enabled && !lostRequiredReference && !lostEnabledChild(updatedLogicalRules),
     )
 }
 
@@ -1390,13 +1374,8 @@ private fun SingBoxDnsRuleState.disableUnavailableDnsMatchReferences(
         matches.any { match ->
             match.field == field && match.values.any { tag -> tag !in availableTags }
         }
-    val lostEnabledChild =
-        type == SingBoxDnsRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !hasUnavailableReference && !lostEnabledChild,
+        enabled = enabled && !hasUnavailableReference && !lostEnabledChild(updatedLogicalRules),
         logicalRules = updatedLogicalRules,
     )
 }
@@ -1413,13 +1392,8 @@ private fun SingBoxDnsRuleState.disableUnavailableDnsEvaluationReferences(
             val value = match.values.firstOrNull().orEmpty()
             !match.encodeAsString || value !in availableTags
         }
-    val lostEnabledChild =
-        type == SingBoxDnsRuleTypeLogical &&
-            logicalRules.zip(updatedLogicalRules).any { [previous, updated] ->
-                previous.enabled && !updated.enabled
-            }
     return copy(
-        enabled = enabled && !hasUnavailableReference && !lostEnabledChild,
+        enabled = enabled && !hasUnavailableReference && !lostEnabledChild(updatedLogicalRules),
         logicalRules = updatedLogicalRules,
     )
 }

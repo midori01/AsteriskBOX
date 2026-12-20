@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import ui.components.AsteriskBackButton
 import ui.components.SectionedLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -187,12 +188,7 @@ internal fun RoutingManagementPage(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = navigator::pop) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            stringResource(R.string.common_back),
-                        )
-                    }
+                    AsteriskBackButton(navigator::pop)
                 },
                 actions = {
                     IconButton(

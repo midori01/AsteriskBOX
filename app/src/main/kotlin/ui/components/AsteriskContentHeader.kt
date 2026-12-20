@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 internal fun AsteriskContentHeader(
     modifier: Modifier = Modifier,
     status: String? = null,
-    controls: @Composable RowScope.() -> Unit = EmptyHeaderControls,
+    controls: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -30,26 +30,33 @@ internal fun AsteriskContentHeader(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         content()
-        if (status != null || controls !== EmptyHeaderControls) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (status == null) {
-                    Spacer(Modifier.weight(1f))
-                } else {
-                    Text(
-                        text = status,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                controls()
-            }
-        }
+        AsteriskStatusRow(status, controls)
     }
 }
 
-private val EmptyHeaderControls: @Composable RowScope.() -> Unit = {}
+@Composable
+internal fun AsteriskStatusRow(
+    status: String?,
+    controls: (@Composable RowScope.() -> Unit)?,
+    modifier: Modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+    alignment: Alignment.Vertical = Alignment.CenterVertically,
+) {
+    if (status == null && controls == null) return
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = alignment,
+    ) {
+        if (status == null) {
+            Spacer(Modifier.weight(1f))
+        } else {
+            Text(
+                text = status,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        controls?.invoke(this)
+    }
+}

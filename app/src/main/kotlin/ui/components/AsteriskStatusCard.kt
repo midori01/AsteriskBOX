@@ -9,15 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +26,7 @@ internal fun AsteriskStatusCard(
     modifier: Modifier = Modifier,
     status: String? = null,
     compactStatus: Boolean = false,
-    controls: @Composable RowScope.() -> Unit = EmptyStatusCardControls,
+    controls: (@Composable RowScope.() -> Unit)? = null,
     statusRowOffset: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -39,28 +36,15 @@ internal fun AsteriskStatusCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             content()
-            if (status != null || controls !== EmptyStatusCardControls) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = if (compactStatus) 0.dp else 40.dp)
-                        .offset(y = statusRowOffset),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = if (compactStatus) Alignment.Bottom else Alignment.CenterVertically,
-                ) {
-                    if (status == null) {
-                        Spacer(Modifier.weight(1f))
-                    } else {
-                        Text(
-                            text = status,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    controls()
-                }
-            }
+            AsteriskStatusRow(
+                status,
+                controls,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = if (compactStatus) 0.dp else 40.dp)
+                    .offset(y = statusRowOffset),
+                alignment = if (compactStatus) Alignment.Bottom else Alignment.CenterVertically,
+            )
         }
     }
 }
@@ -91,5 +75,3 @@ internal fun AsteriskStatusCardHeader(
         )
     }
 }
-
-private val EmptyStatusCardControls: @Composable RowScope.() -> Unit = {}

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskPinnedConfigApplyLayout
 import ui.components.AsteriskScaffold
 import androidx.compose.material3.Text
@@ -170,12 +171,7 @@ internal fun DnsManagementPage(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = navigator::pop) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            stringResource(R.string.common_back),
-                        )
-                    }
+                    AsteriskBackButton(navigator::pop)
                 },
                 actions = {
                     IconButton(onClick = { navigator.push(app.navigation.Route.DnsRuleEdit()) }) {

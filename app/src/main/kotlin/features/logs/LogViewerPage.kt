@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.R
 import ui.clipboard.setPlainText
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskSearchTopAppBar
@@ -183,12 +184,7 @@ private fun LogViewerPage(
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = { navigator.pop() }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.common_back),
-                            )
-                        }
+                        AsteriskBackButton { navigator.pop() }
                     },
                     actions = {
                         IconButton(onClick = { paused = !paused }) {

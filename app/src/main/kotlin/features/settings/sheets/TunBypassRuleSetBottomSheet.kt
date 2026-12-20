@@ -21,7 +21,6 @@ import ui.components.ReferenceSelectionCard
 import ui.components.StringListEditor
 import ui.components.sheetBottomInsetPadding
 import ui.icons.AsteriskIcons as Icons
-import ui.text.formatTemplate
 
 internal fun sanitizeTunBypassRuleSetTags(tags: List<String>): List<String> =
     tags.map(String::trim).filter(String::isNotEmpty).distinct()

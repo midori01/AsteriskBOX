@@ -24,7 +24,6 @@ import utils.putIfNotBlank
 import utils.putIfPositive
 import utils.putIfTrue
 import utils.putStringArrayIfNotEmpty
-import utils.stringOrNull
 import java.net.URI
 
 // Only types with a YAML converter may be accepted.

@@ -12,7 +12,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import utils.booleanOrFalse
-import utils.objectValue
 
 private val ProviderRenameKeys = setOf("additional-prefix", "additional-suffix", "proxy-name")
 

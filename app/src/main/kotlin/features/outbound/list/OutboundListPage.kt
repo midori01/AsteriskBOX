@@ -99,6 +99,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import ui.clipboard.getPlainText
 import ui.clipboard.setPlainText
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskPinnedConfigApplyLayout
 import ui.components.AsteriskScaffold
@@ -460,12 +461,7 @@ internal fun OutboundListPage(
                     },
                     navigationIcon = {
                         if (!embeddedInProxyTab) {
-                            IconButton(onClick = navigator::pop) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.ArrowBack,
-                                    stringResource(R.string.common_back),
-                                )
-                            }
+                            AsteriskBackButton(navigator::pop)
                         }
                     },
                     actions = {
