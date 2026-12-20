@@ -208,7 +208,6 @@ class ProxyQuickSettingsTileService : TileService() {
     companion object {
         private const val LogTag = "ProxyQuickSettingsTile"
 
-        private val operationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         private val operationInProgress = AtomicBoolean(false)
         private val operationSequence = AtomicLong(0)
         private var activeService: WeakReference<ProxyQuickSettingsTileService>? = null

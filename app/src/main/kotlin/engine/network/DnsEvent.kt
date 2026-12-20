@@ -4,7 +4,6 @@
 package engine.network
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 @Serializable
 internal data class DnsEvent(
@@ -31,9 +30,3 @@ internal sealed interface DnsEventUpdate {
     data object Reset : DnsEventUpdate
     data class Received(val event: DnsEvent) : DnsEventUpdate
 }
-
-private val DnsEventJson = Json { ignoreUnknownKeys = true }
-
-internal fun decodeDnsEvent(raw: String): DnsEvent? =
-    runCatching { DnsEventJson.decodeFromString<DnsEvent>(raw) }.getOrNull()
-        ?.takeIf { it.qname.isNotBlank() && it.qtype in 0..65535 }

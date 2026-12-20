@@ -10,7 +10,6 @@ import engine.singbox.config.hasUnsupportedTlsMode
 import engine.singbox.config.sanitizedNetworkMatchers
 import engine.singbox.config.sanitizedStoredNode
 
-import app.modes.RunModeEbpf
 import app.modes.RunModeTun
 import engine.network.isIpAddress
 import engine.singbox.config.SingBoxJson

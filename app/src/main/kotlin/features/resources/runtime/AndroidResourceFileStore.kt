@@ -206,8 +206,6 @@ internal class AndroidResourceFileStore(
     fun isCustomSingBoxCore(): Boolean =
         coreProvenancePreferences().getBoolean(CoreProvenanceCustomKey, false)
 
-    fun hasCustomSingBoxCore(): Boolean = isCustomSingBoxCore()
-
     fun markSingBoxCoreCustom(custom: Boolean) {
         @Suppress("UseKtx")
         coreProvenancePreferences().edit().putBoolean(CoreProvenanceCustomKey, custom).commit()
@@ -340,12 +338,6 @@ internal class AndroidResourceFileStore(
         deleteResourceFile(target)
     }
 
-    fun preparePaths(): SingBoxResourceFilePaths {
-        dataDir.mkdirs()
-        assetsDir.mkdirs()
-        return currentPaths()
-    }
-
     fun currentPaths(): SingBoxResourceFilePaths {
         return SingBoxResourceFilePaths(
             dataDir = dataDir.absolutePath,
@@ -420,10 +412,6 @@ internal fun AppState.withScannedResourceFiles(files: List<CustomResourceFileSta
 
 internal fun Context.singBoxResourceFilesDir(): File {
     return File(filesDir, SingBoxHomeDirName)
-}
-
-internal fun Context.prepareSingBoxResourceFilePaths(): SingBoxResourceFilePaths {
-    return AndroidResourceFileStore(this).preparePaths()
 }
 
 internal fun Context.singBoxResourceFilePaths(): SingBoxResourceFilePaths {

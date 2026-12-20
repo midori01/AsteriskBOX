@@ -100,34 +100,6 @@ internal fun calculateProcessCpuPercent(
         .coerceIn(0.0, capacity)
 }
 
-internal fun buildAppProcessTickSnapshot(
-    pid: Int,
-    processCpuMillis: Long,
-    elapsedRealtimeMillis: Long,
-    processorCount: Int,
-    processStartElapsedRealtimeMillis: Long,
-): ProcessTickSnapshot? {
-    if (pid <= 0 ||
-        processCpuMillis < 0L ||
-        elapsedRealtimeMillis < 0L ||
-        processorCount <= 0 ||
-        processStartElapsedRealtimeMillis < 0L
-    ) {
-        return null
-    }
-    val aggregateElapsedMillis = runCatching {
-        Math.multiplyExact(elapsedRealtimeMillis, processorCount.toLong())
-    }.getOrNull() ?: return null
-    return ProcessTickSnapshot(
-        pid = pid,
-        processTicks = processCpuMillis,
-        totalCpuTicks = aggregateElapsedMillis,
-        processorCount = processorCount,
-        startTimeTicks = processStartElapsedRealtimeMillis,
-        ticksPerSecond = 1_000L,
-    )
-}
-
 internal fun appendProcessStatsSample(
     previousHour: List<ProcessStatsSample>,
     sample: ProcessStatsSample,

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -78,8 +77,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -148,7 +145,6 @@ import ui.components.TrackTopBarScroll
 import ui.components.localizedLabel
 import ui.components.sheetBottomInsetPadding
 import ui.feedback.AndroidToastTipNotifier
-import ui.isInDarkTheme
 import ui.layout.LocalAdaptiveWindow
 import ui.layout.ProxyNodeLayout
 import ui.layout.pageContentPaddingWithCutout

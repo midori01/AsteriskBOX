@@ -422,10 +422,6 @@ internal class SingBoxCommandClient(
         executeUnary("SetClashMode", writer.toByteArray())
     }
 
-    fun reloadService() {
-        // Supervised restart is required for ROOT service per AsteriskBOX guidelines
-    }
-
     fun serviceStartedAtMillis(): Long {
         val payload = executeUnary("GetStartedAt")
         val reader = ProtoReader(payload)
@@ -982,7 +978,6 @@ internal class SingBoxCommandClient(
         const val LogTag = "SingBoxCommandClient"
         const val GrpcWebContentType = "application/grpc-web+proto"
         const val StatusIntervalNanos = 1_000_000_000L
-        const val ModeConfirmationTimeoutMillis = 5_000L
     }
 }
 

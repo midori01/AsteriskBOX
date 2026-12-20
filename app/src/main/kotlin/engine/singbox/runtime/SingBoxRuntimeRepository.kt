@@ -245,9 +245,6 @@ internal class SingBoxRuntimeRepository(
         } ?: error("Timed out waiting for sing-box connections")
     }
 
-    suspend fun getConnectionCounts(appState: AppState): Result<ConnectionCounts> =
-        getConnections(appState).map { it.connections.connectionCounts() }
-
     suspend fun closeConnection(appState: AppState, connectionId: String): Result<Boolean> = withContext(Dispatchers.IO) {
         runCatching {
             val active = requireActiveSession(appState)
@@ -478,7 +475,6 @@ internal class SingBoxRuntimeRepository(
             private var syncedInitialSelections = false
 
             override fun onConnected() {
-                val currentClient = runCatching { client() }.getOrNull()
                 updateIfCurrent(listenerGeneration) { current ->
                     current.copy(
                         running = true,
